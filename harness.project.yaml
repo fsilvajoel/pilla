@@ -155,7 +155,7 @@ feature_contract:
   planner: { role: planner }
   stages:
     refinement:   { role: refiner, gate: verify, allowedPaths: ["docs/plano/{feature}/refinement.md"], skills: [escrever-teste] }
-    tests:        { role: test-writer, gate: verify-tests, cards: test-author, allowedPaths: ["docs/plano/{feature}/tests.md"], skills: [escrever-teste] }
+    tests:        { role: test-writer, gate: verify-tests, cards: test-author, stubsFrom: implement, allowedPaths: ["docs/plano/{feature}/tests.md"], skills: [escrever-teste] }
     testReview:   { role: test-reviewer, gate: verify-tests, allowedPaths: ["docs/plano/{feature}/test-review.md"], skills: [revisar-teste] }
     implement:    { role: implementer, gate: verify, cards: implement, allowedPaths: ["docs/plano/{feature}/implement.md"], skills: [coding-guidelines] }
     mutation_e2e: { role: mutation-auditor, gate: verify, allowedPaths: ["docs/plano/{feature}/mutation.md"], skills: [revisar-teste] }
