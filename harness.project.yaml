@@ -131,6 +131,8 @@ commands:
   verify: pnpm verify
   # Gate das stages de teste (fase vermelha: os testes ainda importam código inexistente, então lint, tipos e vitest não passam).
   verify-tests: pnpm check:tests
+  # Formata in-place os arquivos de código da stage antes do commit (o hook pre-commit segue ligado).
+  format-write: pnpm exec prettier --write
 
 # Gates mutacao e e2e do harness (gate/mutacao.md, gate/e2e.md): ferramenta e score mínimo de mutação.
 gates:
