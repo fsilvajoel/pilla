@@ -108,7 +108,7 @@ skills_max_bytes: 40000
 
 # Gate card-skills (harness: script/check_card_skills.py): cartões (lista `cards`) cujo allowedPaths toca um destes
 # prefixos precisam declarar `skills:`, e cada item precisa existir em skill_dir.
-cards_glob: docs/plano/E*.yaml
+cards_glob: docs/plano/*.yaml
 skills_required_paths:
   - apps/web
 
