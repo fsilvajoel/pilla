@@ -18,6 +18,7 @@
   "devDependencies": {
     "@pilla/config": "workspace:*",
     "@vitest/coverage-v8": "^5.1.0",
+    "fast-check": "^4.10.2",
     "vitest": "^5.1.0"
   }
 }
