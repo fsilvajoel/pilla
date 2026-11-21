@@ -136,11 +136,10 @@ gates:
   e2e: { tool: playwright }
 
 # Revisão visual (harness: script/visual_review.py), exigida pela política de testes do plano quando há fonte de tela.
-# PLACEHOLDER: a ferramenta de captura (Playwright de apps/web) está sendo feita em paralelo e ainda não existe;
-# `scripts/visual-check.mts` é o nome reservado. Até ela existir, a stage com fonte visual falha no gate (esperado).
+# Ferramenta de referência do harness (tests/fixtures/visual_check_playwright.py), motor node-playwright: usa o Playwright de apps/web.
 # Contrato do relatório: JSON {"criterion", "found": true|false, "summary"} em {report}; imagem em {screenshot}.
 visual_review:
-  command: "pnpm --filter @pilla/web exec tsx ../../scripts/visual-check.mts --url {target} --criterion {criterion} --shot {screenshot} --report {report} --feature {feature}"
+  command: "python3 ../harness-ada/tests/fixtures/visual_check_playwright.py --engine node-playwright --project-dir apps/web --url {target} --criterion {criterion} --shot {screenshot} --report {report}"
   target: "http://127.0.0.1:3100"
   timeout_s: 180
 
