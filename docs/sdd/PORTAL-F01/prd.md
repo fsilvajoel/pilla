@@ -13,7 +13,7 @@ habilitado. O risco L-08 (um cliente ver dado de outro) é o principal risco des
 ## Requisitos funcionais
 
 - **RF-61 (entrada e lista).** O cliente informa só o CPF. Se o CPF pertence a uma pessoa com `portal_access.enabled = true`,
-  o sistema abre uma sessão CLIENT e mostra a lista dos contratos dela, cada um com a situação: em dia, atrasado ou quitado.
+  o sistema abre uma sessão CLIENT e mostra a lista dos contratos dela, cada um com a situação: em dia ou atrasado (só contratos ativos).
   O portal não oferece nenhuma ação de escrita.
 - **RF-62 (detalhe do contrato).** Para cada contrato da pessoa da sessão: valor emprestado, total do contrato, total pago,
   saldo devedor, próxima parcela (número, vencimento, valor), todas as parcelas com o status de cada uma, os pagamentos
@@ -39,10 +39,10 @@ habilitado. O risco L-08 (um cliente ver dado de outro) é o principal risco des
 
 - **CA-09.** Cliente A, com sessão válida, pede `GET /portal/loans/{id}` de um contrato da pessoa B e recebe 404
   `NOT_FOUND`, com o mesmo corpo de um id inexistente.
-- **CA-09b.** 30 CPFs diferentes em 1 minuto a partir do mesmo IP: a 31ª tentativa recebe 429 `TOO_MANY_REQUESTS` e
+- **CA-09b.** 10 tentativas com falha em 1 minuto a partir do mesmo IP: a 11ª tentativa recebe 429 `TOO_MANY_REQUESTS` e
   `access_logs` registra `RATE_LIMITED` para esse IP.
 - **CA-P1 (RF-61).** CPF de pessoa habilitada abre sessão (cookie emitido) e `GET /portal/loans` lista só os contratos dela,
-  cada um com `standing` em {`CURRENT`, `OVERDUE`, `PAID_OFF`} (em dia, atrasado, quitado).
+  cada um com `standing` em {`CURRENT`, `OVERDUE`} (em dia, atrasado).
 - **CA-P2 (RF-61, RN-A04).** CPF inexistente e CPF de pessoa desabilitada recebem a mesma resposta (status e corpo) e
   geram `NOT_FOUND` e `DISABLED` no log, respectivamente.
 - **CA-P3 (RF-62).** O detalhe traz os campos do exemplo da RFC-004 §5, com valores conferidos contra `assessLoan`.
@@ -57,11 +57,11 @@ habilitado. O risco L-08 (um cliente ver dado de outro) é o principal risco des
 2. **Máscara do CPF.** Formato `***.456.789-**` (mostra só os dígitos 4 a 9). Aparece só no cabeçalho da tela `/portal`; a
    API devolve o campo `cpfMasked` já mascarado e nunca o CPF completo.
 3. **Limite por IP.** Conta toda tentativa que termina em `NOT_FOUND` ou `DISABLED` (entrada com sucesso não conta). Acima de
-   30 em 1 minuto o IP fica bloqueado por 15 minutos (429 `TOO_MANY_REQUESTS`, resultado `RATE_LIMITED`).
+   10 em 1 minuto o IP fica bloqueado por 15 minutos (429 `TOO_MANY_REQUESTS`, resultado `RATE_LIMITED`).
 4. **Enumeração.** Além do IP, limite por `cpfHash`: 10 tentativas com falha em 15 minutos, de qualquer IP, geram 429. A
    resposta de CPF inexistente, desabilitado e válido demora no mínimo 250 ms (piso fixo), para o tempo não vazar existência.
-5. **Contratos exibidos.** O portal lista só contratos `ACTIVE` (`CURRENT` ou `OVERDUE`) e `PAID_OFF` (`PAID_OFF`).
-   `RENEWED`, `RENEGOTIATED`, `WRITTEN_OFF`, `CANCELLED` e `DRAFT` não aparecem na lista e o detalhe deles responde 404
-   igual a contrato inexistente (contrato renovado ou renegociado é substituído por um novo, que aparece).
+5. **Contratos exibidos.** O portal lista só contratos `ACTIVE` (`CURRENT` ou `OVERDUE`). `PAID_OFF`, `RENEWED`,
+   `RENEGOTIATED`, `WRITTEN_OFF`, `CANCELLED` e `DRAFT` não aparecem na lista e o detalhe deles responde 404 igual a
+   contrato inexistente.
 
 Perguntas em aberto: nenhuma.

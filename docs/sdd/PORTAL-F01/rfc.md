@@ -47,8 +47,8 @@ HTTP (RFC-004 §4):
 DTO (lista fechada, `z.strictObject`, valores em centavos inteiros, datas ISO `YYYY-MM-DD`):
 
 ```ts
-// CURRENT/OVERDUE vêm de assessLoan (loanStandingSchema); PAID_OFF vem de loans.status.
-type PortalStanding = "CURRENT" | "OVERDUE" | "PAID_OFF";
+// CURRENT/OVERDUE vêm de assessLoan (loanStandingSchema); só contratos ACTIVE.
+type PortalStanding = "CURRENT" | "OVERDUE";
 interface PortalLoanSummary {
   id: string; loanNumber: string; standing: PortalStanding;
   outstandingCents: number; nextInstallment: PortalNextInstallment | null;
@@ -71,14 +71,14 @@ Portas internas (TypeScript, sem `any`):
 - `confirmedPaymentsByLoan(loanId: LoanId): Promise<ConfirmedPayment[]>` (payments/public)
 
 Os valores de `status` e `standing` reaproveitam os enums de `packages/schemas/src/api/lending/loan-views.ts` (só os tipos,
-não o DTO do ADMIN); o mapper não inventa estado novo. Contratos em outros `loans.status` seguem a decisão 5 do PRD (só ACTIVE e PAID_OFF; os demais respondem 404).
+não o DTO do ADMIN); o mapper não inventa estado novo. Contratos em outros `loans.status` seguem a decisão 5 do PRD (só ACTIVE; os demais respondem 404).
 
 ## Testes
 
 Backend (Vitest, banco de teste, dados fictícios):
 
 - CA-09: duas pessoas com contratos; sessão de A pedindo contrato de B → 404 com corpo igual ao de id inexistente.
-- CA-09b: 30 CPFs diferentes do mesmo IP em 1 min → 31ª tentativa 429 e linha `RATE_LIMITED` em `access_logs`.
+- CA-09b: 10 tentativas com falha do mesmo IP em 1 min → 11ª tentativa 429 e linha `RATE_LIMITED` em `access_logs`.
 - CA-P1: CPF habilitado → cookie com `HttpOnly`, `Secure`, `SameSite=Lax`; `sessions.id` diferente do token em claro;
   lista só com contratos da pessoa.
 - CA-P2: CPF inexistente e CPF desabilitado → mesmo status e corpo; log `NOT_FOUND` e `DISABLED`.
