@@ -32,8 +32,8 @@ proíbe reaproveitar a resposta do ADMIN no portal.
 - Positivas: isolamento verificável por teste (CA-09, CA-P4); nenhuma migração destrutiva; o limite reaproveita o log que já
   é obrigatório (RN-A04).
 - Negativas: `access_logs` passa a ser lido no caminho de entrada (uma consulta indexada por tentativa); a contagem por IP não
-  pega ataque distribuído em muitos IPs (ver pergunta 4 do PRD).
+  pega ataque distribuído em muitos IPs (mitigada pelo limite por `cpfHash`, decisão 4 do PRD).
 - Trava: rota do portal que importar DTO do ADMIN ou aceitar `personId` do cliente quebra o gate de dependências e o teste de
   isolamento.
-- Dependência de decisão: duração da sessão, máscara do CPF e parâmetros do bloqueio ficam pendentes no PRD; o código lê esses
+- Parâmetros decididos no PRD (sessão, máscara, bloqueio); o código lê esses
   valores de constantes nomeadas para trocar sem mudar o desenho.

@@ -71,7 +71,7 @@ Portas internas (TypeScript, sem `any`):
 - `confirmedPaymentsByLoan(loanId: LoanId): Promise<ConfirmedPayment[]>` (payments/public)
 
 Os valores de `status` e `standing` reaproveitam os enums de `packages/schemas/src/api/lending/loan-views.ts` (só os tipos,
-não o DTO do ADMIN); o mapper não inventa estado novo. Contratos em outros `loans.status` dependem da pergunta 5 do PRD.
+não o DTO do ADMIN); o mapper não inventa estado novo. Contratos em outros `loans.status` seguem a decisão 5 do PRD (só ACTIVE e PAID_OFF; os demais respondem 404).
 
 ## Testes
 

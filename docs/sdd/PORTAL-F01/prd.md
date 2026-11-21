@@ -50,18 +50,18 @@ habilitado. O risco L-08 (um cliente ver dado de outro) é o principal risco des
 - **CA-P5 (RF-64).** Na tela `/portal`, a próxima parcela aparece no formato "Próxima parcela: R$ X em DD/MM/AAAA".
 - **CA-P6.** Sem sessão, `GET /portal/loans` responde 401 `UNAUTHENTICATED`; `DELETE /portal/session` invalida o cookie.
 
-## Perguntas em aberto
+## Decisões (21/11, padrões conservadores a pedido do Joel; revisáveis antes da aprovação)
 
-Decisão de produto do Joel; enquanto houver item aqui, a aprovação não deve ser dada (o `sdd.py validate` exige
-`open_questions` vazio).
+1. **Sessão.** Expira após 30 minutos sem uso (`lastSeenAt`) e no máximo 2 horas após a entrada (`expiresAt`), o que vencer
+   primeiro.
+2. **Máscara do CPF.** Formato `***.456.789-**` (mostra só os dígitos 4 a 9). Aparece só no cabeçalho da tela `/portal`; a
+   API devolve o campo `cpfMasked` já mascarado e nunca o CPF completo.
+3. **Limite por IP.** Conta toda tentativa que termina em `NOT_FOUND` ou `DISABLED` (entrada com sucesso não conta). Acima de
+   30 em 1 minuto o IP fica bloqueado por 15 minutos (429 `TOO_MANY_REQUESTS`, resultado `RATE_LIMITED`).
+4. **Enumeração.** Além do IP, limite por `cpfHash`: 10 tentativas com falha em 15 minutos, de qualquer IP, geram 429. A
+   resposta de CPF inexistente, desabilitado e válido demora no mínimo 250 ms (piso fixo), para o tempo não vazar existência.
+5. **Contratos exibidos.** O portal lista só contratos `ACTIVE` (`CURRENT` ou `OVERDUE`) e `PAID_OFF` (`PAID_OFF`).
+   `RENEWED`, `RENEGOTIATED`, `WRITTEN_OFF`, `CANCELLED` e `DRAFT` não aparecem na lista e o detalhe deles responde 404
+   igual a contrato inexistente (contrato renovado ou renegociado é substituído por um novo, que aparece).
 
-1. **Janela da sessão.** ADR-0011 fala em "sessão curta" sem número: qual a duração (ex.: 15 min, 30 min)? Expira por
-   inatividade (`lastSeenAt`), por tempo absoluto (`expiresAt`) ou pelos dois?
-2. **Máscara do CPF.** Formato exato exibido (ex.: `***.456.789-**` ou `123.***.***-09`)? Onde aparece (cabeçalho da tela,
-   resposta da API, ou só na tela)?
-3. **Rate limit.** CA-09b fixa o gatilho (30 CPFs diferentes/min/IP). Falta: por quanto tempo o IP fica bloqueado; se conta
-   CPFs diferentes ou toda tentativa; se tentativas com sucesso entram na conta.
-4. **Enumeração de CPF.** Além do limite por IP, contar tentativas por CPF (vários IPs no mesmo CPF)? Exigir tempo de resposta
-   igual entre CPF inexistente, desabilitado e válido (para não vazar existência pelo tempo)?
-5. **Contratos fora de ACTIVE/PAID_OFF.** RF-61 lista só "em dia, atrasado, quitado". Contratos `RENEWED`, `RENEGOTIATED`,
-   `WRITTEN_OFF`, `CANCELLED` e `DRAFT` aparecem na lista do portal? Se sim, com qual rótulo?
+Perguntas em aberto: nenhuma.
