@@ -129,6 +129,8 @@ commands:
   db: pnpm --filter @pilla/api db:generate
   mutation: pnpm --filter @pilla/finance mutation
   verify: pnpm verify
+  # Gate das stages de teste (fase vermelha: os testes ainda importam código inexistente, então lint, tipos e vitest não passam).
+  verify-tests: pnpm check:tests
 
 # Gates mutacao e e2e do harness (gate/mutacao.md, gate/e2e.md): ferramenta e score mínimo de mutação.
 gates:
