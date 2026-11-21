@@ -12,18 +12,24 @@ language:
   commits: en
 
 # Papel -> definição no adaptador atual (Claude Code: subagentes em .claude/agents/). O orquestrador é qualquer agente de IA.
+# Experimento Harness 2.0 (exp/portal-harness2, 21/11): todos os papéis rodam em Claude (`claude -p`, adaptador
+# cli-agent), um worker por modelo. O campo `agent` segue valendo para o fluxo V1 (subagentes Claude Code).
+# QUEBRA do formato antigo: as rotas para o time OpenRouter (planner/refiner pepe, test-writer bia, reviewer vera
+# só em testReview, implementer baidu só no backend) saíram daqui; os workers continuam definidos abaixo e podem ser
+# chamados com `dispatch.py --worker <nome>`, mas nenhum papel aponta para eles nesta branch.
+# Modelo por papel: opus no que decide (plano, revisão final); sonnet no trabalho médio delimitado (testes,
+# revisão dos testes, implementação, mutação/e2e); haiku no mecânico (refinamento sobre SDD aprovado, fechamento).
 roles:
   orchestrator: { agent: null }
-  # Time OpenRouter (19/11): quem faz o quê é só esta tabela. Copilot fica definido em workers, fora da escala.
-  # planner: Pepe rascunha e o planner Claude critica e assina (um revisa o outro). refiner: Pepe.
-  planner: { agent: .claude/agents/planner.md, worker: pepe }
-  refiner: { agent: .claude/agents/refiner.md, worker: pepe, second_opinion: pepe }
-  # test-writer: Bia (api-chat, laço run_card.py).
-  test-writer: { agent: .claude/agents/test-writer.md, worker: bia }
-  # reviewer: Vera só na revisão dos testes (etapa 3, stages.testReview); revisão final segue com o agent Claude.
-  reviewer: { agent: .claude/agents/reviewer.md, worker: vera, worker_stages: [testReview] }
-  # implementer: Baidu só no backend (todo allowedPath do cartão sob estes prefixos); o resto segue com o agent Claude.
-  implementer: { agent: .claude/agents/implementer.md, worker: baidu, worker_paths: [apps/api, packages/finance, packages/schemas] }
+  planner: { agent: .claude/agents/planner.md, worker: claude-opus }
+  refiner: { agent: .claude/agents/refiner.md, worker: claude-haiku }
+  test-writer: { agent: .claude/agents/test-writer.md, worker: claude-sonnet }
+  # Papéis 2.0 sem subagente próprio no V1: reaproveitam o molde do reviewer.
+  test-reviewer: { agent: .claude/agents/reviewer.md, worker: claude-sonnet }
+  implementer: { agent: .claude/agents/implementer.md, worker: claude-sonnet }
+  mutation-auditor: { agent: .claude/agents/reviewer.md, worker: claude-sonnet }
+  reviewer: { agent: .claude/agents/reviewer.md, worker: claude-opus }
+  closer: { agent: null, worker: claude-haiku }
 
 # Trabalhadores do harness (adapter/api-chat.md, adapter/cli-agent.md). Bia: modelo remoto na OpenRouter, por ora como implementer e test-writer.
 # A chave fica só no key_file; o executor do harness (script/api_chat.py) lê só a linha OPEN_ROUTER_API_KEY, sem exportar.
@@ -49,6 +55,14 @@ workers:
   # O executor do harness (executor: ../harness-ada/script/cli_agent.py) injeta no briefing as skills do papel e do
   # cartão (--role, --skills) e roda `command` com read_args ou write_args (--mode).
   copilot: { adapter: cli-agent, executor: ../harness-ada/script/cli_agent.py, command: copilot, read_args: "--output-format json --stream off --no-ask-user --no-auto-update --disable-builtin-mcps --disallow-temp-dir --deny-tool=write --deny-tool=shell --deny-tool=memory", write_args: "--output-format json --stream off --no-ask-user --no-auto-update --disable-builtin-mcps --disallow-temp-dir --allow-tool=write --deny-tool=shell --deny-tool=memory", output_jq: '[.[] | select(.type == "assistant.message" and .data.phase == "final_answer")] | last | .data.content', usage_jq: '[.[] | select(.type == "result")] | last | .usage.premiumRequests', roles: "refiner planner", max_attempts: 1, timeout_s: 900 }
+
+  # Claude Code CLI (adapter/cli-agent.md) como worker 2.0, um por modelo. O briefing vai no stdin (`claude -p`).
+  # Leitura: só Read/Grep/Glob. Escrita: Edit/Write no cwd (worktree da tentativa criada pelo stage_runner), sem
+  # shell: quem roda gate é o stage_runner, não o worker. Sem MCP e sem sessão gravada (contexto limpo por tentativa).
+  # Saída: objeto JSON único do `--output-format json`; o executor aplica `jq -rs`, por isso `.[0]`.
+  claude-opus: { adapter: cli-agent, executor: ../harness-ada/script/cli_agent.py, command: claude, read_args: "-p --model opus --output-format json --no-session-persistence --strict-mcp-config --allowedTools Read Grep Glob --disallowedTools Bash Edit Write NotebookEdit WebFetch WebSearch", write_args: "-p --model opus --output-format json --no-session-persistence --strict-mcp-config --permission-mode acceptEdits --allowedTools Read Grep Glob Edit Write --disallowedTools Bash NotebookEdit WebFetch WebSearch", output_jq: ".[0].result", usage_jq: ".[0].total_cost_usd", roles: "planner reviewer", max_attempts: 1, timeout_s: 1800 }
+  claude-sonnet: { adapter: cli-agent, executor: ../harness-ada/script/cli_agent.py, command: claude, read_args: "-p --model sonnet --output-format json --no-session-persistence --strict-mcp-config --allowedTools Read Grep Glob --disallowedTools Bash Edit Write NotebookEdit WebFetch WebSearch", write_args: "-p --model sonnet --output-format json --no-session-persistence --strict-mcp-config --permission-mode acceptEdits --allowedTools Read Grep Glob Edit Write --disallowedTools Bash NotebookEdit WebFetch WebSearch", output_jq: ".[0].result", usage_jq: ".[0].total_cost_usd", roles: "test-writer test-reviewer implementer mutation-auditor", max_attempts: 2, timeout_s: 1800 }
+  claude-haiku: { adapter: cli-agent, executor: ../harness-ada/script/cli_agent.py, command: claude, read_args: "-p --model haiku --output-format json --no-session-persistence --strict-mcp-config --allowedTools Read Grep Glob --disallowedTools Bash Edit Write NotebookEdit WebFetch WebSearch", write_args: "-p --model haiku --output-format json --no-session-persistence --strict-mcp-config --permission-mode acceptEdits --allowedTools Read Grep Glob Edit Write --disallowedTools Bash NotebookEdit WebFetch WebSearch", output_jq: ".[0].result", usage_jq: ".[0].total_cost_usd", roles: "refiner closer", max_attempts: 2, timeout_s: 900 }
 
 # Regras de tipagem e lint que entram no pedido do trabalhador, por papel.
 role_context:
@@ -78,6 +92,15 @@ role_skills:
     - coding-guidelines
   implementer:
     - editar-arquivo
+    - coding-guidelines
+  # Papéis 2.0 que usam o molde reviewer.md: mesmas skills do reviewer (check_role_skills exige igualdade).
+  test-reviewer:
+    - revisar-teste
+    - escrever-teste
+    - coding-guidelines
+  mutation-auditor:
+    - revisar-teste
+    - escrever-teste
     - coding-guidelines
 
 # Teto (bytes) do que o executor injeta no pedido como skills e regras; acima dele o executor falha, sem truncar.
@@ -111,6 +134,30 @@ commands:
 gates:
   mutation: { tool: stryker, min_score: 80 }
   e2e: { tool: playwright }
+
+# Revisão visual (harness: script/visual_review.py), exigida pela política de testes do plano quando há fonte de tela.
+# PLACEHOLDER: a ferramenta de captura (Playwright de apps/web) está sendo feita em paralelo e ainda não existe;
+# `scripts/visual-check.mts` é o nome reservado. Até ela existir, a stage com fonte visual falha no gate (esperado).
+# Contrato do relatório: JSON {"criterion", "found": true|false, "summary"} em {report}; imagem em {screenshot}.
+visual_review:
+  command: "pnpm --filter @pilla/web exec tsx ../../scripts/visual-check.mts --url {target} --criterion {criterion} --shot {screenshot} --report {report} --feature {feature}"
+  target: "http://127.0.0.1:3100"
+  timeout_s: 180
+
+# Contrato de feature 2.0 (harness: script/feature_contract.py, script/run_feature.py). Cadeia SDD aprovada em
+# docs/sdd/<feature>/ (prd, adr, rfc + *.approval.json). As 7 stages pós-plano são obrigatórias; {feature} = ID.
+# Cada stage escreve só o próprio relatório; `cards:` soma os allowedPaths dos cartões daquele kind.
+feature_contract:
+  sdd_dir: docs/sdd
+  planner: { role: planner }
+  stages:
+    refinement:   { role: refiner, gate: verify, allowedPaths: ["docs/plano/{feature}/refinement.md"], skills: [escrever-teste] }
+    tests:        { role: test-writer, gate: verify, cards: test-author, allowedPaths: ["docs/plano/{feature}/tests.md"], skills: [escrever-teste] }
+    testReview:   { role: test-reviewer, gate: verify, allowedPaths: ["docs/plano/{feature}/test-review.md"], skills: [revisar-teste] }
+    implement:    { role: implementer, gate: verify, cards: implement, allowedPaths: ["docs/plano/{feature}/implement.md"], skills: [coding-guidelines] }
+    mutation_e2e: { role: mutation-auditor, gate: verify, allowedPaths: ["docs/plano/{feature}/mutation.md"], skills: [revisar-teste] }
+    finalReview:  { role: reviewer, gate: verify, allowedPaths: ["docs/plano/{feature}/final-review.md"], skills: [the-judge] }
+    closing:      { role: closer, gate: verify, allowedPaths: ["docs/plano/{feature}/closing.md"] }
 
 # Gate portable: textos do projeto que não podem aparecer dentro do harness.
 portable:
