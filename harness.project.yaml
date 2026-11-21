@@ -1,7 +1,7 @@
 # Configuração do projeto para o harness Ada (../harness-ada). Caminhos relativos à raiz deste repositório.
 harness: ../harness-ada
 # Pasta compartilhada de skills (todos os papéis leem todas): mora no harness, não no projeto.
-skill_dir: ../harness-ada/skill
+skill_dir: /home/debian/code/harness-ada/skill
 # Caminho local que o adaptador Claude Code exige: link simbólico para skill_dir (adapter/claude-code.md).
 skill_link: .claude/skills
 
