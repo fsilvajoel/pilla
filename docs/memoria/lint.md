@@ -85,3 +85,7 @@ Em teste, não leia `mock.calls[0]` solto: confira com `toHaveBeenCalledWith` ou
   - errado: `import { vi } from "vitest"; const spy = vi.fn(); spy("a"); export const [first] = spy.mock.calls[0] ?? [];`
   - certo: `import { expect, vi } from "vitest"; const spy = vi.fn<(id: string) => void>(); spy("a"); export const check = (): void => { expect(spy.mock.calls).toEqual([["a"]]); };`
 - Sem `!` e com espião tipado, o typecheck acusa `Object is possibly 'undefined'` (TS2532) em `spy.mock.calls[0][0]`; use um dos "certo" acima.
+
+## Testes de propriedade
+
+`fast-check` já é devDependency de `packages/schemas`; não instale de novo. Testes `prop` importam dele direto.

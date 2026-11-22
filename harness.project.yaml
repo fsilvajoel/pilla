@@ -66,6 +66,8 @@ workers:
 
 # Regras de tipagem e lint que entram no pedido do trabalhador, por papel.
 role_context:
+  test-writer:
+    - docs/memoria/lint.md
   implementer:
     - AGENTS.md
     - docs/memoria/lint.md
