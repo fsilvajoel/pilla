@@ -104,7 +104,7 @@ role_skills:
     - coding-guidelines
 
 # Teto (bytes) do que o executor injeta no pedido como skills e regras; acima dele o executor falha, sem truncar.
-skills_max_bytes: 40000
+skills_max_bytes: 80000
 
 # Gate card-skills (harness: script/check_card_skills.py): cartões (lista `cards`) cujo allowedPaths toca um destes
 # prefixos precisam declarar `skills:`, e cada item precisa existir em skill_dir.
