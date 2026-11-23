@@ -131,6 +131,8 @@ commands:
   db: pnpm --filter @pilla/api db:generate
   mutation: pnpm --filter @pilla/finance mutation
   verify: pnpm verify
+  # Roda ao criar cada worktree de tentativa (worktrees nascem sem node_modules).
+  install: pnpm install --frozen-lockfile --offline
   # Gate das stages de teste (fase vermelha: os testes ainda importam código inexistente, então lint, tipos e vitest não passam).
   verify-tests: pnpm check:tests
   # Formata in-place os arquivos de código da stage antes do commit (o hook pre-commit segue ligado).
