@@ -54,3 +54,8 @@ Só leitura de plano e código; nada corrigido.
   (fora do padrão `C<n>`); os A1 a A4 não existem no plano. Numerar no plano os 4 testes como critérios ou ajustar o
   estado. A nota acima sobre "Bruno Lima" está superada: desde 06304a4 o teste cria a própria pessoa pela API
   (`e2e/support/people.ts`); o gate e2e precisa rodar de novo.
+
+## Decisões do Joel (24/11)
+
+- **C (critérios das telas e features só-e2e)**: E11-F05 e E11-F06 têm critérios numerados A1..An nos planos (F05: A1 a A9; F06: A1 a A7, com A1 a A4 mapeados aos quatro testes de `payments.e2e.ts`). Os estados ficam `outOfFlow`: a evidência é o e2e, não teste vitest de tela.
+- **D (mutação de `payments-service.ts`)**: mutar só `confirmar` e `estornar`. `rejeitar` fica fora desta rodada.
