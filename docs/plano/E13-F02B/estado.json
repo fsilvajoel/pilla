@@ -1,0 +1,95 @@
+{
+  "feature": "E13-F02B",
+  "stages": {
+    "plan": {
+      "status": "done",
+      "note": "plano.md escrito em 21/11 (cb807e7); código da feature já existe em docs/mvp-planning"
+    },
+    "refinement": {
+      "status": "needs_input",
+      "verdict": "pendencia-pm",
+      "round": 1,
+      "worker": "sonnet",
+      "note": "Q1 aberta em docs/plano/E13-pendencias-pm.md (teto de 200 pendentes no painel)"
+    }
+  },
+  "sources": [
+    "apps/api/src/payments/public/pending-payments.ts",
+    "apps/api/src/payments/infra/pending-reader.ts",
+    "apps/api/src/lending/application/dashboard-today.ts",
+    "apps/api/src/lending/application/dashboard-service.ts"
+  ],
+  "domainSources": [
+    "apps/api/src/lending/application/dashboard-today.ts"
+  ],
+  "exemptSources": [],
+  "criteria": [
+    {
+      "id": "A1",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A2",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A3",
+      "camadas": [
+        "unit",
+        "mut"
+      ]
+    },
+    {
+      "id": "A4",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A5",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A6",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A7",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A8",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A9",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A10",
+      "camadas": [
+        "unit"
+      ]
+    }
+  ],
+  "tests": [
+    "apps/api/src/lending/http/dashboard-pending.http.test.ts",
+    "apps/api/src/payments/public/pending-payments.test.ts",
+    "apps/api/src/lending/http/dashboard-today.http.test.ts"
+  ],
+  "e2e": []
+}
