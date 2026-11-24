@@ -20,6 +20,8 @@
   "domainSources": [],
   "exemptSources": [],
   "tests": [],
+  "outOfFlow": true,
+  "outOfFlowNote": "só e2e: sem teste vitest; a evidência é o próprio apps/web/e2e/payments.e2e.ts (emenda da ADR-0017)",
   "e2e": [
     "apps/web/e2e/payments.e2e.ts"
   ],
@@ -51,28 +53,28 @@
   ],
   "scenarios": [
     {
-      "id": "E2E-A1",
+      "id": "C1",
       "criterio": "A1",
       "camada": "e2e",
       "arquivo": "apps/web/e2e/payments.e2e.ts",
       "teste": "registers a payment, confirms it, then reverses it with a reason"
     },
     {
-      "id": "E2E-A2",
+      "id": "C2",
       "criterio": "A2",
       "camada": "e2e",
       "arquivo": "apps/web/e2e/payments.e2e.ts",
       "teste": "pays the whole payoff quote to settle the loan and reopens it on reversal"
     },
     {
-      "id": "E2E-A3",
+      "id": "C3",
       "criterio": "A3",
       "camada": "e2e",
       "arquivo": "apps/web/e2e/payments.e2e.ts",
       "teste": "refuses an amount above the balance and registers nothing"
     },
     {
-      "id": "E2E-A4",
+      "id": "C4",
       "criterio": "A4",
       "camada": "e2e",
       "arquivo": "apps/web/e2e/payments.e2e.ts",

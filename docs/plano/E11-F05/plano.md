@@ -27,15 +27,17 @@ Entra:
 Fora: comprovante e sua tela (v1.1); portal do cliente; tela de alertas (E13).
 
 ## Critérios de aceite
-- As duas rotas abrem com dados da API.
-- Carregando, vazio e erro aparecem.
-- Registrar mostra a prévia antes de enviar; em DRAFT, o aviso de que a distribuição vem na confirmação.
-- Confirmar e Estornar atualizam a fila e mostram os erros em pt-BR.
-- "Estornar" e "Rejeitar" não deixam enviar sem motivo.
-- Contrato fechado bloqueia o formulário.
-- O código de pagamento não importa `lib/mock-data.ts`.
-- Não há erro no console.
-- Typecheck, lint e `pnpm --filter @pilla/web test` passam.
+- A1: as duas rotas abrem com dados da API.
+- A2: carregando, vazio e erro aparecem.
+- A3: registrar mostra a prévia antes de enviar; em DRAFT, o aviso de que a distribuição vem na confirmação.
+- A4: Confirmar e Estornar atualizam a fila e mostram os erros em pt-BR.
+- A5: "Estornar" e "Rejeitar" não deixam enviar sem motivo.
+- A6: contrato fechado bloqueia o formulário.
+- A7: o código de pagamento não importa `lib/mock-data.ts`.
+- A8: não há erro no console.
+- A9: typecheck, lint e `pnpm --filter @pilla/web test` passam.
+
+Evidência: tela sem teste automatizado nesta fase (ADR-0017, emenda); o fluxo de pagamento é coberto pelo e2e de E11-F06 (`apps/web/e2e/payments.e2e.ts`), e a revisão visual fecha o restante.
 
 ## Dependências
 - F04 (API completa, incluindo rejeitar), E10-T15 e E10-T16 (cliente e telas de lending), `GET /accounts` (E10-T04).
@@ -45,4 +47,4 @@ Fora: comprovante e sua tela (v1.1); portal do cliente; tela de alertas (E13).
 Os cartões desta feature já foram implementados e mesclados (E11.yaml, campo `done`); este plano passou a documentar o que existe.
 
 - Pronto: `apps/web/lib/api/payments.ts` (+ teste), `/emprestimos/[id]/pagamento` ligada à API com prévia (`components/payment-form`, `payments/allocation-preview-view.tsx`), `/pagamentos` (fila com confirmar, rejeitar e estornar, diálogo de motivo, filtros, cursor), entrada "Pagamentos" no menu e links no detalhe do contrato.
-- Falta: nada bloqueante. Débito menor: `components/payment-form.test.tsx` e outros testes antigos ainda importam `lib/mock-data`; o fechamento do harness (revisão visual do Joel e gates) segue pendente.
+- Falta: nada bloqueante. `lib/mock-data.ts` foi removido e nenhum arquivo de `apps/web` o importa (conferido em 24/11), então não há débito de mock-data; o fechamento do harness (revisão visual do Joel e gates) segue pendente.

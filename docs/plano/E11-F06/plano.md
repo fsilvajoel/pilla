@@ -22,9 +22,15 @@ Fora:
 - comprovante (v1.1).
 
 ## Critérios de aceite
-- `pnpm --filter @pilla/web e2e` passa.
-- Não há erro no console.
-- Cada teste cria os próprios contratos e não depende de contagem global.
+- A1: registrar, conferir, confirmar e estornar (1ª parcela e saldo voltam) — teste "registers a payment, confirms it, then reverses it with a reason".
+- A2: quitar pela cotação de quitação (contrato "Quitado") e reabrir ao estornar (contrato "Ativo") — teste "pays the whole payoff quote to settle the loan and reopens it on reversal".
+- A3: valor acima do saldo: mensagem em pt-BR e nada registrado — teste "refuses an amount above the balance and registers nothing".
+- A4: DRAFT: registrar num rascunho; a confirmação é recusada com a mensagem; confirma após ativar — teste "registers a payment on a DRAFT loan, refuses to confirm it and confirms after activation".
+- A5: `pnpm --filter @pilla/web e2e` passa.
+- A6: não há erro no console.
+- A7: cada teste cria os próprios contratos e não depende de contagem global.
+
+A1 a A4 são as evidências por teste; A5 a A7 são transversais, verificadas pela execução do próprio e2e (sem teste nomeado).
 
 ## Dependências
 - F05; seed com pessoas e a conta base.
