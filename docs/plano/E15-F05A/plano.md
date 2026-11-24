@@ -11,7 +11,8 @@ Entra:
 - `apps/web/lib/api/portal.ts`: `createPortalSession`, `deletePortalSession`, `getPortalLoans`, `getPortalLoan`,
   respostas lidas com os schemas da F01; repassa o cookie `pilla_portal` (D15).
 - Rotas em `apps/web/app/(portal)/portal/`: layout próprio (sem navegação do ADMIN, cabeçalho simples com o nome do
-  sistema e o botão "Sair" só quando logado), `page.tsx` (CPF), `contratos/page.tsx` (lista), `actions.ts` (entrar,
+  sistema e o botão "Sair" só quando há cookie `pilla_portal`; com o cookie vencido o botão ainda aparece e apenas
+  apaga o cookie, aceito no refino de 24/11), `page.tsx` (CPF), `contratos/page.tsx` (lista), `actions.ts` (entrar,
   sair), `loading.tsx` e `error.tsx`. `dynamic = "force-dynamic"`.
 
 Fora: detalhe (F05B); teste de tela (D14); lembrar o CPF no navegador (nada de `localStorage`, nem `autocomplete`
@@ -36,12 +37,15 @@ de CPF salvo: `autocomplete="off"`); qualquer dado da pessoa.
 | Lista vazia | "Não encontramos contratos para este CPF." |
 | Botão do cartão | "Ver detalhes" |
 | Sair | "Sair" |
+| Apoio (refino 24/11, confirmar na A8) | nome do sistema no cabeçalho "Meus empréstimos"; botão enviando "Entrando..."; tentar de novo (`error.tsx`) "Tentar de novo" |
 
 ## Critérios de aceite
 
 - A1: `/portal` mostra o formulário, sem navegação do ADMIN; enviar CPF válido de pessoa habilitada leva a
-  `/portal/contratos`; a Server Action grava o cookie com `httpOnly`, `secure` (fora de dev), `sameSite lax`.
-- A2: 401, 429 e erro inesperado mostram os textos da tabela; o 401 não diz se o CPF existe.
+  `/portal/contratos`; a Server Action grava o cookie com `httpOnly`, `secure` (fora de dev), `sameSite lax`, `path "/portal"` (D15) e `maxAge` igual ao `Max-Age` que a API devolve (teto
+  absoluto de 40 min, D6; sem `Max-Age` na resposta, o fallback também é de 40 min).
+- A2: 401, 429 e erro inesperado mostram os textos da tabela; o 401 não diz se o CPF existe; 400 `VALIDATION_FAILED`
+  da API (D3) mostra o mesmo texto do erro de CPF inválido do cliente.
 - A3: `/portal/contratos` mostra um cartão por contrato com situação (cor e texto, nunca só cor), valores em reais
   e a próxima parcela; clicar em "Ver detalhes" vai a `/portal/contratos/{id}`; lista vazia mostra a frase da tabela.
 - A4: sem cookie ou com 401 da API, `/portal/contratos` volta a `/portal` com a frase "Sessão vencida".

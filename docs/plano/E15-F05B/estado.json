@@ -5,6 +5,13 @@
       "status": "done",
       "commit": "bf4dbcf"
     },
+    "refinement": {
+      "status": "done",
+      "verdict": "ajustado",
+      "round": 1,
+      "worker": "opus",
+      "note": "refinamento após a implementação (d70f2bc); plano ajustado (condição do aviso de atraso, paidAt); A6 visual pendente (Joel); ver revisao.md"
+    },
     "implement": {
       "status": "done",
       "commits": [

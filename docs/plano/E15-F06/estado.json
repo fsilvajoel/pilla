@@ -5,6 +5,13 @@
       "status": "done",
       "commit": "bf4dbcf"
     },
+    "refinement": {
+      "status": "done",
+      "verdict": "ajustado",
+      "round": 1,
+      "worker": "opus",
+      "note": "refinamento após a implementação (5c4d497); plano ajustado (Switch radix-ui, A2 toast+alerta, A1b); A5 visual pendente (Joel); ver revisao.md"
+    },
     "implement": {
       "status": "done",
       "commits": [
