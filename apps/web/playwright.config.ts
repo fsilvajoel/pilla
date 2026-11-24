@@ -8,9 +8,16 @@ const baseURL = `http://127.0.0.1:${String(port)}`;
 const apiPort = 3101;
 const apiURL = `http://127.0.0.1:${String(apiPort)}`;
 
+// Dois modos, nunca juntos (só há as portas 3100/3101): o padrão roda os e2e antigos com a autenticação desligada;
+// com PILLA_E2E_AUTH=1 (`pnpm e2e:auth`) liga a autenticação e roda só e2e/auth.e2e.ts, com o globalSetup do ADMIN de teste.
+const authMode = process.env.PILLA_E2E_AUTH === "1";
+const enforced = String(authMode);
+
 export default defineConfig({
   testDir: "./e2e",
-  testMatch: ["**/*.e2e.ts", "**/*.spec.ts"],
+  testMatch: authMode ? ["**/auth.e2e.ts"] : ["**/*.e2e.ts", "**/*.spec.ts"],
+  testIgnore: authMode ? [] : ["**/auth.e2e.ts"],
+  ...(authMode ? { globalSetup: "./e2e/global-setup.config.ts" } : {}),
   fullyParallel: false,
   workers: 1, // um `next dev` e uma API compartilhados: em paralelo a primeira compilação das rotas trava
   forbidOnly: true,
@@ -27,15 +34,15 @@ export default defineConfig({
       url: `${apiURL}/api/v1/health`,
       reuseExistingServer: process.env.CI === undefined,
       timeout: 120_000,
-      // Sem login no e2e: auth desligada.
-      env: { PILLA_API_PORT: String(apiPort), PILLA_AUTH_ENFORCED: "false" },
+      // Auth desligada nos e2e antigos; ligada só no spec de login (PILLA_E2E_AUTH=1).
+      env: { PILLA_API_PORT: String(apiPort), PILLA_AUTH_ENFORCED: enforced },
     },
     {
       command: `pnpm exec next dev --hostname 127.0.0.1 --port ${String(port)}`,
       url: baseURL,
       reuseExistingServer: process.env.CI === undefined,
       timeout: 120_000,
-      env: { PILLA_API_URL: `${apiURL}/api/v1`, PILLA_AUTH_ENFORCED: "false" },
+      env: { PILLA_API_URL: `${apiURL}/api/v1`, PILLA_AUTH_ENFORCED: enforced },
     },
   ],
 });

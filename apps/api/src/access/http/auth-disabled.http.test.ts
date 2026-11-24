@@ -4,7 +4,7 @@ import { Test } from "@nestjs/testing";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { AppModule } from "../../app.module";
-import { CurrentActor } from "../../core/http/actor";
+import { OptionalActor } from "../../core/http/actor";
 import { configureApp } from "../../core/http/configure-app";
 import type { ApiEnv } from "../../core/http/env";
 import type { RequestActor } from "../../core/public/actor";
@@ -23,7 +23,7 @@ const PROBE = "/api/v1/probe-disabled";
 @Controller("probe-disabled")
 class ProbeController {
   @Get()
-  whoami(@CurrentActor() actor: RequestActor | undefined): { actor: RequestActor | null } {
+  whoami(@OptionalActor() actor: RequestActor | undefined): { actor: RequestActor | null } {
     return { actor: actor ?? null };
   }
 }
