@@ -204,9 +204,9 @@
       "detail": "2 teste(s) com sha assinado"
     },
     "coverage": {
-      "status": "FAIL",
-      "at": "2026-11-24T16:24:08.413Z",
-      "detail": "cobertura da feature não atendida; apps/api/src/treasury/infra/schema.ts: cobertura abaixo de 100% (lines 3/6, functions 0/3, statements 3/6)"
+      "status": "PASS",
+      "at": "2026-11-24T18:13:33.749Z",
+      "detail": "100% nos arquivos da feature em apps/api (src/treasury/application/create-account-entry.ts, src/treasury/application/ledger-repository.ts, src/treasury/application/monotonic-id.ts, src/treasury/http/accounts.controller.ts, src/treasury/infra/schema.ts); packages/schemas (src/api/treasury/account-entry.ts)"
     },
     "mutation": {
       "status": "PASS",
@@ -221,6 +221,7 @@
     "apps/api/src/treasury/http/account-entries-idempotency.http.test.ts",
     "apps/api/src/treasury/infra/ledger-entries.test.ts",
     "apps/api/src/treasury/infra/accounts.test.ts",
-    "apps/api/src/treasury/http/accounts.http.test.ts"
+    "apps/api/src/treasury/http/accounts.http.test.ts",
+    "apps/api/src/treasury/infra/schema.test.ts"
   ]
 }
