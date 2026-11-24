@@ -1,4 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { createPerson, newApiContext, type E2ePerson } from "./support/people";
 
 // E13-T13: bloco "Pagamentos pendentes de conferência" de /alertas (RF-20, RF-50) contra a API e o Postgres reais.
 // O pagamento é registrado e confirmado pela API da E11 (POST /payments, POST /payments/{id}/confirm).
@@ -6,6 +7,15 @@ test.setTimeout(120_000); // o `next dev` compila cada rota na primeira visita
 
 const apiURL = "http://127.0.0.1:3101/api/v1"; // a API do e2e (playwright.config.ts)
 const paymentCents = 10_000;
+
+// Pessoa própria criada pela API (nome e CPF únicos), sem depender do seed do banco de dev.
+let client: E2ePerson;
+
+test.beforeAll(async () => {
+  const api = await newApiContext();
+  client = await createPerson(api, "Cliente E2E Alertas");
+  await api.dispose();
+});
 
 function watchConsole(page: Page): string[] {
   const errors: string[] = [];
@@ -72,7 +82,7 @@ test("lists a registered payment in the pending review block and drops it once c
   request,
 }) => {
   const errors = watchConsole(page);
-  const loan = await createActiveLoan(page, "Ana Souza", brasiliaDate(0));
+  const loan = await createActiveLoan(page, client.fullName, brasiliaDate(0));
   const accountId = await activeAccountId(request);
 
   const registered = await request.post(`${apiURL}/payments`, {
@@ -102,7 +112,7 @@ test("lists a registered payment in the pending review block and drops it once c
   await page.goto("/alertas");
   await expect(page.getByRole("heading", { level: 1, name: "Alertas" })).toBeVisible();
   await expect(pendingRow()).toHaveCount(1);
-  await expect(pendingRow()).toContainText("Ana Souza");
+  await expect(pendingRow()).toContainText(client.fullName);
   await expect(pendingRow()).toContainText("R$ 100,00");
   // o pagamento pendente ainda não abate a parcela
   const openBefore = reaisToCents(await installmentRow().getByRole("cell").nth(4).innerText());

@@ -1,8 +1,18 @@
 import { expect, test, type Page } from "@playwright/test";
+import { createPerson, newApiContext, type E2ePerson } from "./support/people";
 
 // E11-T10: ciclo de pagamentos (registrar, conferir, confirmar, estornar e quitar) contra a API e o Postgres reais.
 test.setTimeout(120_000); // o `next dev` compila cada rota na primeira visita
 // Cada teste cria os próprios contratos; o banco só cresce, então nada aqui depende de contagem global.
+
+// Pessoa própria criada pela API (nome e CPF únicos), sem depender do seed do banco de dev.
+let client: E2ePerson;
+
+test.beforeAll(async () => {
+  const api = await newApiContext();
+  client = await createPerson(api, "Cliente E2E Pagamentos");
+  await api.dispose();
+});
 
 function watchConsole(page: Page): string[] {
   const errors: string[] = [];
@@ -15,7 +25,7 @@ function watchConsole(page: Page): string[] {
   return errors;
 }
 
-/** Cria um DRAFT de 6 parcelas mensais para uma pessoa do seed e fica no detalhe. */
+/** Cria um DRAFT de 6 parcelas mensais para a pessoa informada e fica no detalhe. */
 async function createDraft(page: Page, personName: string): Promise<string> {
   await page.goto("/emprestimos/novo");
   await expect(page.getByRole("heading", { level: 1, name: "Novo contrato" })).toBeVisible();
@@ -77,7 +87,7 @@ async function reverseFirst(page: Page, reason: string): Promise<void> {
 
 test("registers a payment, confirms it, then reverses it with a reason", async ({ page }) => {
   const errors = watchConsole(page);
-  const detail = await createDraft(page, "Ana Souza");
+  const detail = await createDraft(page, client.fullName);
   await activate(page);
   const installment = await firstInstallmentAmount(page);
   const balanceBefore = await summaryValue(page, "Saldo devedor");
@@ -108,7 +118,7 @@ test("registers a payment, confirms it, then reverses it with a reason", async (
 
 test("pays the whole payoff quote to settle the loan and reopens it on reversal", async ({ page }) => {
   const errors = watchConsole(page);
-  const detail = await createDraft(page, "Bruno Lima");
+  const detail = await createDraft(page, client.fullName);
   await activate(page);
 
   await page.goto(`${detail}/quitacao`);
@@ -134,7 +144,7 @@ test("pays the whole payoff quote to settle the loan and reopens it on reversal"
 
 test("refuses an amount above the balance and registers nothing", async ({ page }) => {
   const errors = watchConsole(page);
-  const detail = await createDraft(page, "Carla Dias");
+  const detail = await createDraft(page, client.fullName);
   await activate(page);
 
   await registerPayment(page, detail, "999.999,00");
@@ -148,7 +158,7 @@ test("refuses an amount above the balance and registers nothing", async ({ page 
 
 test("registers a payment on a DRAFT loan, refuses to confirm it and confirms after activation", async ({ page }) => {
   const errors = watchConsole(page);
-  const detail = await createDraft(page, "Diego Rocha");
+  const detail = await createDraft(page, client.fullName);
 
   // o rascunho ainda não tem cronograma: o valor é livre e a prévia só avisa que a distribuição vem na confirmação
   await registerPayment(page, detail, "1.000,00");
