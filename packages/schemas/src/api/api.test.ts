@@ -12,6 +12,7 @@ import { createLoanRequest, defaultTermsResponse } from "./lending/create-loan";
 import { loanDetailResponse, loanListResponse } from "./lending/loan-views";
 import { renegotiateLoanRequest } from "./lending/renegotiate-loan";
 import { renewLoanRequest } from "./lending/renew-loan";
+import { dashboardPortfolioResponse } from "./lending/dashboard-portfolio";
 import { dashboardTodayResponse } from "./lending/dashboard-today";
 import { payoffQuoteQuery, payoffQuoteResponse } from "./lending/payoff-quote";
 import { simulateLoanRequest, simulateLoanResponse } from "./lending/simulate-loan";
@@ -266,6 +267,22 @@ const cases: BodyCase[] = [
       interestCents: "60000",
       lateChargesCents: null,
     },
+  },
+  {
+    name: "dashboardPortfolioResponse",
+    schema: dashboardPortfolioResponse,
+    body: {
+      standing: {
+        current: { count: 0, outstandingCents: 0 },
+        partial: { count: 0, outstandingCents: 0 },
+        overdue: { count: 0, outstandingCents: 0 },
+      },
+      delinquencyBps: 0,
+      averageDaysOverdue: 0,
+      paidOffThisMonth: { count: 0 },
+      endingSoon: { count: 0, days: 30 },
+    },
+    invalid: { standing: {}, delinquencyBps: -1, averageDaysOverdue: 1.5, endingSoon: { count: 0, days: 15 } },
   },
   {
     name: "dashboardTodayResponse",
