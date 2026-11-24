@@ -246,7 +246,7 @@ cards:
     dependsOn: [E13-T09]
     allowedPaths:
       - apps/api/src/payments/public/**
-      - apps/api/src/payments/infra/pending-review-reader.ts   # novo
+      - apps/api/src/payments/infra/pending-reader.ts   # entregue pela E11-F02 (era pending-review-reader.ts)
       - apps/api/src/lending/application/**
       - apps/api/src/lending/infra/loan-queries.ts
     protectedTests:

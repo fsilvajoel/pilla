@@ -1,6 +1,6 @@
-# E13-F03C: web, bloco de pagamentos pendentes em /alertas
+# Plano E13-F03C: web, bloco de pagamentos pendentes em /alertas
 
-Plano da feature. Cartão: E13-T12 (tela, claude): leva `shadcn` e `tailwind-css`. Referências: PRD-001 RF-50, `docs/plano/E13-F02B/plano.md`, `docs/plano/E13.md` D2 e D8, `docs/plano/E11.md`. Sem teste automatizado nesta fase; revisão visual e cobertura pelo E2E (F04B).
+Refinamento funcional (1b) em 24/11, rodada 1. Referências: PRD-001 RF-50 e RF-20, `docs/plano/E13-F02B/plano.md`, `docs/plano/E13.md` D2 e D8, `docs/plano/E11.md`, `docs/plano/E13-pendencias-pm.md`. Sem teste de componente (ADR-0017, emenda); cobertura pelo E2E da F04B e revisão visual.
 
 ## Dependência
 Depende da F02B (bloco preenchido) e da F03B (a tela). Espera a E11-T04 pela cadeia da F02B.
@@ -8,15 +8,112 @@ Depende da F02B (bloco preenchido) e da F03B (a tela). Espera a E11-T04 pela cad
 ## Escopo
 
 Entra:
-- Bloco "Pagamentos pendentes de conferência" em `/alertas`, depois de "Atrasadas", com contagem e total no título.
-- Linha: pessoa, contrato (link para `/emprestimos/{loanId}`), valor, data do pagamento, forma (Pix, boleto, dinheiro, transferência, em português) e data do registro; mais antigo primeiro.
+- `apps/web/components/alerts/pending-review-block.tsx`: bloco "Pagamentos pendentes de conferência (N) · R$ total" em `/alertas`, depois de "Atrasadas", com `count` e `totalCents` do bloco.
+- Linha: pessoa, contrato (número como link para `/emprestimos/{loanId}`), valor, data do pagamento (`paidAt`, dd/mm/aaaa), forma (`paymentMethodLabel`: PIX, Boleto, Espécie, Transferência) e "Registrado em" (data de `createdAt` em Brasília); a ordem é a da API (mais antigo primeiro).
 - Selo "Contrato em rascunho" quando `loanStatus` é DRAFT.
 - Estado vazio "Nenhum pagamento aguardando conferência.".
+- `apps/web/app/(admin)/alertas/page.tsx` monta o bloco com `pendingReview` da resposta.
 
-Fora: confirmar ou estornar na própria tela (ficam nas telas da E11-F05; este bloco só leva ao contrato). Se a E11-F05 definir uma rota da fila de conferência, o título do bloco passa a linkar para ela (ajuste de uma linha, sem decisão nova).
+Fora: confirmar ou estornar na própria tela (ficam nas telas da E11-F05; este bloco só leva ao contrato). Se a E11-F05 definir uma rota da fila de conferência, o título do bloco passa a linkar para ela (ajuste de uma linha, sem decisão nova). Aviso de "mostrando N de M" quando houver mais de 200 pendentes: depende da Q1.
+
+Cartões: `docs/plano/E13.yaml` (E13-T12, tela: `skills` shadcn, tailwind-css, react-best-practices e accessibility).
+
+## Contrato
+`PendingReviewBlock({count, totalCents, items}: {count: number; totalCents: number; items: readonly PendingReviewItem[]})` em `components/alerts/pending-review-block.tsx`, com `PendingReviewItem` de `@pilla/schemas` (F02A). Sem cliente novo: usa `getDashboardToday` da F03B.
+
+## Arquivos de produção
+
+| Arquivo | Domínio | Teste | Motivo |
+|---|---|---|---|
+| `apps/web/components/alerts/pending-review-block.tsx` | não | tdd | exibição condicional (vazio, selo de rascunho, rótulo da forma), coberta pelo E2E |
+| `apps/web/app/(admin)/alertas/page.tsx` | não | dispensa-estilo | só compõe; sem condição nem cálculo (arquivo compartilhado com a F03B) |
+
+`lib/labels.ts` é compartilhado e fica fora de `sources`.
+
+## Domínio das entradas
+
+| Entrada | Formato aceito | Mínimo | Máximo | Exemplos rejeitados | Erro esperado | Fonte |
+|---|---|---|---|---|---|---|
+| `pendingReview` da resposta | `{count, totalCents, items: pendingReviewItem[]}` | `count` 0 | sem teto na tela (a API devolve até 200 itens, Q1) | item sem campo, `amountCents` 0, decimal | parse da API falha: tela de erro | F02A A11 e A12 |
+| `loanStatus` | status de contrato | - | - | - | selo só para DRAFT | E11 20/11 |
+
+## Riscos
+- Mais de 200 pendentes: o título mostra `count` real e a tabela só 200 linhas, sem aviso (Q1, aberta).
+- `createdAt` é instante UTC: a data exibida usa o fuso de Brasília (`America/Sao_Paulo`); perto da meia-noite UTC não pode trocar de dia.
+- Duplicação do bloco ao compor `page.tsx` (já ocorreu, corrigida no commit `de69514`); o E2E conta uma linha por pagamento.
+
+## Dependências
+F02B, F03B, E9-T13 (`DataTable`, `EmptyState`, `Badge`). Destrava F04B.
 
 ## Critérios de aceite
-- Com um pagamento PENDING_REVIEW, o bloco o mostra com valor e link.
-- Sem pendentes, mostra o estado vazio.
-- Contrato DRAFT mostra o selo.
-- Sem erro no console. Typecheck e lint passam.
+
+### A1: o bloco mostra o pagamento pendente
+- entrada: um pagamento PENDING_REVIEW de R$ 100,00 em contrato ACTIVE
+- domínio: item da resposta
+- saída: no bloco, uma linha com pessoa, número do contrato (link), "R$ 100,00", data do pagamento, forma ("PIX") e "Registrado em"; título "Pagamentos pendentes de conferência (1) · R$ 100,00"
+- erro: nenhum
+- fonte: RF-50; RF-20; F02B A4
+- camada: e2e
+
+### A2: título bate com a resposta
+- entrada: bloco com `count` N e `totalCents` T
+- domínio: `pendingReview`
+- saída: título "Pagamentos pendentes de conferência (N) · R$ T" com os valores da resposta (não conta as linhas da tela)
+- erro: nenhum
+- fonte: F02B A3
+- camada: e2e
+
+### A3: sem pendentes
+- entrada: bloco `{0, 0, []}`
+- domínio: -
+- saída: título com (0) e R$ 0,00 e o texto "Nenhum pagamento aguardando conferência."
+- erro: nenhum
+- fonte: F02B A1
+- camada: e2e
+
+### A4: contrato em rascunho
+- entrada: pendente de contrato DRAFT
+- domínio: `loanStatus`
+- saída: selo "Contrato em rascunho" ao lado do número; contrato ACTIVE não tem selo
+- erro: nenhum
+- fonte: F02B A5; E11 20/11
+- camada: e2e
+
+### A5: rótulo da forma de pagamento
+- entrada: pendentes com PIX, BOLETO, CASH e BANK_TRANSFER
+- domínio: `method`
+- saída: "PIX", "Boleto", "Espécie", "Transferência" (`paymentMethodLabel`)
+- erro: nenhum
+- fonte: `lib/labels.ts`
+- camada: e2e
+
+### A6: link e ordem
+- entrada: clicar no número do contrato; vários pendentes
+- domínio: `loanId`, ordem da API
+- saída: navega para `/emprestimos/{loanId}`; as linhas seguem a ordem da API, do mais antigo ao mais novo
+- erro: nenhum
+- fonte: RF-50; F02B A2
+- camada: e2e
+
+### A7: confirmado sai do bloco
+- entrada: pagamento confirmado pela API e recarga de `/alertas`
+- domínio: status
+- saída: a linha some e o título diminui
+- erro: nenhum
+- fonte: F02B A6
+- camada: e2e
+
+## Cenários
+- C1 (A1, e2e): o pagamento registrado aparece com pessoa, valor e link.
+- C2 (A2, e2e): título com contagem e total da resposta.
+- C3 (A3, e2e): sem pendentes mostra o estado vazio.
+- C4 (A4, e2e): contrato DRAFT mostra o selo.
+- C5 (A5, e2e): rótulos das quatro formas.
+- C6 (A6, e2e): link leva ao contrato; ordem do mais antigo ao mais novo.
+- C7 (A7, e2e): confirmar tira a linha do bloco.
+
+## Arquivos de teste previstos
+- `apps/web/e2e/alerts-pending.e2e.ts` (camada e2e, arquivo da F04B; C1, C6 e C7 hoje; C2 a C5 pedem dados extras, ver F04B)
+
+## Pendências
+- Q1 (aberta, bloqueia esta feature): teto de 200 itens e se a tela avisa. Ver `docs/plano/E13-pendencias-pm.md`.
