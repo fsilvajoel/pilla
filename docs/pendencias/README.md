@@ -8,7 +8,7 @@ para cá.
 
 ## IDs
 
-- `DEF-001`..`DEF-012`: defeitos ([workflow defeito](../../../harness-ada/workflow/defeito.md)). Os antigos `D1`..`D7`,
+- `DEF-001`..`DEF-020`: defeitos ([workflow defeito](../../../harness-ada/workflow/defeito.md)). Os antigos `D1`..`D7`,
   na mesma ordem (D1 vira DEF-001, e assim por diante).
 - `DEC-E<n>-<nn>`: decisão de PM do épico `E<n>`, numerada na ordem em que aparece (ex.: `DEC-E12-01` = antigo "D7" da
   E12, perda bruta x abatida).
@@ -31,6 +31,14 @@ para cá.
 | DEF-010 | defeito | E15 / E15-F02, E15-F05A | Portal não repassa o IP do cliente; limite de tentativas vira global | fechado | orquestrador | correção (severidade média) | [DEF-010.md](DEF-010.md) |
 | DEF-011 | defeito | E10 / E10-F04 | Ativação de renovação/renegociação não herda a conta da origem | fechado | orquestrador | correção (severidade média) | [DEF-011.md](DEF-011.md) |
 | DEF-012 | defeito | E10 / E10-F08 | Telas de empréstimos sem estado de erro (falta error.tsx) | fechado | orquestrador | correção (severidade média) | [DEF-012.md](DEF-012.md) |
+| DEF-013 | defeito | E10 / novo contrato | Criar contrato diz que faltam dados com o formulário completo | aberto | orquestrador | correção (severidade alta) | [DEF-013.md](DEF-013.md) |
+| DEF-014 | defeito | E10 / novo contrato | Campo cliente não aceita digitação | aberto | orquestrador | correção (severidade baixa) | [DEF-014.md](DEF-014.md) |
+| DEF-015 | defeito | E13 / caixa | Valor 1000 recusado no lançamento; erro não revalida no blur | aberto | orquestrador | correção (severidade alta) | [DEF-015.md](DEF-015.md) |
+| DEF-016 | defeito | Geral | Calendário fora do padrão da UI; nascimento fora do DD/MM/AAAA | aberto | orquestrador | correção (severidade alta) | [DEF-016.md](DEF-016.md) |
+| DEF-017 | defeito | E9 / pessoa nova | Máscaras e verificação de CPF, telefone e CEP | aberto | orquestrador | correção (severidade média) | [DEF-017.md](DEF-017.md) |
+| DEF-018 | defeito | E9 / pessoas | Chave PIX sem validação por tipo | aberto | orquestrador | correção (severidade média) | [DEF-018.md](DEF-018.md) |
+| DEF-019 | defeito | Geral | Menus sem contraste com a área útil | aberto | orquestrador | correção (severidade baixa) | [DEF-019.md](DEF-019.md) |
+| DEF-020 | defeito | E10 / novo contrato | Atalho D+30 no 1º vencimento (dia útil) | aberto | orquestrador | correção (severidade baixa) | [DEF-020.md](DEF-020.md) |
 | DEC-E10-01 | decisão | E10 / E10-F04 | Conta na ativação de renovação e renegociação | fechado | Joel (PM) | b) herdar a conta do contrato de origem | [DEC-E10-01.md](DEC-E10-01.md) |
 | DEC-E10-02 | decisão | E10 / E10-F03, E10-F12 | Trocar a pessoa de um rascunho | fechado | Joel (PM) | a) não trocar (cancela e cria outro) | [DEC-E10-02.md](DEC-E10-02.md) |
 | DEC-E10-03 | decisão | E10 / E10-F03 | PATCH sem `If-Match` | fechado | Joel (PM) | b) 409 `VERSION_CONFLICT` | [DEC-E10-03.md](DEC-E10-03.md) |
