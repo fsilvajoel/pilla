@@ -1,0 +1,96 @@
+{
+  "feature": "E15-F07A",
+  "stages": {
+    "plan": {
+      "status": "done",
+      "note": "plano.md escrito em 24/11; E2E sem código de produção novo"
+    },
+    "tests": {
+      "status": "done",
+      "worker": "sonnet",
+      "note": "E2E escrito em 24/11 com dados criados pela API; sem gates de harness rodados"
+    },
+    "implement": {
+      "status": "done",
+      "worker": "sonnet",
+      "note": "sem código de produção: a feature é só o E2E"
+    }
+  },
+  "sources": [],
+  "domainSources": [],
+  "exemptSources": [],
+  "criteria": [
+    {
+      "id": "A1",
+      "camadas": [
+        "e2e"
+      ]
+    },
+    {
+      "id": "A2",
+      "camadas": [
+        "e2e"
+      ]
+    },
+    {
+      "id": "A3",
+      "camadas": [
+        "e2e"
+      ]
+    },
+    {
+      "id": "A4",
+      "camadas": [
+        "e2e"
+      ]
+    }
+  ],
+  "tests": [],
+  "e2e": [
+    "apps/web/e2e/portal.e2e.ts"
+  ],
+  "scenarios": [
+    {
+      "id": "C1",
+      "criterio": "A1",
+      "camada": "e2e",
+      "arquivo": "apps/web/e2e/portal.e2e.ts",
+      "teste": "E15-F07A A1 (passos 1 a 4) and A3 (no CPF in the HTML or URL): enters with the CPF, sees only its own contract, opens it, is denied B's contract and leaves"
+    },
+    {
+      "id": "C2",
+      "criterio": "A1",
+      "camada": "e2e",
+      "arquivo": "apps/web/e2e/portal.e2e.ts",
+      "teste": "E15-F07A A1 (passo 5) and A3: an unknown CPF and the CPF of a person without access show the same message"
+    },
+    {
+      "id": "C3",
+      "criterio": "A1",
+      "camada": "e2e",
+      "arquivo": "apps/web/e2e/portal.e2e.ts",
+      "teste": "E15-F07A A1 (passo 6, CA-09b): the 11th attempt from the same IP in a minute is refused with the many-attempts message"
+    },
+    {
+      "id": "C4",
+      "criterio": "A2",
+      "camada": "e2e",
+      "arquivo": "apps/web/e2e/portal.e2e.ts",
+      "teste": "E15-F07A A2: this file uses no fixed wait and builds its own data through the API"
+    },
+    {
+      "id": "C5",
+      "criterio": "A3",
+      "camada": "e2e",
+      "arquivo": "apps/web/e2e/portal.e2e.ts",
+      "teste": "E15-F07A A1 (passos 1 a 4) and A3 (no CPF in the HTML or URL): enters with the CPF, sees only its own contract, opens it, is denied B's contract and leaves"
+    },
+    {
+      "id": "C6",
+      "criterio": "A4",
+      "camada": "e2e",
+      "arquivo": "apps/web/e2e/portal.e2e.ts",
+      "teste": "E15-F07A A4: runs without any admin login (the portal access is set through the API without a session)"
+    }
+  ]
+}
