@@ -18,8 +18,10 @@
       "note": "E9-T07"
     },
     "testReview": {
-      "status": "pending",
-      "note": "sem revisão formal dos testes registrada"
+      "status": "done",
+      "worker": "sonnet",
+      "verdict": "approved",
+      "note": "approved 24/11 (revisão independente): sem bloqueante, 3 importantes (atomicidade da troca de principal e mutação não rodadas, limites positivos, PATCH de endereço); ver revisao.md"
     },
     "implement": {
       "status": "done",

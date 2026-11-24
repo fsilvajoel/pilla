@@ -30,8 +30,10 @@
       ]
     },
     "testReview": {
-      "status": "pending",
-      "note": "sem revisão formal dos testes registrada"
+      "status": "done",
+      "worker": "sonnet",
+      "verdict": "approved",
+      "note": "approved 24/11 (revisão independente): sem bloqueante, 4 importantes (plano defasado em A2/A8, id do PATCH, limites, bordas do PATCH); ver revisao.md; falta assinar testShas após ajustes"
     },
     "implement": {
       "status": "done",

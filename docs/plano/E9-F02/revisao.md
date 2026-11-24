@@ -45,3 +45,45 @@ ajustado (rodada 2; a rodada 1 foi pendencia-pm)
 - Segunda opinião da rodada 2 (pepe, `nvidia/nemotron-3.5-lightning:free`, 5 passos): aprovado. Ressalva descartada: o pepe leu que `errorCodeSchema` e `errorStatus` "já incluem" `INTERNAL_ERROR`; não incluem, a mudança é do E9-T03 (cartão). A ressalva de `revisao.md` desatualizado foi superada por esta rodada.
 - Esboço ampliado: além do `esboco-api.txt`, `ProblemDetailsFilter`, `AppModule` e `OpenApiController` ganharam stub (o plano os cita no Contrato). `experimentalDecorators` ligado em `apps/api/tsconfig.json` já no esboço, porque os testes da Bia usam decoradores nas rotas fixture e o cartão T02 não pode editar o tsconfig.
 - Veredito da rodada 2: ajustado. Pronto para a etapa tests.
+
+---
+
+# Revisão dos testes E9-F02 (etapa `testReview`)
+
+revisor: Claude Sonnet (revisão independente, 24/11/2026). Só leitura dos testes; nenhum código ou teste alterado.
+arquivos: `apps/api/src/core/http/{env,zod-validation.pipe,problem-details.filter,health.controller,openapi}.test.ts`, `apps/api/src/app.test.ts`, `packages/schemas/src/api/core/health.test.ts`.
+
+## Veredito: needs_changes (1 bloqueante, 4 importantes)
+
+## Cobertura dos critérios
+| Critério | Teste | Situação |
+|---|---|---|
+| A1, A2 (env, C1 a C7) | `env.test.ts` (it.each de limites e rejeições, 2 propriedades fast-check, senha fora da mensagem) | coberto, mensagens exatas |
+| A3 (pipe, C8 a C11) | `zod-validation.pipe.test.ts` (ordem, `body`/`query` na raiz, propriedade com oráculo `safeParse`) | coberto, exceto caminho aninhado (I2) |
+| A4, A5, A7 (C12 a C18, C21) | `problem-details.filter.test.ts` via Supertest real, corpo exato e `problemSchema` | coberto, exceto `POST /api/v1/health` (I3) |
+| A6 (C19, C20) | mesmo arquivo, linhas 163 a 176 | **B1** |
+| A8, A9 (C22, C23) | `health.controller.test.ts` com PGlite real e PGlite fechado | coberto |
+| A10, A11 (C24 a C27) | `app.test.ts` com `AppModule` real, `overrideProvider` só do handle, porta livre real | coberto |
+| A12 (C28) | `openapi.test.ts` com `z.toJSONSchema` e resolução de todo `$ref` | coberto |
+| A13 (C29, C30) | `health.test.ts` | coberto |
+
+Sem mock que esconda comportamento: o único dublê relevante é o `Logger.error` (spy), e o banco é PGlite migrado de verdade. Asserções são exatas (`toEqual` no corpo do problema), não tautológicas.
+
+## Achados
+### Bloqueante
+- **B1: o teste crava o vazamento que o plano proíbe.** `problem-details.filter.test.ts:175` exige que o log contenha `senha=segredo-123` (`toContain`). A6 e C19 (decisão do Joel de 20/11) mandam o contrário: `Logger.error` recebe só o nome da classe (`Error`) e o código `INTERNAL_ERROR`, e nenhum argumento contém o segredo. A implementação atual (`problem-details.filter.ts:41`, `Logger.error(inspect(exception))`) passa porque o teste foi alinhado a ela, não ao plano. Correção proposta: trocar a linha 175 por
+  `const logged = logError.mock.calls.flat().map(String).join(" "); expect(logged).toContain("Error"); expect(logged).toContain("INTERNAL_ERROR"); expect(logged).not.toContain("segredo-123");` e abrir cartão de implementação para o filtro logar só `exception.constructor.name` e o código (o teste novo ficará vermelho até lá, o que é o esperado).
+
+### Importante
+- **I1: rastreabilidade quebrada.** Nenhum teste leva o `C<n>` no nome, exceto `env.test.ts`, que usa `C22` e `C23` para a chave `PILLA_ACCESS_HASH_KEY` (E15), colidindo com C22/C23 deste plano (health). Correção: nomear os testes de F02 com `C1..C30` e renomear os da chave para o id do plano da E15.
+- **I2: A3 pede `field` com caminho separado por `.`**, mas o schema do teste é plano. Falta um caso aninhado (ex.: `z.strictObject({ address: z.strictObject({ street: z.string().min(1) }) })` com `{ address: {} }` esperando `field: "address.street"`).
+- **I3: C18 incompleto.** `POST /api/v1/health` (método errado na rota real) não tem teste; o arquivo usa `POST /api/v1/fixtures/list` no lugar. Correção: em `health.controller.test.ts` (ou `app.test.ts`) acrescentar `POST /api/v1/health` esperando 404 `NOT_FOUND` exato.
+- **I4: plano e testes divergem do contrato atual de env.** `env.test.ts` e `app.test.ts` esperam `{ host, port, databaseUrl, authEnforced, accessHashKey }`, enquanto A1 do plano diz `{ host, port, databaseUrl }`. Correção: atualizar A1 e o contrato do plano (a ordem dos campos e a chave são decisões da E14/E15).
+
+### Nit
+- C20: o gerador usa só hex de 12 a 24 caracteres; incluir texto com Unicode e quebra de linha deixaria a propriedade mais forte.
+- C26: não confere `getHttpServer().address()` (`address` e `port`); `getUrl()` cobre o essencial.
+- Estado: `gates.expect-red` está FAIL e anterior à implementação; `scenarios` está vazio e não há `testShas`, então `pnpm gate tests-reviewed E9-F02` dá FAIL. Regravar o expect-red não faz sentido pós-implementação; registrar a dispensa no estado.
+
+## Para aprovar
+Corrigir B1 (teste e implementação do log), tratar I1 a I4 e rever o teste alterado; o arquivo mudou, então o sha deve ser assinado depois.
