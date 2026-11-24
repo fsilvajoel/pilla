@@ -58,3 +58,7 @@ com o guarda.
 ## Dependências
 
 F01; **E14**; F02 só para a C10. Destrava F06.
+
+## Resposta do PM (24/11)
+
+E15-T05 resolvida (opção a): pessoa sem CPF dá 422 `PERSON_WITHOUT_CPF` (tela: "Cadastre o CPF para liberar o acesso."); `GET /portal-access/{personId}` existe.

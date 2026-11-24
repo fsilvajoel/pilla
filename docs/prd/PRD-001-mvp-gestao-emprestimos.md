@@ -171,7 +171,7 @@ IDs estáveis: agentes devem citá-los em commits/PRs.
 - **RN-A01** Dois papéis: ADMIN e CLIENTE ([ADR-0007](../adr/0007-controle-de-acesso-por-papeis.md)).
 - **RN-A02** CLIENTE só lê; só acessa dados da Pessoa vinculada ao seu usuário.
 - **RN-A03** Toda ação de ADMIN que altera dados é auditada.
-- **RN-A04** CLIENTE acessa o portal **somente com o CPF**, sem senha nem outro fator. O acesso é de **leitura** e só funciona para pessoas com acesso habilitado (RF-60). Proteções invisíveis ao cliente: limite de consultas por IP, mensagem genérica quando o CPF não existe, registro de cada acesso. *(Risco conhecido: ver legal L-08.)*
+- **RN-A04** CLIENTE acessa o portal **somente com o CPF**, sem senha nem outro fator. O acesso é de **leitura** e só funciona para pessoas com acesso habilitado (RF-60). Proteções invisíveis ao cliente: limite de consultas por IP (10 por minuto, decisão do PM de 24/11), mensagem genérica quando o CPF não existe, registro de cada acesso. *(Risco conhecido: ver legal L-08.)*
 - **RN-A05** ADMIN acessa com **login e senha**, sem 2º fator no MVP.
 
 ## 7. Requisitos não funcionais
@@ -198,7 +198,7 @@ IDs estáveis: agentes devem citá-los em commits/PRs.
 | CA-08b | 1º vencimento 05/01/2027, a cada 7 dias, 4 parcelas | 05/01, 12/01, 19/01, 26/01/2027 |
 | CA-08c | 1º vencimento 15/01/2027, a cada 2 meses, 3 parcelas | 15/01, 15/03, 15/05/2027 |
 | CA-09 | Consulta pelo CPF do cliente A tenta abrir contrato do cliente B (id na URL) | acesso negado |
-| CA-09b | 30 consultas de CPFs diferentes em 1 minuto do mesmo IP | bloqueio temporário do IP |
+| CA-09b | 10 consultas de CPFs diferentes em 1 minuto do mesmo IP | bloqueio temporário do IP |
 | CA-11 | 1.000,00 a 10% a.m., semanal, 4 parcelas | fator 7/30; juros 93,33 → 95; 1.095 ÷ 4 = 273,75 → parcela 275,00; total 1.100,00 |
 | CA-12 | Arredondamento: 91,00 · 92,50 · 93,33 · 97,49 | 90 · 95 · 95 · 95 |
 | CA-10 | Alterar multa padrão depois de criar contrato | contrato existente mantém a multa original |

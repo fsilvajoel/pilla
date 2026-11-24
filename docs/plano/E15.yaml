@@ -93,13 +93,12 @@ cards:
       - node scripts/check-test-quality.mjs apps/api/src/access/application/portal-rate-limit.test.ts apps/api/src/access/http/portal-session.http.test.ts apps/api/src/access/http/portal-guard.http.test.ts
       - pnpm --filter @pilla/api typecheck
     done:
-      - 'entry (A1, C7 to C9): an enabled person gets 204 and a pilla_portal cookie with HttpOnly, Secure, SameSite=Lax and Path=/api/v1/portal; sessions.id is the SHA-256 of the token and the token is not in the database; role CLIENT, person_id, ip, expires_at = now + 2 h; one OK row in access_logs; Cache-Control no-store'
+      - 'entry (A1, C7 to C9): an enabled person gets 204 and a pilla_portal cookie with HttpOnly, Secure, SameSite=Lax and Path=/api/v1/portal; sessions.id is the SHA-256 of the token and the token is not in the database; role CLIENT, person_id, ip, expires_at = now + 40 min; one OK row in access_logs; Cache-Control no-store'
       - 'generic answer (A2, C10): an unknown CPF, a person with no portal_access row and a disabled person return the same status, body and headers (401 UNAUTHENTICATED, fixed detail) and no Set-Cookie; the log rows are NOT_FOUND, NOT_FOUND and DISABLED; the same queries run in the same order in all three cases'
-      - 'hash (A3, C11): cpf_hash is the HMAC-SHA256 of the CPF with the configured key; the CPF in plain text is in no table, response or captured log line; another key gives another hash'
-      - 'rate limit (A4, A5, A6, C1 to C6): 30 attempts from one IP in 60 s pass, the 31st gets 429 TOO_MANY_REQUESTS with Retry-After and a RATE_LIMITED row and does not look up the person; another IP is not affected; with an injected clock the IP enters again once the window empties; RATE_LIMITED rows do not count; 40 parallel attempts let at most 30 through; a malformed CPF is 400, counts in the window and does not look up the person'
-      - 'guard (A7 to A9, A11, C15 to C21): no cookie, a junk cookie, a deleted session, an inactive session (30 min) and an expired session (2 h) are 401; a valid session hands over personId and renews last_seen_at but never past expires_at; disabling portal_access after login makes the next call 401; an ADMIN session does not pass the portal guard; a new login deletes the same person''s expired sessions and keeps the valid ones'
+      - 'hash (A3, C11): cpf_hash is the plain SHA-256 of the CPF (no key, no new env var); the CPF in plain text is in no table, response or captured log line'
+      - 'rate limit (A4, A5, A6, C1 to C6): 10 attempts from one IP in 60 s pass, the 11th gets 429 TOO_MANY_REQUESTS with Retry-After and a RATE_LIMITED row and does not look up the person; another IP is not affected; with an injected clock the IP enters again once the window empties; RATE_LIMITED rows do not count; 40 parallel attempts let at most 10 through; a malformed CPF is 400, counts in the window and does not look up the person'
+      - 'guard (A7 to A9, A11, C15 to C21): no cookie, a junk cookie, a deleted session, an inactive session (10 min) and an expired session (40 min) are 401; a valid session hands over personId and renews last_seen_at but never past expires_at; disabling portal_access after login makes the next call 401; an ADMIN session does not pass the portal guard; a new login deletes the same person''s expired sessions and keeps the valid ones'
       - 'logout (A10, C14): DELETE removes the session row, sends an expired cookie and answers 204 also without a cookie'
-      - 'env (A12, C22, C23): readApiEnv fails without PILLA_ACCESS_HASH_KEY and with fewer than 32 characters; the message does not contain the value'
     budget: {attempts: 4, toolCalls: 40, minutes: 30}
     readFirst:
       - docs/plano/E15-F02/plano.md
@@ -144,9 +143,8 @@ cards:
     done:
       - the protected tests pass (A1 to A13)
       - 'access/ imports only people/public and its own schema; it never imports lending or payments; people/public exposes only findPersonIdByCpf (returns the id, never the row)'
-      - 'the token comes from crypto.randomBytes(32); only its SHA-256 is stored; the cookie is read from the Cookie header by hand (no new dependency); constants (30 attempts, 60 s, 30 min, 2 h) are named and in one file'
+      - 'the token comes from crypto.randomBytes(32); only its SHA-256 is stored; the cookie is read from the Cookie header by hand (no new dependency); constants (10 attempts, 60 s, 10 min, 40 min) are named and in one file'
       - 'the entry does the same sequence of queries and writes the access_logs row before deciding; the CPF is never logged, stored or put in an error'
-      - 'PILLA_ACCESS_HASH_KEY is required by readApiEnv and listed in infra/.env.example with no real value'
     hints:
       - pg_advisory_xact_lock(hashtext(ip)) at the start of the entry transaction, then count and insert
       - Retry-After = seconds until the oldest counted attempt leaves the window, at least 1

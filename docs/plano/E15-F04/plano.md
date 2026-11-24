@@ -68,3 +68,7 @@ C16..C18 estados de pagamento e campos.
 ## Dependências
 
 F01, F02 (guarda), E10 (`assessLoan`, detalhe), E11 (`CONFIRMED`/`REVERSED`). Destrava F05A, F05B.
+
+## Resposta do PM (24/11)
+
+E15-T07 resolvida (opção a): contratos só ACTIVE e PAID_OFF; pagamentos só CONFIRMED não estornados; próxima parcela = total da parcela menos o já pago, encargos de atraso separados.
