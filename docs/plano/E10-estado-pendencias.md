@@ -155,3 +155,11 @@ Estados: os testes de F04, F05, F06, F07, F09 e F12 mudaram (`loans-activate`, `
 `loans-renegotiate`, `loans-write-off`, `loan-actions.test.ts`), então os `testShas` foram recalculados com
 `git hash-object` (sem `--sign`) e os títulos dos cenários C13/C16/C6 atualizados. Os gates `tests-reviewed` desses estados
 ficam desatualizados em relação ao sha novo e precisam ser reassinados pelo revisor; nada foi rodado de expect-red/mutation.
+
+# DEF-011 e DEF-012 (24/11)
+
+Corrigidos DEF-011 (conta herdada da origem, DEC-E10-01) e DEF-012 (`error.tsx` de empréstimos); ver `docs/pendencias`.
+Os testes `loans-activate.http.test.ts` (F04), `loans-read.http.test.ts`, `loan-views.test.ts`, `loan-actions.test.ts` e
+`payment-form.test.tsx` (fixture com `originLoanId`) mudaram, então os `testShas` das features assinadas que os citam
+(F03 a F07, F09, F11, F12, entre outras) divergem do arquivo. Os `estado.json` e os gates não foram editados: a
+reassinatura do Opus é necessária.
