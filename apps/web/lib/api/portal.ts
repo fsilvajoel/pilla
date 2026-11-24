@@ -1,5 +1,6 @@
 import {
   cpfSchema,
+  PORTAL_SESSION_ABSOLUTE_SECONDS,
   portalLoanDetailResponse,
   portalLoanListResponse,
   type PortalLoanDetailResponse,
@@ -16,8 +17,10 @@ if (typeof window !== "undefined") {
 
 /** Cookie da sessão do portal (E15 D6). A API o emite com Path=/api/v1/portal; a web o regrava para as rotas /portal. */
 export const PORTAL_COOKIE = "pilla_portal";
-/** Teto absoluto da sessão (E15 D6): 2 horas, usado quando a API não manda Max-Age. */
-const DEFAULT_MAX_AGE_SECONDS = 7200;
+/** Rota que apaga o cookie vencido e leva à entrada com o aviso de sessão vencida (E15-F05A A4). */
+export const PORTAL_EXPIRED_PATH = "/portal/sessao-vencida";
+/** Teto absoluto da sessão (E15 D6, 40 min), o mesmo da API; usado quando ela não manda Max-Age. */
+const DEFAULT_MAX_AGE_SECONDS = PORTAL_SESSION_ABSOLUTE_SECONDS;
 
 export {
   portalInstallmentStatusSchema,

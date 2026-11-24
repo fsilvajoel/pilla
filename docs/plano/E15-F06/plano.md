@@ -20,7 +20,7 @@ Fora: lista de pessoas com acesso; histórico; enviar o link ao cliente.
   desligado. O cliente sai do portal na hora."; erro da API aparece como toast (`sonner`) e
   também em linha no cartão (`role="alert"`), com a mensagem que `toActionError` devolve; a chave volta ao estado
   anterior.
-- A3: pessoa sem CPF: a chave fica desligada e desabilitada com o texto "Cadastre o CPF para liberar o acesso." (e o 422
+- A3: pessoa sem CPF: a chave fica desligada e desabilitada com o texto "Cadastre o CPF para liberar o acesso." (se o acesso já estiver ligado no banco, a chave aparece ligada e pode ser desligada; corrigido em 24/11; e o 422
   `PERSON_WITHOUT_CPF` da API, se vier, mostra a mesma frase).
 - A1b: `enabledAt` nulo com acesso ligado mostra "Acesso liberado" sem data; falha ao ler o estado mostra "Não foi
   possível ver o estado do acesso agora. Recarregue a página." e a chave desabilitada (refino 24/11).

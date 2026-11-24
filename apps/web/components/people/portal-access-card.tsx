@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import type { PortalAccessResponse } from "@/lib/api/portal-access";
-import { formatPortalAccessDate } from "./format";
+import { formatPortalAccessDate, portalSwitchState } from "./format";
 
 export type PortalAccessActionResult =
   | { readonly ok: true; readonly access: PortalAccessResponse }
@@ -38,8 +38,13 @@ export function PortalAccessCard({ personId, hasCpf, initial, onChange }: Portal
   const [error, setError] = useState<string | null>(initial === null ? portalAccessTexts.loadFailed : null);
   const [pending, startTransition] = useTransition();
 
-  const enabled = hasCpf && access?.enabled === true;
   const loadFailed = access === null;
+  const { checked: enabled, disabled: switchDisabled } = portalSwitchState({
+    hasCpf,
+    accessEnabled: access?.enabled === true,
+    loadFailed,
+    pending,
+  });
 
   function toggle(next: boolean): void {
     setError(null);
@@ -56,11 +61,12 @@ export function PortalAccessCard({ personId, hasCpf, initial, onChange }: Portal
     });
   }
 
-  const stateText = enabled
-    ? access.enabledAt === null
-      ? portalAccessTexts.enabled
-      : portalAccessTexts.enabledSince(formatPortalAccessDate(access.enabledAt))
-    : portalAccessTexts.disabled;
+  const stateText =
+    enabled && access !== null
+      ? access.enabledAt === null
+        ? portalAccessTexts.enabled
+        : portalAccessTexts.enabledSince(formatPortalAccessDate(access.enabledAt))
+      : portalAccessTexts.disabled;
 
   return (
     <Card>
@@ -80,7 +86,7 @@ export function PortalAccessCard({ personId, hasCpf, initial, onChange }: Portal
             <Switch.Root
               id="portal-access-switch"
               checked={enabled}
-              disabled={!hasCpf || loadFailed || pending}
+              disabled={switchDisabled}
               onCheckedChange={toggle}
               className="inline-flex h-6 w-11 shrink-0 items-center rounded-full border border-transparent bg-input transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-primary"
             >
@@ -88,7 +94,7 @@ export function PortalAccessCard({ personId, hasCpf, initial, onChange }: Portal
             </Switch.Root>
           </div>
         </div>
-        {!hasCpf && <p className="text-sm text-muted-foreground">{portalAccessTexts.noCpf}</p>}
+        {!hasCpf && !enabled && <p className="text-sm text-muted-foreground">{portalAccessTexts.noCpf}</p>}
         {error !== null && (
           <p role="alert" className="text-sm text-destructive">
             {error}
