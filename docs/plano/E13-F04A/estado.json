@@ -62,5 +62,73 @@
   "tests": [],
   "e2e": [
     "apps/web/e2e/settings-alerts.e2e.ts"
-  ]
+  ],
+  "scenarios": [
+    {
+      "id": "C1",
+      "criterio": "A1",
+      "camada": "e2e",
+      "arquivo": "apps/web/e2e/settings-alerts.e2e.ts",
+      "teste": "shows the seeded terms, saves a new late fee and keeps it after reload"
+    },
+    {
+      "id": "C2",
+      "criterio": "A2",
+      "camada": "e2e",
+      "arquivo": "apps/web/e2e/settings-alerts.e2e.ts",
+      "teste": "shows the seeded terms, saves a new late fee and keeps it after reload"
+    },
+    {
+      "id": "C3",
+      "criterio": "A3",
+      "camada": "e2e",
+      "arquivo": "apps/web/e2e/settings-alerts.e2e.ts",
+      "teste": "CA-10: a contract created before the change keeps the old late fee, one created after gets the new one"
+    },
+    {
+      "id": "C4",
+      "criterio": "A4",
+      "camada": "e2e",
+      "arquivo": "apps/web/e2e/settings-alerts.e2e.ts",
+      "teste": "lists installments due today, this week and overdue in their blocks, linking to the contract"
+    },
+    {
+      "id": "C5",
+      "criterio": "A5",
+      "camada": "e2e",
+      "arquivo": "apps/web/e2e/settings-alerts.e2e.ts",
+      "teste": "lists installments due today, this week and overdue in their blocks, linking to the contract"
+    },
+    {
+      "id": "C6",
+      "criterio": "A6",
+      "camada": "e2e",
+      "arquivo": "apps/web/e2e/settings-alerts.e2e.ts",
+      "teste": "lists installments due today, this week and overdue in their blocks, linking to the contract"
+    },
+    {
+      "id": "C7",
+      "criterio": "A7",
+      "camada": "e2e",
+      "arquivo": "apps/web/e2e/settings-alerts.e2e.ts",
+      "teste": "shows the seeded terms, saves a new late fee and keeps it after reload"
+    }
+  ],
+  "gates": {
+    "expect-red": {
+      "status": "FAIL",
+      "at": "2026-11-24T15:23:01.186Z",
+      "detail": "pré-condição; estado sem `tests`: liste os arquivos de teste da feature (caminhos relativos à raiz)"
+    },
+    "tests-reviewed": {
+      "status": "FAIL",
+      "at": "2026-11-24T15:23:01.314Z",
+      "detail": "pré-condição; estado sem `tests`: liste os arquivos de teste da feature (caminhos relativos à raiz)"
+    },
+    "coverage": {
+      "status": "FAIL",
+      "at": "2026-11-24T15:23:01.472Z",
+      "detail": "pré-condição; estado sem `tests`: liste os arquivos de teste da feature (caminhos relativos à raiz)"
+    }
+  }
 }
