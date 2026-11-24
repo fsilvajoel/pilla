@@ -60,7 +60,7 @@ export function PersonSheet({
             </div>
             <div>
               <dt className="text-sm text-muted-foreground">Telefone</dt>
-              <dd>{formatPhone(person.phone)}</dd>
+              <dd data-testid="person-phone">{formatPhone(person.phone)}</dd>
             </div>
             <div>
               <dt className="text-sm text-muted-foreground">E-mail</dt>
