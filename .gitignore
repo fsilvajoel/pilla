@@ -27,3 +27,6 @@ apps/web/AGENTS.md
 
 # status gerado pelo harness Ada (não versionar)
 status.json
+
+# sessão do e2e de login (E14-F07)
+apps/web/e2e/.auth/
