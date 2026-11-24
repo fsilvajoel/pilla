@@ -89,5 +89,56 @@
   ],
   "e2e": [
     "apps/web/e2e/settings-alerts.e2e.ts"
-  ]
+  ],
+  "scenarios": [
+    {
+      "id": "C3",
+      "criterio": "A3",
+      "camada": "e2e",
+      "arquivo": "apps/web/e2e/settings-alerts.e2e.ts",
+      "teste": "lists installments due today, this week and overdue in their blocks, linking to the contract"
+    },
+    {
+      "id": "C4",
+      "criterio": "A4",
+      "camada": "e2e",
+      "arquivo": "apps/web/e2e/settings-alerts.e2e.ts",
+      "teste": "lists installments due today, this week and overdue in their blocks, linking to the contract"
+    },
+    {
+      "id": "C6",
+      "criterio": "A6",
+      "camada": "e2e",
+      "arquivo": "apps/web/e2e/settings-alerts.e2e.ts",
+      "teste": "lists installments due today, this week and overdue in their blocks, linking to the contract"
+    },
+    {
+      "id": "C8",
+      "criterio": "A8",
+      "camada": "unit",
+      "arquivo": "apps/web/lib/api/dashboard.test.ts",
+      "teste": "getDashboardToday faz GET /dashboard/today e parseia a resposta"
+    }
+  ],
+  "gates": {
+    "expect-red": {
+      "status": "FAIL",
+      "at": "2026-11-24T15:25:02.569Z",
+      "detail": "testes não estão vermelhos; apps/web/lib/api/dashboard.test.ts: 2 teste(s) passaram sem implementação (teste que não testa nada)"
+    },
+    "tests-reviewed": {
+      "status": "FAIL",
+      "at": "2026-11-24T15:25:02.701Z",
+      "detail": "camadas dos critérios não fecham; A1: sem scenario da camada e2e com arquivo em `e2e`; A2: sem scenario da camada e2e com arquivo em `e2e`; A5: sem scenario da camada e2e com arquivo em `e2e`; A7: sem scenario da camada e2e com arquivo em `e2e`"
+    },
+    "coverage": {
+      "status": "FAIL",
+      "at": "2026-11-24T15:25:04.246Z",
+      "detail": "cobertura da feature não atendida; apps/web/components/alerts/installment-blocks.tsx: cobertura abaixo de 100% (lines 0/19, branches 0/4, functions 0/14, statements 0/20)"
+    }
+  },
+  "testShas": {
+    "apps/web/lib/api/dashboard.test.ts": "d618f6957af02df2959ff99b19245d42b3db4757",
+    "apps/web/e2e/settings-alerts.e2e.ts": "0e5a108570b746cc4da8b2f46ee7c63c966a989a"
+  }
 }

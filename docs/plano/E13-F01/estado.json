@@ -88,5 +88,189 @@
     "packages/schemas/src/api/lending/update-default-terms.test.ts",
     "apps/api/src/lending/http/default-terms-update.http.test.ts"
   ],
-  "e2e": []
+  "e2e": [],
+  "scenarios": [
+    {
+      "id": "C1",
+      "criterio": "A1",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/default-terms-update.http.test.ts",
+      "teste": "C1 (A1): answers 200 with the five new values in the defaultTermsResponse schema"
+    },
+    {
+      "id": "C2",
+      "criterio": "A2",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/default-terms-update.http.test.ts",
+      "teste": "C2 (A2): inserts a second row and leaves the first untouched"
+    },
+    {
+      "id": "C3",
+      "criterio": "A3",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/default-terms-update.http.test.ts",
+      "teste": "C3 (A3): the GET right after returns the new values"
+    },
+    {
+      "id": "C4",
+      "criterio": "A4",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/default-terms-update.http.test.ts",
+      "teste": "C4 (A4): two PUTs in a row leave the last one current, with three rows"
+    },
+    {
+      "id": "C5",
+      "criterio": "A1",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/default-terms-update.http.test.ts",
+      "teste": "C5: the answer has exactly the five schema keys"
+    },
+    {
+      "id": "C6",
+      "criterio": "A1",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/default-terms-update.http.test.ts",
+      "teste": "C6: grace period 0 is accepted"
+    },
+    {
+      "id": "C7",
+      "criterio": "A5",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/default-terms-update.http.test.ts",
+      "teste": "C7: writes one default_terms.updated row per change"
+    },
+    {
+      "id": "C8",
+      "criterio": "A5",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/default-terms-update.http.test.ts",
+      "teste": "C8: before holds the terms current before the PUT and after holds the new ones"
+    },
+    {
+      "id": "C9",
+      "criterio": "A5",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/default-terms-update.http.test.ts",
+      "teste": "C9: a failing audit insert rolls back the new default_terms row"
+    },
+    {
+      "id": "C10",
+      "criterio": "A6",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/default-terms-update.http.test.ts",
+      "teste": "C10 (A6): a loan created before the PUT keeps its late fee, late interest, grace and rounding step"
+    },
+    {
+      "id": "C11",
+      "criterio": "A6",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/default-terms-update.http.test.ts",
+      "teste": "C11 (A6): the stored loan row is untouched by the PUT"
+    },
+    {
+      "id": "C12",
+      "criterio": "A7",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/default-terms-update.http.test.ts",
+      "teste": "C12 (A7): a loan created after the PUT, prefilled from the GET, carries the new values"
+    },
+    {
+      "id": "C13",
+      "criterio": "A7",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/default-terms-update.http.test.ts",
+      "teste": "C13 (A7): the rounding step is copied from the new terms on creation"
+    },
+    {
+      "id": "C14",
+      "criterio": "A8",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/default-terms-update.http.test.ts",
+      "teste": "C14: a missing field answers 400 VALIDATION_FAILED naming it, writing nothing"
+    },
+    {
+      "id": "C15",
+      "criterio": "A8",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/default-terms-update.http.test.ts",
+      "teste": "C15: a negative value answers 400 VALIDATION_FAILED on the field"
+    },
+    {
+      "id": "C16",
+      "criterio": "A8",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/default-terms-update.http.test.ts",
+      "teste": "C16: values above the limits answer 400 VALIDATION_FAILED on each field"
+    },
+    {
+      "id": "C16b",
+      "criterio": "A8",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/default-terms-update.http.test.ts",
+      "teste": "C16: an unknown key answers 400 VALIDATION_FAILED"
+    },
+    {
+      "id": "C17",
+      "criterio": "A8",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/lending/update-default-terms.test.ts",
+      "teste": "C17: rejects roundingStepCents 0 and values above the limits"
+    },
+    {
+      "id": "C18",
+      "criterio": "A8",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/lending/update-default-terms.test.ts",
+      "teste": "C18: rejects unknown keys (strict)"
+    },
+    {
+      "id": "C19",
+      "criterio": "A9",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/default-terms-update.http.test.ts",
+      "teste": "C19 (A9): a PUT equal to the current terms answers 200 with no new row and no audit"
+    },
+    {
+      "id": "C20",
+      "criterio": "A10",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/default-terms-update.http.test.ts",
+      "teste": "C20: with no default terms row at all answers 404 NOT_FOUND and writes nothing"
+    },
+    {
+      "id": "C21",
+      "criterio": "A8",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/lending/update-default-terms.test.ts",
+      "teste": "C16: rejects non-integers and numeric strings"
+    },
+    {
+      "id": "C22",
+      "criterio": "A8",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/lending/update-default-terms.test.ts",
+      "teste": "C14: accepts the limits of the plano"
+    }
+  ],
+  "gates": {
+    "expect-red": {
+      "status": "FAIL",
+      "at": "2026-11-24T15:21:52.474Z",
+      "detail": "testes não estão vermelhos; packages/schemas/src/api/lending/update-default-terms.test.ts: 7 teste(s) passaram sem implementação (teste que não testa nada); apps/api/src/lending/http/default-terms-update.http.test.ts: 19 teste(s) passaram sem implementação (teste que não testa nada)"
+    },
+    "tests-reviewed": {
+      "status": "FAIL",
+      "at": "2026-11-24T15:21:55.501Z",
+      "detail": "testes sem revisão assinada; estado sem `testShas`: após a aprovação do reviewer rode `pnpm gate tests-reviewed <feature> --sign`"
+    },
+    "coverage": {
+      "status": "PASS",
+      "at": "2026-11-24T15:22:01.845Z",
+      "detail": "100% nos arquivos da feature em packages/schemas (src/api/lending/update-default-terms.ts); apps/api (src/lending/http/default-terms.controller.ts, src/lending/infra/default-terms-repository.ts)"
+    }
+  },
+  "testShas": {
+    "packages/schemas/src/api/lending/update-default-terms.test.ts": "37482251b343a6326031c3209912d23dee965990",
+    "apps/api/src/lending/http/default-terms-update.http.test.ts": "7b712f9823998660c75816bb7d2b368caf192673"
+  }
 }

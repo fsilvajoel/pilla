@@ -50,5 +50,62 @@
   "tests": [],
   "e2e": [
     "apps/web/e2e/alerts-pending.e2e.ts"
-  ]
+  ],
+  "scenarios": [
+    {
+      "id": "C1",
+      "criterio": "A1",
+      "camada": "e2e",
+      "arquivo": "apps/web/e2e/alerts-pending.e2e.ts",
+      "teste": "lists a registered payment in the pending review block and drops it once confirmed"
+    },
+    {
+      "id": "C2",
+      "criterio": "A2",
+      "camada": "e2e",
+      "arquivo": "apps/web/e2e/alerts-pending.e2e.ts",
+      "teste": "lists a registered payment in the pending review block and drops it once confirmed"
+    },
+    {
+      "id": "C3",
+      "criterio": "A3",
+      "camada": "e2e",
+      "arquivo": "apps/web/e2e/alerts-pending.e2e.ts",
+      "teste": "lists a registered payment in the pending review block and drops it once confirmed"
+    },
+    {
+      "id": "C4",
+      "criterio": "A4",
+      "camada": "e2e",
+      "arquivo": "apps/web/e2e/alerts-pending.e2e.ts",
+      "teste": "lists a registered payment in the pending review block and drops it once confirmed"
+    },
+    {
+      "id": "C5",
+      "criterio": "A5",
+      "camada": "e2e",
+      "arquivo": "apps/web/e2e/alerts-pending.e2e.ts",
+      "teste": "lists a registered payment in the pending review block and drops it once confirmed"
+    }
+  ],
+  "gates": {
+    "expect-red": {
+      "status": "FAIL",
+      "at": "2026-11-24T15:23:01.599Z",
+      "detail": "pré-condição; estado sem `tests`: liste os arquivos de teste da feature (caminhos relativos à raiz)"
+    },
+    "tests-reviewed": {
+      "status": "FAIL",
+      "at": "2026-11-24T15:23:01.721Z",
+      "detail": "pré-condição; estado sem `tests`: liste os arquivos de teste da feature (caminhos relativos à raiz)"
+    },
+    "coverage": {
+      "status": "FAIL",
+      "at": "2026-11-24T15:23:01.844Z",
+      "detail": "pré-condição; estado sem `tests`: liste os arquivos de teste da feature (caminhos relativos à raiz)"
+    }
+  },
+  "testShas": {
+    "apps/web/e2e/alerts-pending.e2e.ts": "fc5713220e100550202a595627ceec29f291a8de"
+  }
 }

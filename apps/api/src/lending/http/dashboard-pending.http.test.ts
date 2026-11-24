@@ -301,6 +301,26 @@ describe("GET /api/v1/dashboard/today pendingReview block (E13-F02B, A1 to A7)",
     const { body } = await today();
     expect(body.pendingReview).toEqual({ count: 0, totalCents: 0, items: [] });
   });
+
+  it("C15 (A9): with more than 200 pending payments the block has 200 items and count and total of all", async () => {
+    await seedLoan(A, "2026-0001", ANA, "ACTIVE");
+    const total = 201;
+    for (let index = 0; index < total; index += 1) {
+      await seedPayment({
+        id: uuid(1000 + index),
+        loanId: A,
+        personId: ANA,
+        status: "PENDING_REVIEW",
+        amountCents: 100,
+        createdAt: new Date(Date.UTC(2026, 10, 19, 10, 0, index)).toISOString(),
+      });
+    }
+    const { body } = await today();
+    expect(body.pendingReview.items).toHaveLength(200);
+    expect(body.pendingReview.count).toBe(total);
+    expect(body.pendingReview.totalCents).toBe(total * 100);
+    expect(body.pendingReview.items.map((item) => item.paymentId)).not.toContain(uuid(1000 + total - 1));
+  });
 });
 
 describe("GET /api/v1/dashboard/today pendingReview inconsistency (E13-F02B)", () => {

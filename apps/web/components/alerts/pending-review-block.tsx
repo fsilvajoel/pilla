@@ -7,6 +7,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { Badge } from "@/components/ui/badge";
 import { formatDateBr } from "@/components/loans/loan-actions";
 import { paymentMethodLabel } from "@/lib/labels";
+import { pendingReviewTruncationNotice } from "./pending-review-notice";
 
 const money = (value: number): string => `R$ ${formatReais(cents(BigInt(value)))}`;
 
@@ -45,11 +46,13 @@ const emptyText = "Nenhum pagamento aguardando conferência.";
 
 /** Pagamentos PENDING_REVIEW (RF-50); a conferência fica nas telas do contrato. */
 export function PendingReviewBlock({ count, totalCents, items }: PendingReviewBlockProps): ReactElement {
+  const notice = pendingReviewTruncationNotice(count, items.length);
   return (
     <section aria-labelledby="alertas-pendentes" className="flex flex-col gap-3">
       <h2 id="alertas-pendentes" className="text-lg font-semibold">
         Pagamentos pendentes de conferência ({String(count)}) · {money(totalCents)}
       </h2>
+      {notice === undefined ? null : <p className="text-muted-foreground text-sm">{notice}</p>}
       {items.length === 0 ? (
         <EmptyState text={emptyText} />
       ) : (
