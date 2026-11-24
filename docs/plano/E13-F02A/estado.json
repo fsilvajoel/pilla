@@ -141,5 +141,300 @@
     "packages/schemas/src/api/lending/dashboard-today.test.ts",
     "apps/api/src/lending/http/dashboard-today.http.test.ts"
   ],
-  "e2e": []
+  "e2e": [],
+  "scenarios": [
+    {
+      "id": "C1",
+      "criterio": "A1",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/dashboard-today.http.test.ts",
+      "teste": "C1 (A1, A15): an empty database answers 200 with the dates and four empty blocks"
+    },
+    {
+      "id": "C1b",
+      "criterio": "A15",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/dashboard-today.http.test.ts",
+      "teste": "C1 (A1, A15): an empty database answers 200 with the dates and four empty blocks"
+    },
+    {
+      "id": "C23",
+      "criterio": "A14",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/dashboard-today.http.test.ts",
+      "teste": "C1 (A1, A15): an empty database answers 200 with the dates and four empty blocks"
+    },
+    {
+      "id": "C2",
+      "criterio": "A1",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/dashboard-today.http.test.ts",
+      "teste": "C2 (A1): an open installment due today is in dueToday with the person and the contract"
+    },
+    {
+      "id": "C3",
+      "criterio": "A2",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/dashboard-today.http.test.ts",
+      "teste": "C3 (A2): tomorrow and today plus 7 are in dueThisWeek; today plus 8 and later are in no block"
+    },
+    {
+      "id": "C4",
+      "criterio": "A2",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/dashboard-today.http.test.ts",
+      "teste": "C4 (A2): the installment due today is not repeated in dueThisWeek"
+    },
+    {
+      "id": "C5",
+      "criterio": "A3",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/dashboard-today.http.test.ts",
+      "teste": "C5 (A3): an installment due yesterday is in overdue and not in the due blocks"
+    },
+    {
+      "id": "C6",
+      "criterio": "A4",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/dashboard-today.http.test.ts",
+      "teste": "C6 (A4): a fully paid installment is in no block"
+    },
+    {
+      "id": "C7",
+      "criterio": "A4",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/dashboard-today.http.test.ts",
+      "teste": "C7 (A4): installments of DRAFT, CANCELLED, PAID_OFF and WRITTEN_OFF loans are in no block"
+    },
+    {
+      "id": "C8",
+      "criterio": "A4",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/dashboard-today.http.test.ts",
+      "teste": "C8 (A4): installments of an ACTIVE loan are listed next to the ignored ones"
+    },
+    {
+      "id": "C9",
+      "criterio": "A5",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/dashboard-today.http.test.ts",
+      "teste": "C9 (A5): openCents discounts the confirmed allocations and a partial payment gives PARTIAL"
+    },
+    {
+      "id": "C9b",
+      "criterio": "A4",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/dashboard-today.http.test.ts",
+      "teste": "C9 (A4): an ACTIVE loan without installments adds nothing to the blocks"
+    },
+    {
+      "id": "C10",
+      "criterio": "A5",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/dashboard-today.http.test.ts",
+      "teste": "C10 (A5): a partially paid overdue installment is OVERDUE_PARTIAL with the open balance"
+    },
+    {
+      "id": "C11",
+      "criterio": "A5",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/dashboard-today.http.test.ts",
+      "teste": "C11 (A5): payments awaiting review do not reduce the open amount"
+    },
+    {
+      "id": "C12",
+      "criterio": "A6",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/dashboard-today.http.test.ts",
+      "teste": "C12 (A6): count and totalCents of dueToday and dueThisWeek match the items"
+    },
+    {
+      "id": "C13",
+      "criterio": "A6",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/dashboard-today.http.test.ts",
+      "teste": "C13 (A6): the overdue total is the sum of totalDueCents"
+    },
+    {
+      "id": "C14",
+      "criterio": "A7",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/dashboard-today.http.test.ts",
+      "teste": "C14 (A7): daysOverdue is today minus the due date, across a month boundary"
+    },
+    {
+      "id": "C15",
+      "criterio": "A8",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/dashboard-today.http.test.ts",
+      "teste": "C15 (A8): with grace 0, one day late already has charges equal to @pilla/finance"
+    },
+    {
+      "id": "C16",
+      "criterio": "A8",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/dashboard-today.http.test.ts",
+      "teste": "C16 (A8): charges are computed on the open balance, not on the whole installment"
+    },
+    {
+      "id": "C17",
+      "criterio": "A9",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/dashboard-today.http.test.ts",
+      "teste": "C17 (A9): with grace 3 the installment is overdue with no charges from day 1 to day 3"
+    },
+    {
+      "id": "C18",
+      "criterio": "A9",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/dashboard-today.http.test.ts",
+      "teste": "C18 (A9): with grace 3 the charges start on day 4"
+    },
+    {
+      "id": "C19",
+      "criterio": "A9",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/dashboard-today.http.test.ts",
+      "teste": "C19 (A9): the grace of each loan applies to its own installments"
+    },
+    {
+      "id": "C20",
+      "criterio": "A13",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/dashboard-today.http.test.ts",
+      "teste": "C20 (A13): dueToday is ordered by loan number, then installment number"
+    },
+    {
+      "id": "C21",
+      "criterio": "A13",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/dashboard-today.http.test.ts",
+      "teste": "C21 (A13): dueThisWeek is ordered by due date, ties by loan number"
+    },
+    {
+      "id": "C22",
+      "criterio": "A13",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/dashboard-today.http.test.ts",
+      "teste": "C22 (A13): overdue is ordered by daysOverdue descending, ties by loan number then installment number"
+    },
+    {
+      "id": "C24",
+      "criterio": "A15",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/dashboard-today.http.test.ts",
+      "teste": "C24 (A15): the call writes no row in any table"
+    },
+    {
+      "id": "C25",
+      "criterio": "A16",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/dashboard-today.http.test.ts",
+      "teste": "C25: today is the date in Brasília, not in UTC (02:00Z of the 21st is still the 20th)"
+    },
+    {
+      "id": "C26",
+      "criterio": "A16",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/dashboard-today.http.test.ts",
+      "teste": "C26: right after midnight in Brasília the reference date moves to the next day"
+    },
+    {
+      "id": "C27",
+      "criterio": "A17",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/dashboard-today.http.test.ts",
+      "teste": "C27: an unknown query parameter is ignored"
+    },
+    {
+      "id": "C28",
+      "criterio": "A10",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/lending/dashboard-today.test.ts",
+      "teste": "C17: accepts the dates and the four blocks, each {count, totalCents, items}"
+    },
+    {
+      "id": "C29",
+      "criterio": "A10",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/lending/dashboard-today.test.ts",
+      "teste": "C18: rejects a response missing any of the four blocks or a date"
+    },
+    {
+      "id": "C30",
+      "criterio": "A10",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/lending/dashboard-today.test.ts",
+      "teste": "C19: rejects a block without count, totalCents or items"
+    },
+    {
+      "id": "C31",
+      "criterio": "A12",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/lending/dashboard-today.test.ts",
+      "teste": "C20: rejects negative counts and totals and a negative or fractional amount in any money field"
+    },
+    {
+      "id": "C32",
+      "criterio": "A11",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/lending/dashboard-today.test.ts",
+      "teste": "C21: an overdue item requires daysOverdue >= 1, lateChargesCents and totalDueCents"
+    },
+    {
+      "id": "C33",
+      "criterio": "A11",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/lending/dashboard-today.test.ts",
+      "teste": "C22: an overdue item accepts OVERDUE_PARTIAL and rejects the due-only statuses"
+    },
+    {
+      "id": "C34",
+      "criterio": "A11",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/lending/dashboard-today.test.ts",
+      "teste": "C23: a due item has no daysOverdue and only OPEN or PARTIAL status"
+    },
+    {
+      "id": "C35",
+      "criterio": "A11",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/lending/dashboard-today.test.ts",
+      "teste": "C24: a pending item requires every field and amountCents > 0"
+    },
+    {
+      "id": "C36",
+      "criterio": "A12",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/lending/dashboard-today.test.ts",
+      "teste": "C25: rejects unknown keys at the root, in a block and in an item"
+    },
+    {
+      "id": "C37",
+      "criterio": "A12",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/lending/dashboard-today.test.ts",
+      "teste": "C26: accepts the empty pendingReview {count 0, totalCents 0, items []} of the F02A"
+    }
+  ],
+  "gates": {
+    "expect-red": {
+      "status": "FAIL",
+      "at": "2026-11-24T15:22:09.929Z",
+      "detail": "testes não estão vermelhos; packages/schemas/src/api/lending/dashboard-today.test.ts: 12 teste(s) passaram sem implementação (teste que não testa nada); apps/api/src/lending/http/dashboard-today.http.test.ts: 28 teste(s) passaram sem implementação (teste que não testa nada)"
+    },
+    "tests-reviewed": {
+      "status": "FAIL",
+      "at": "2026-11-24T15:22:10.075Z",
+      "detail": "testes sem revisão assinada; estado sem `testShas`: após a aprovação do reviewer rode `pnpm gate tests-reviewed <feature> --sign`"
+    },
+    "coverage": {
+      "status": "PASS",
+      "at": "2026-11-24T15:22:52.167Z",
+      "detail": "100% nos arquivos da feature em packages/schemas (src/api/lending/dashboard-today.ts); apps/api (src/lending/application/dashboard-today.ts, src/lending/application/dashboard-service.ts, src/lending/http/dashboard.controller.ts)"
+    }
+  },
+  "regressionTests": [
+    "apps/api/src/lending/http/dashboard-pending.http.test.ts"
+  ]
 }
