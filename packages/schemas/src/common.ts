@@ -37,9 +37,13 @@ export const cpfSchema = z
     message: "invalid CPF check digits",
   });
 
-/** Dígito `n` (9 ou 10) do CPF: soma ponderada dos anteriores, ×10 mod 11, e 10 vira 0. */
-function cpfCheckDigit(cpf: string, n: number): boolean {
+/** Dígito verificador de posição `n` (9 ou 10): soma ponderada dos `n` anteriores, ×10 mod 11, e 10 vira 0. */
+export function cpfVerifierDigit(cpf: string, n: number): number {
   let sum = 0;
   for (let i = 0; i < n; i++) sum += (cpf.charCodeAt(i) - 48) * (n + 1 - i);
-  return ((sum * 10) % 11) % 10 === cpf.charCodeAt(n) - 48;
+  return ((sum * 10) % 11) % 10;
+}
+
+function cpfCheckDigit(cpf: string, n: number): boolean {
+  return cpfVerifierDigit(cpf, n) === cpf.charCodeAt(n) - 48;
 }
