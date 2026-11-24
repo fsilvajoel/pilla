@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import type { ReactElement } from "react";
 import { PortalLoanCard } from "@/components/portal/portal-loan-card";
 import { EmptyState } from "@/components/shared/empty-state";
-import { getPortalLoans, PORTAL_COOKIE, type PortalLoanListResponse } from "@/lib/api/portal";
+import { getPortalLoans, PORTAL_COOKIE, PORTAL_EXPIRED_PATH, type PortalLoanListResponse } from "@/lib/api/portal";
 import { ApiProblem } from "@/lib/api/problem";
 import { portalTexts } from "@/lib/portal-texts";
 
@@ -16,7 +16,7 @@ export default async function PortalLoansPage(): Promise<ReactElement> {
   try {
     list = await getPortalLoans(store.get(PORTAL_COOKIE)?.value);
   } catch (error) {
-    if (error instanceof ApiProblem && error.status === 401) redirect("/portal?sessao=vencida");
+    if (error instanceof ApiProblem && error.status === 401) redirect(PORTAL_EXPIRED_PATH);
     throw error;
   }
   return (
