@@ -11,23 +11,39 @@ O que foi preenchido nos `estado.json` de E12-F01 a F06 e o que não pôde ser c
   `it(...)`. F01 a F04 em camada `unit` (testes HTTP e de schema); F05 e F06 em `e2e`.
 - `testShas` (F01 a F04): `git hash-object` dos arquivos de `tests` na versão atual da branch.
 
+## Gates rodados em 24/11 (`pnpm gate`, por feature)
+| Feature | expect-red | tests-reviewed | coverage | mutation | e2e |
+|---|---|---|---|---|---|
+| F01 | FAIL | PASS | PASS (com `regressionTests`) | PASS vazio | n/a |
+| F02 | FAIL | PASS | FAIL | PASS vazio | n/a |
+| F03 | FAIL | PASS | FAIL | PASS vazio | n/a |
+| F04 | FAIL | PASS | PASS (com `regressionTests`) | PASS vazio | n/a |
+| F05 | FAIL (sem `tests`) | FAIL | FAIL | FAIL | FAIL |
+| F06 | FAIL (sem `tests`) | FAIL | FAIL | FAIL | FAIL |
+
+- expect-red: FAIL por natureza. O código já existia quando o gate rodou, então os testes passam; o PASS (e a assinatura
+  `--sign`) só seria possível rodando antes da implementação. Os `testShas` de F01 a F04 seguem os do commit "red"
+  e `tests-reviewed` (sem `--sign`) confere sha e camadas: PASS. A revisão Opus dos testes (`testReview`) já existe.
+- mutation: PASS "vazio" em F01 a F04 porque `domainSources` é `[]` e nenhum critério tem camada `mut`; não houve
+  mutação real. Mutação real dos arquivos de `sources` fica para o mutation-auditor (Opus).
+- coverage: F01 e F04 chegaram a 100% só somando `regressionTests` (testes da correção D6 e de outras features).
+  F02: `treasury/infra/schema.ts` (callbacks de índice do drizzle, functions 0/3). F03:
+  `packages/schemas/src/api/treasury/account-statement.ts` (ramos 0/5, funções 0/4: refinamentos nunca exercitados).
+  São lacunas reais de teste.
+- F05 e F06 (só E2E): os gates expect-red, tests-reviewed, coverage e mutation exigem `tests` (arquivo vitest) no
+  `scripts/gates.mts`; sem isso dão FAIL de pré-condição. `sources` da F06 segue `[]` (o gate de cobertura recusa arquivo
+  de E2E); tratar exige decisão sobre o harness (gate n/a para feature só de E2E).
+- e2e (F05, F06): 2 de 3 testes passam (`requires a reason...` e o fluxo completo `warns about low cash...`, A6/A1);
+  `posts deposit, adjustment and withdrawal...` (A2/A3 da F05) falhou em 24/11 no gate: o extrato do dia no banco de dev
+  cresce a cada rodada (`openRow` percorre as páginas de 20 e estoura os 120 s numa máquina carregada). Não é regra de
+  negócio; é fragilidade do teste. O gate fica FAIL até o teste ficar robusto (ex.: filtro estreito ou banco limpo).
+
 ## Pendente
-- Gates tests-reviewed, coverage, mutation e e2e: não foram rodados (sem `pnpm`, a máquina está sem memória). Os
-  status FAIL antigos em `gates` ficam até alguém rodar `pnpm gate ...`. A cobertura de 100% por arquivo de `sources`
-  não foi conferida e pode falhar em algum arquivo.
-- `testShas` assinados sem o gate `expect-red` registrado (os testes nasceram vermelhos, commits "red", mas o PASS não
-  foi gravado). A revisão dos testes (`testReview`) foi do Opus, sem `--sign`. Se a branch `fix/e12-d6` alterar
-  arquivos de teste, o sha precisa ser regerado.
-- Critérios sem cenário (sem título de teste próprio): F02 A9 (coberto dentro de C7 a C15) e F04 A6 (previsão do
-  mês, coberta em `portfolio-figures.test.ts`). Nos demais, um teste representativo por critério foi ligado; outros
-  C<n> do plano estão nos mesmos arquivos.
-- F05: `tests` segue vazio (sem teste de tela, ADR-0017). Critérios A1, A4, A5 e A7 sem evidência; A2, A3 e A6 só
-  pelo E2E de `treasury.e2e.ts`, que nunca rodou verde (portas 3100/3101). `entry-actions.test.ts` e
-  `treasury-format.test.ts` existem e passam, mas não foram ligados (não comprovam um critério A<n>).
-- F06: `sources` vazio (feature só de E2E; o lint estrito e o gate de cobertura recusam), `implement` pendente, A2 (sem
-  espera fixa) e A3 (dados próprios) sem cenário. `testShas` de F05 e F06 não assinados: E2E não executado.
-- Percentual de E12 não sobe: `mutation_e2e` exige gates `mutation` e `e2e` em PASS, e a revisão final segue em
-  `needs_input` (DEF-006 e as decisões de PM DEC-E12-01 e DEC-E12-02, em `docs/pendencias/README.md`).
+- Revisão final (Opus) e auditoria de mutação (Opus) das seis features; percentual de E12 não sobe até `mutation` e
+  `e2e` em PASS (hoje `mutation` de F01 a F04 é PASS vazio).
+- Critérios sem cenário: F02 A9 (dentro de C7 a C15) e F04 A6 (em `portfolio-figures.test.ts`).
+- F05: `tests` vazio (sem teste de tela, ADR-0017); critérios A1, A4, A5 e A7 sem evidência.
+- F06: `implement` pendente até o e2e ficar verde.
 
 ## Decisões de PM de 24/11
 - DEC-E12-01 (perdas): decidida, opção b (abatida do principal recuperado, como o código faz). O `E12.md` D7 foi corrigido.

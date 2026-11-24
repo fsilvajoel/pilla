@@ -45,6 +45,18 @@
       "camadas": [
         "e2e"
       ]
+    },
+    {
+      "id": "A2",
+      "camadas": [
+        "e2e"
+      ]
+    },
+    {
+      "id": "A3",
+      "camadas": [
+        "e2e"
+      ]
     }
   ],
   "scenarios": [
@@ -54,6 +66,47 @@
       "camada": "e2e",
       "arquivo": "apps/web/e2e/treasury.e2e.ts",
       "teste": "warns about low cash on activation, then disbursement, repayment and reversal reach the treasury"
+    },
+    {
+      "id": "C2",
+      "criterio": "A2",
+      "camada": "e2e",
+      "arquivo": "apps/web/e2e/treasury.e2e.ts",
+      "teste": "warns about low cash on activation, then disbursement, repayment and reversal reach the treasury"
+    },
+    {
+      "id": "C3",
+      "criterio": "A3",
+      "camada": "e2e",
+      "arquivo": "apps/web/e2e/treasury.e2e.ts",
+      "teste": "posts deposit, adjustment and withdrawal and shows signs, balance after and the statement row"
     }
-  ]
+  ],
+  "gates": {
+    "expect-red": {
+      "status": "FAIL",
+      "at": "2026-11-24T15:56:13.421Z",
+      "detail": "pré-condição; estado sem `tests`: liste os arquivos de teste da feature (caminhos relativos à raiz)"
+    },
+    "tests-reviewed": {
+      "status": "FAIL",
+      "at": "2026-11-24T15:56:13.545Z",
+      "detail": "pré-condição; estado sem `tests`: liste os arquivos de teste da feature (caminhos relativos à raiz)"
+    },
+    "coverage": {
+      "status": "FAIL",
+      "at": "2026-11-24T15:56:13.677Z",
+      "detail": "pré-condição; estado sem `tests`: liste os arquivos de teste da feature (caminhos relativos à raiz)"
+    },
+    "e2e": {
+      "status": "FAIL",
+      "at": "2026-11-24T16:04:33.007Z",
+      "detail": "3 teste(s) e2e, 1 problema(s); apps/web: \"posts deposit, adjustment and withdrawal and shows signs, balance after and the statement row\" falhou (unexpected)"
+    },
+    "mutation": {
+      "status": "FAIL",
+      "at": "2026-11-24T16:04:33.880Z",
+      "detail": "pré-condição; estado sem `tests`: liste os arquivos de teste da feature (caminhos relativos à raiz)"
+    }
+  }
 }

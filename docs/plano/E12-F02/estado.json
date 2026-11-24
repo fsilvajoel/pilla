@@ -191,5 +191,36 @@
   "testShas": {
     "apps/api/src/treasury/http/account-entries.http.test.ts": "04fdd61d9aeb6e8ca22b53a0eed2394e3fe5ae00",
     "packages/schemas/src/api/treasury/account-entry.test.ts": "1049d38d11f2fe649c172062950a6b7c585ece5f"
-  }
+  },
+  "gates": {
+    "expect-red": {
+      "status": "FAIL",
+      "at": "2026-11-24T15:55:33.682Z",
+      "detail": "testes não estão vermelhos; apps/api/src/treasury/http/account-entries.http.test.ts: 24 teste(s) passaram sem implementação (teste que não testa nada); packages/schemas/src/api/treasury/account-entry.test.ts: 17 teste(s) passaram sem implementação (teste que não testa nada)"
+    },
+    "tests-reviewed": {
+      "status": "PASS",
+      "at": "2026-11-24T15:55:33.815Z",
+      "detail": "2 teste(s) com sha assinado"
+    },
+    "coverage": {
+      "status": "FAIL",
+      "at": "2026-11-24T16:24:08.413Z",
+      "detail": "cobertura da feature não atendida; apps/api/src/treasury/infra/schema.ts: cobertura abaixo de 100% (lines 3/6, functions 0/3, statements 3/6)"
+    },
+    "mutation": {
+      "status": "PASS",
+      "at": "2026-11-24T16:04:33.301Z",
+      "detail": "nada a medir: `domainSources` vazio e nenhum critério mut"
+    }
+  },
+  "regressionTests": [
+    "apps/api/src/treasury/application/create-account-entry-race.test.ts",
+    "apps/api/src/treasury/application/ledger-repository.test.ts",
+    "apps/api/src/treasury/application/monotonic-id.test.ts",
+    "apps/api/src/treasury/http/account-entries-idempotency.http.test.ts",
+    "apps/api/src/treasury/infra/ledger-entries.test.ts",
+    "apps/api/src/treasury/infra/accounts.test.ts",
+    "apps/api/src/treasury/http/accounts.http.test.ts"
+  ]
 }

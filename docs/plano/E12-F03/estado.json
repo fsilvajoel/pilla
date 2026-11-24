@@ -188,5 +188,35 @@
     "apps/api/src/treasury/http/accounts.http.test.ts": "76aa960073a1d86f216f53f13b19711285fb63da",
     "packages/schemas/src/api/treasury/account-statement.test.ts": "6b61fc394f009fcba7813df0de277f3a6167bfdd",
     "packages/schemas/src/api/treasury/account-summary.test.ts": "28827423addef5148c00a3ee784a9b93d1be69c4"
-  }
+  },
+  "gates": {
+    "expect-red": {
+      "status": "FAIL",
+      "at": "2026-11-24T15:55:46.672Z",
+      "detail": "testes não estão vermelhos; apps/api/src/treasury/http/account-statement.http.test.ts: 21 teste(s) passaram sem implementação (teste que não testa nada); apps/api/src/treasury/http/accounts.http.test.ts: 5 teste(s) passaram sem implementação (teste que não testa nada); packages/schemas/src/api/treasury/account-statement.test.ts: 14 teste(s) passaram sem implementação (teste que não testa nada); packages/schemas/src/api/treasury/account-summary.test.ts: 10 teste(s) passaram sem implementação (teste que não testa nada)"
+    },
+    "tests-reviewed": {
+      "status": "PASS",
+      "at": "2026-11-24T15:55:46.812Z",
+      "detail": "4 teste(s) com sha assinado"
+    },
+    "coverage": {
+      "status": "FAIL",
+      "at": "2026-11-24T16:23:19.195Z",
+      "detail": "cobertura da feature não atendida; packages/schemas/src/api/treasury/account-statement.ts: cobertura abaixo de 100% (lines 4/7, branches 0/5, functions 0/4, statements 4/8)"
+    },
+    "mutation": {
+      "status": "PASS",
+      "at": "2026-11-24T16:04:33.440Z",
+      "detail": "nada a medir: `domainSources` vazio e nenhum critério mut"
+    }
+  },
+  "regressionTests": [
+    "apps/api/src/treasury/application/account-statement-snapshot.test.ts",
+    "apps/api/src/treasury/http/account-statement-cursor.http.test.ts",
+    "apps/api/src/treasury/public/account-balance.test.ts",
+    "apps/api/src/treasury/public/account-lookup.test.ts",
+    "apps/api/src/treasury/infra/accounts.test.ts",
+    "apps/api/src/treasury/infra/ledger-entries.test.ts"
+  ]
 }
