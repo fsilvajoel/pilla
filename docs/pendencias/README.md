@@ -8,7 +8,7 @@ para cá.
 
 ## IDs
 
-- `DEF-001`..`DEF-012`: defeitos (workflow de defeito (harness antigo, removido)). Os antigos `D1`..`D7`,
+- `DEF-001`..`DEF-012`: defeitos ([workflow defeito](../../../harness-ada/workflow/defeito.md)). Os antigos `D1`..`D7`,
   na mesma ordem (D1 vira DEF-001, e assim por diante).
 - `DEC-E<n>-<nn>`: decisão de PM do épico `E<n>`, numerada na ordem em que aparece (ex.: `DEC-E12-01` = antigo "D7" da
   E12, perda bruta x abatida).

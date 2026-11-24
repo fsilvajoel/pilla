@@ -1,6 +1,6 @@
 # Plano de entrega
 
-> **Harness removido (24/11/2026):** cartões, `estado.json`, gates e `status.py` são histórico e não medem mais o andamento do MVP. Andamento = telas funcionando, `pnpm verify` verde e defeitos abertos.
+> **Harness suspenso (24/11/2026):** cartões, `estado.json` e gates ficam como histórico, sem verificação, até o Joel decidir se o harness volta depois da validação em staging/produção. Andamento do MVP = telas funcionando, `pnpm verify` verde e defeitos abertos.
 
 Fluxo de entrega: [workflow feature do harness Ada](../../../harness-ada/workflow/feature.md). Registro histórico abaixo: os "cartões", a Alice e o `alice.py` citados aqui são do harness antigo, removido em 17/11/2026 ([ADR-0015](../adr/0015-harness-ada-externo-agnostico.md)); as lições LI-xxx que não constam mais em [licoes.md](../memoria/licoes.md) foram podadas.
 

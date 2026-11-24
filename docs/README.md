@@ -54,7 +54,7 @@ Fluxo: **PRD** define a necessidade → **RFC** propõe a solução → as decis
 | [0012](adr/0012-idioma-codigo-ingles-docs-portugues.md) | Código em inglês, documentação em português | Aceito |
 | [0013](adr/0013-estado-no-frontend.md) | Gerenciamento de estado no frontend | Aceito |
 | [0014](adr/0014-orquestracao-por-feature.md) | Orquestração dos agentes por feature | Substituída por ADR-0015 |
-| [0015](adr/0015-harness-ada-externo-agnostico.md) | Harness Ada externo e agnóstico ao modelo | Substituído (harness removido em 24/11/2026) |
+| [0015](adr/0015-harness-ada-externo-agnostico.md) | Harness Ada externo e agnóstico ao modelo | Aceito (suspenso na entrega do MVP) |
 
 ### Glossário
 - [Glossário português → código](glossario.md) — nomes obrigatórios no código

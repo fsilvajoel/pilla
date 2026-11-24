@@ -1,6 +1,6 @@
 # ADR-0014 — Orquestração por feature (Claude planeja e revisa, Bia testa e audita, Alice implementa)
 
-> **Substituído (24/11/2026):** o harness Ada foi removido do projeto; só o Claude trabalha aqui. Texto mantido como histórico.
+> **Suspenso (24/11/2026):** o harness Ada fica fora da entrega do MVP; o Joel decide depois se volta. Arquivos mantidos.
 
 | Campo | Valor |
 |---|---|

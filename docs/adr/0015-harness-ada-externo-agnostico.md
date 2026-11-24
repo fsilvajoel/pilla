@@ -1,6 +1,6 @@
 # ADR-0015 — Harness Ada externo e agnóstico ao modelo
 
-> **Substituído (24/11/2026):** o harness Ada foi removido do projeto; só o Claude trabalha aqui. Texto mantido como histórico.
+> **Suspenso (24/11/2026):** o harness Ada fica fora da entrega do MVP; o Joel decide depois se volta. Arquivos mantidos.
 
 | Campo | Valor |
 |---|---|

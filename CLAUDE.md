@@ -11,7 +11,7 @@ Sistema de gestão de empréstimos (financeira), modular. Produto de estudo de a
 - Repositório **público**: nada de IP, senha, token ou detalhe da infraestrutura em arquivo versionado.
 - Commits pequenos; `main` sempre funcionando.
 - Idioma (ADR-0012): código, commits e títulos de PR em **inglês**; docs, comentários de código, corpo de PR e textos do sistema em **pt-BR**. Nomes do domínio: `docs/glossario.md`.
-- **Não existe mais harness** (Ada, gates, cartões, `estado.json`, papéis em `.claude/agents`): foi removido do projeto. Só o Claude trabalha aqui, com o fluxo simples do `AGENTS.md`. Nada de `../harness-ada`, `pnpm gate`, `check:status` nem rodada de revisão de testes/mutação como etapa obrigatória. A Alice segue só como ferramenta avulsa opcional.
+- **Harness Ada suspenso nesta entrega do MVP** (decisão do Joel, 24/11/2026): nada dele roda no `pnpm verify`, no lefthook nem no `.claude/settings.json`, e ninguém deve planejar, medir ou bloquear nada por gate, `estado.json`, `check:status` ou revisão de testes/mutação. Os arquivos continuam no repositório (`scripts/gates.mts`, `guard-hook.mts`, `.claude/agents`, `harness.project.yaml`, link `.claude/skills`) e **não podem ser apagados**: só desassociados. Depois de validar em staging/produção, o Joel decide se volta com o harness. Só o Claude trabalha aqui, no fluxo simples do `AGENTS.md`.
 
 ## Configuração e segredos (`.env`)
 

@@ -17,7 +17,7 @@ Documentação e comentários de código em pt-BR; código em inglês ([ADR-0012
 
 ## 2. Papéis
 
-**Joel** decide produto e arquitetura, aprova docs e PRs e faz merge. O **Claude** (sessão principal e subagentes) escreve o código, os testes e a documentação. Não há harness: ele foi removido do projeto.
+**Joel** decide produto e arquitetura, aprova docs e PRs e faz merge. O **Claude** (sessão principal e subagentes) escreve o código, os testes e a documentação. O harness Ada está suspenso nesta entrega (arquivos mantidos, desassociados; ver CLAUDE.md).
 
 ## 3. Fluxo de trabalho
 
