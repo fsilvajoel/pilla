@@ -50,3 +50,9 @@ O que foi preenchido nos `estado.json` de E12-F01 a F06 e o que não pôde ser c
 - DEC-E12-02 (E2E da E12-F06): decidida, opção b (rodar o E2E antes de fechar; já numa varredura de e2e).
 - A revisão final segue em `needs_input` porque ainda depende dos gates (tests-reviewed, coverage, mutation, e2e) e dos
   demais achados do DEF-006; as decisões saíram, mas nenhum status de gate foi alterado aqui.
+
+## Decisões do Joel (24/11)
+
+- **C (critérios das telas e features só-e2e)**: E12-F05 e E12-F06 têm critérios numerados A1..An nos planos; os estados ficam `outOfFlow`, com o e2e de `apps/web/e2e/treasury.e2e.ts` como evidência.
+- **E (`treasury/infra/schema.ts`)**: pode ir para `exemptSources` do E12-F02 se não houver teste legítimo para os callbacks de índice do drizzle. Decisão registrada aqui; o estado de E12-F02 não foi alterado nesta tarefa.
+- **F (e2e da tesouraria)**: o teste de extrato deve filtrar por conta e período em vez de percorrer o extrato inteiro (a fragilidade de `openRow` em banco de dev). Mudança de teste fica para a próxima rodada.
