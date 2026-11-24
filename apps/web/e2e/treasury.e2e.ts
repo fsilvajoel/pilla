@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { createPerson, newApiContext, type E2ePerson } from "./support/people";
 
 // E12-T10: tesouraria (aporte, retirada, ajuste, desembolso, recebimento e estorno) contra a API e o Postgres reais,
 // com o poller do outbox ligado. Os efeitos por evento (DISBURSEMENT, REPAYMENT, REVERSAL) chegam até ~2 s depois:
@@ -8,6 +9,15 @@ test.setTimeout(480_000); // o `next dev` compila cada rota na primeira visita
 
 // cada leitura percorre as páginas do extrato (20 linhas por página), que só cresce: folga larga.
 const POLL: { timeout: number; intervals: number[] } = { timeout: 120_000, intervals: [500, 1_000, 1_500] };
+
+// Pessoa própria criada pela API (nome e CPF únicos), sem depender do seed do banco de dev.
+let client: E2ePerson;
+
+test.beforeAll(async () => {
+  const api = await newApiContext();
+  client = await createPerson(api, "Cliente E2E Tesouraria");
+  await api.dispose();
+});
 
 function watchConsole(page: Page): string[] {
   const errors: string[] = [];
@@ -212,7 +222,7 @@ test("warns about low cash on activation, then disbursement, repayment and rever
   const reversals0 = await countRows(page, reversal);
   await page.goto("/emprestimos/novo");
   await expect(page.getByRole("heading", { level: 1, name: "Novo contrato" })).toBeVisible();
-  await page.getByLabel("Cliente").selectOption({ label: "Ana Souza" });
+  await page.getByLabel("Cliente").selectOption({ label: client.fullName });
   await page.getByLabel("Valor emprestado").fill(toReais(principal));
   await page.getByLabel("Taxa ao mês (%)").fill("6,33");
   await page.getByLabel("Nº de parcelas").fill("6");

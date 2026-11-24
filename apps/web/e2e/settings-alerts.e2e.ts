@@ -1,8 +1,18 @@
 import { expect, test, type Page } from "@playwright/test";
+import { createPerson, newApiContext, type E2ePerson } from "./support/people";
 
 // E13-T06: parâmetros padrão (RF-40, RF-41, CA-10) e alertas de parcelas (RF-50) contra a API e o Postgres reais.
 // O bloco de pendentes de conferência fica para a E13-F04B. Datas sempre relativas a hoje em Brasília.
 test.setTimeout(120_000); // o `next dev` compila cada rota na primeira visita
+
+// Pessoa própria criada pela API (nome e CPF únicos), sem depender do seed do banco de dev.
+let client: E2ePerson;
+
+test.beforeAll(async () => {
+  const api = await newApiContext();
+  client = await createPerson(api, "Cliente E2E Alertas");
+  await api.dispose();
+});
 
 function watchConsole(page: Page): string[] {
   const errors: string[] = [];
@@ -109,12 +119,12 @@ test("CA-10: a contract created before the change keeps the old late fee, one cr
   const errors = watchConsole(page);
   const original = await readLateFee(page);
   const changed = otherFee(original);
-  const before = await createDraft(page, "Ana Souza", "2099-12-14");
+  const before = await createDraft(page, client.fullName, "2099-12-14");
   try {
     await saveLateFee(page, changed);
     await page.goto("/emprestimos/novo");
     await expect(page.getByLabel("Multa (%)")).toHaveValue(changed); // RF-41: o novo padrão pré-preenche
-    const after = await createDraft(page, "Ana Souza", "2099-12-14");
+    const after = await createDraft(page, client.fullName, "2099-12-14");
 
     await page.goto(`${before.path}/editar`);
     await expect(page.getByLabel("Multa (%)")).toHaveValue(original);
@@ -134,11 +144,11 @@ test("lists installments due today, this week and overdue in their blocks, linki
   const dueWeek = brasiliaDate(3);
   const dueLate = brasiliaDate(-5);
 
-  const today = await createDraft(page, "Bruno Lima", dueToday);
+  const today = await createDraft(page, client.fullName, dueToday);
   await activate(page, brasiliaDate(-30));
-  const week = await createDraft(page, "Carla Dias", dueWeek);
+  const week = await createDraft(page, client.fullName, dueWeek);
   await activate(page, brasiliaDate(-1));
-  const late = await createDraft(page, "Diego Rocha", dueLate);
+  const late = await createDraft(page, client.fullName, dueLate);
   await activate(page, brasiliaDate(-40));
 
   await page.goto("/alertas");
@@ -151,17 +161,17 @@ test("lists installments due today, this week and overdue in their blocks, linki
 
   const todayRow = rowOf(/^Vencendo hoje/, today.number);
   await expect(todayRow).toHaveCount(1);
-  await expect(todayRow).toContainText("Bruno Lima");
+  await expect(todayRow).toContainText(client.fullName);
   await expect(todayRow).toContainText(dateBr(dueToday));
 
   const weekRow = rowOf(/^Vencendo na semana/, week.number);
   await expect(weekRow).toHaveCount(1);
-  await expect(weekRow).toContainText("Carla Dias");
+  await expect(weekRow).toContainText(client.fullName);
   await expect(weekRow).toContainText(dateBr(dueWeek));
 
   const lateRow = rowOf(/^Atrasadas/, late.number);
   await expect(lateRow).toHaveCount(1);
-  await expect(lateRow).toContainText("Diego Rocha");
+  await expect(lateRow).toContainText(client.fullName);
   await expect(lateRow).toContainText(dateBr(dueLate));
   await expect(lateRow).toContainText("5 dias de atraso");
   const charges = lateRow.getByRole("cell").nth(6); // Encargos: multa + mora, maiores que zero

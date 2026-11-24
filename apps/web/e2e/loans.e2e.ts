@@ -1,8 +1,18 @@
 import { expect, test, type Page } from "@playwright/test";
+import { createPerson, newApiContext, type E2ePerson } from "./support/people";
 
-// E10-T18: ciclo de vida do contrato contra a API e o Postgres reais (pessoa e conta base do seed).
+// E10-T18: ciclo de vida do contrato contra a API e o Postgres reais (pessoa criada pela API e conta base).
 test.setTimeout(90_000); // o `next dev` compila cada rota na primeira visita
 // Cada teste cria os próprios contratos; o banco só cresce, então nada aqui depende de contagem global.
+
+// Pessoa própria criada pela API (nome e CPF únicos), sem depender do seed do banco de dev.
+let client: E2ePerson;
+
+test.beforeAll(async () => {
+  const api = await newApiContext();
+  client = await createPerson(api, "Cliente E2E Contratos");
+  await api.dispose();
+});
 
 function watchConsole(page: Page): string[] {
   const errors: string[] = [];
@@ -15,7 +25,7 @@ function watchConsole(page: Page): string[] {
   return errors;
 }
 
-/** Cria um DRAFT de 6 parcelas mensais para uma pessoa do seed e fica no detalhe. */
+/** Cria um DRAFT de 6 parcelas mensais para a pessoa informada e fica no detalhe. */
 async function createDraft(page: Page, personName: string): Promise<string> {
   await page.goto("/emprestimos/novo");
   await expect(page.getByRole("heading", { level: 1, name: "Novo contrato" })).toBeVisible();
@@ -41,7 +51,7 @@ async function activate(page: Page): Promise<void> {
 
 test("creates a DRAFT, activates it with the base account and shows 6 installments", async ({ page }) => {
   const errors = watchConsole(page);
-  await createDraft(page, "Ana Souza");
+  await createDraft(page, client.fullName);
   await activate(page);
   // cabeçalho + 6 parcelas
   await expect(page.getByRole("table").getByRole("row")).toHaveCount(7);
@@ -50,7 +60,7 @@ test("creates a DRAFT, activates it with the base account and shows 6 installmen
 
 test("creates a DRAFT and cancels it", async ({ page }) => {
   const errors = watchConsole(page);
-  await createDraft(page, "Bruno Lima");
+  await createDraft(page, client.fullName);
   await page.getByRole("button", { name: "Cancelar", exact: true }).click();
   await page.getByRole("button", { name: "Cancelar contrato" }).click();
   await expect(page.getByText(/· Cancelado/)).toBeVisible();
@@ -60,7 +70,7 @@ test("creates a DRAFT and cancels it", async ({ page }) => {
 
 test("writes off an ACTIVE loan with a reason and shows it as written off", async ({ page }) => {
   const errors = watchConsole(page);
-  const detail = await createDraft(page, "Carla Dias");
+  const detail = await createDraft(page, client.fullName);
   await activate(page);
   await page.getByRole("link", { name: "Baixar como perda" }).click();
   await expect(page).toHaveURL(`${detail}/baixa`);
@@ -80,7 +90,7 @@ test("writes off an ACTIVE loan with a reason and shows it as written off", asyn
 
 test("quotes the payoff and renews an ACTIVE loan into a new DRAFT", async ({ page }) => {
   const errors = watchConsole(page);
-  const detail = await createDraft(page, "Diego Rocha");
+  const detail = await createDraft(page, client.fullName);
   await activate(page);
 
   await page.getByRole("link", { name: "Cotação de quitação" }).click();
