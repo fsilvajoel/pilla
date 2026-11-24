@@ -14,6 +14,7 @@
     }
   },
   "sources": [
+    "apps/web/components/alerts/pending-review-notice.ts",
     "apps/web/components/alerts/pending-review-block.tsx"
   ],
   "domainSources": [],
@@ -64,12 +65,59 @@
     {
       "id": "A8",
       "camadas": [
+        "unit",
         "e2e"
       ]
     }
   ],
-  "tests": [],
+  "tests": [
+    "apps/web/components/alerts/pending-review-notice.test.ts"
+  ],
   "e2e": [
     "apps/web/e2e/alerts-pending.e2e.ts"
-  ]
+  ],
+  "scenarios": [
+    {
+      "id": "C8",
+      "criterio": "A8",
+      "camada": "unit",
+      "arquivo": "apps/web/components/alerts/pending-review-notice.test.ts",
+      "teste": "avisa quando o total passa dos itens mostrados"
+    },
+    {
+      "id": "C8",
+      "criterio": "A8",
+      "camada": "unit",
+      "arquivo": "apps/web/components/alerts/pending-review-notice.test.ts",
+      "teste": "não avisa com total igual aos itens mostrados"
+    },
+    {
+      "id": "C8",
+      "criterio": "A8",
+      "camada": "unit",
+      "arquivo": "apps/web/components/alerts/pending-review-notice.test.ts",
+      "teste": "não avisa com total menor que 200 nem sem pendentes"
+    }
+  ],
+  "gates": {
+    "expect-red": {
+      "status": "FAIL",
+      "at": "2026-11-24T15:25:54.733Z",
+      "detail": "testes não estão vermelhos; apps/web/components/alerts/pending-review-notice.test.ts: 3 teste(s) passaram sem implementação (teste que não testa nada)"
+    },
+    "tests-reviewed": {
+      "status": "FAIL",
+      "at": "2026-11-24T15:25:57.334Z",
+      "detail": "camadas dos critérios não fecham; A1: sem scenario da camada e2e com arquivo em `e2e`; A2: sem scenario da camada e2e com arquivo em `e2e`; A3: sem scenario da camada e2e com arquivo em `e2e`; A4: sem scenario da camada e2e com arquivo em `e2e`; A5: sem scenario da camada e2e com arquivo em `e2e`; A6: sem scenario da camada e2e com arquivo em `e2e`; A7: sem scenario da camada e2e com arquivo em `e2e`; A8: sem scenario da camada e2e com arquivo em `e2e`"
+    },
+    "coverage": {
+      "status": "FAIL",
+      "at": "2026-11-24T15:25:59.076Z",
+      "detail": "cobertura da feature não atendida; apps/web/components/alerts/pending-review-block.tsx: cobertura abaixo de 100% (lines 0/14, branches 0/6, functions 0/10, statements 0/16)"
+    }
+  },
+  "testShas": {
+    "apps/web/components/alerts/pending-review-notice.test.ts": "f8cc6c4555c65e059b3e8793f296b42d0b1d95d9",
+    "apps/web/e2e/alerts-pending.e2e.ts": "fc5713220e100550202a595627ceec29f291a8de"
+  }
 }
