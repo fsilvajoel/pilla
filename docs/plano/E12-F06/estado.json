@@ -39,6 +39,8 @@
   "e2e": [
     "apps/web/e2e/treasury.e2e.ts"
   ],
+  "outOfFlow": true,
+  "outOfFlowNote": "só e2e: sem teste vitest; a evidência é o próprio apps/web/e2e/treasury.e2e.ts (emenda da ADR-0017)",
   "criteria": [
     {
       "id": "A1",
@@ -65,21 +67,14 @@
       "criterio": "A1",
       "camada": "e2e",
       "arquivo": "apps/web/e2e/treasury.e2e.ts",
-      "teste": "warns about low cash on activation, then disbursement, repayment and reversal reach the treasury"
+      "teste": "posts deposit, adjustment and withdrawal and shows signs, balance after and the statement row"
     },
     {
       "id": "C2",
-      "criterio": "A2",
+      "criterio": "A1",
       "camada": "e2e",
       "arquivo": "apps/web/e2e/treasury.e2e.ts",
       "teste": "warns about low cash on activation, then disbursement, repayment and reversal reach the treasury"
-    },
-    {
-      "id": "C3",
-      "criterio": "A3",
-      "camada": "e2e",
-      "arquivo": "apps/web/e2e/treasury.e2e.ts",
-      "teste": "posts deposit, adjustment and withdrawal and shows signs, balance after and the statement row"
     }
   ],
   "gates": {

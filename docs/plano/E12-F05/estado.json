@@ -58,6 +58,8 @@
   "e2e": [
     "apps/web/e2e/treasury.e2e.ts"
   ],
+  "outOfFlow": true,
+  "outOfFlowNote": "tela sem teste vitest (emenda da ADR-0017); a evidência é o e2e de E12-F06 (apps/web/e2e/treasury.e2e.ts)",
   "criteria": [
     {
       "id": "A2",
