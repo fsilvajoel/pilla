@@ -15,6 +15,9 @@ Onda de implementação do E15 no worktree `pilla-wt-e15-impl` (branch `feat/e15
   implementador (Sonnet) depois da E10-T18.
 - E15-F07B (E2E do ADMIN que habilita e desabilita): depende do login do ADMIN da E14 e do E2E de login. Aguarda a E14.
 - E15-F05A, F05B, F06: `estado.json` sem etapas de refinamento e revisão; o harness as lista em "1b refinamento
-  funcional". Fechamento (refiner, revisão visual A8 e gates) é trabalho de Opus/Joel; `estado.json` não foi alterado.
+  funcional". Atualização 24/11: refinamento feito (Opus, rodada 1, veredito ajustado; ver `revisao.md` de cada uma).
+  Faltam a revisão visual do Joel (F05A A8, F05B A6, F06 A5), a revisão de código e os gates. Achados baixos de código
+  para um cartão de correção: fallback `DEFAULT_MAX_AGE_SECONDS = 7200` em `apps/web/lib/api/portal.ts` (D6 pede 2400);
+  "Sair" visível com cookie vencido; chave da F06 sem como desligar acesso de pessoa sem CPF.
 - F01 a F04: gates de mutação e e2e do harness ainda por rodar (`pnpm gate`); mutation-auditor (Opus).
 - `seed-admin.test.ts` (E14) estourou o hook de 10 s com a máquina carregada por outros agentes; não é do E15.

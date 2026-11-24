@@ -17,7 +17,7 @@ Fora: baixar comprovante, pagar, contato com o credor, gráficos.
 | Voltar | "Voltar para os meus contratos" |
 | Resumo | "Valor emprestado", "Total a pagar", "Já pago", "Falta pagar" (todos em reais) |
 | Próxima parcela | "Próxima parcela: R$ 1.149,83 em 15/12/2026." (quitado: "Contrato quitado. Nada a pagar.") |
-| Atraso | "Você tem parcelas em atraso. Os encargos de atraso somam R$ X." (só se `lateChargesCents > 0`) |
+| Atraso | "Você tem parcelas em atraso. Os encargos de atraso somam R$ X." (só se `lateChargesCents > 0` e o contrato não está quitado) |
 | Seção parcelas | "Parcelas" com colunas "Parcela", "Vence em", "Valor", "Já pago", "Situação" |
 | Situação da parcela | "Paga", "Em aberto", "Paga em parte", "Atrasada", "Atrasada, paga em parte" |
 | Seção pagamentos | "Pagamentos que recebemos" com "Data", "Valor", "Forma" |
@@ -28,7 +28,7 @@ Fora: baixar comprovante, pagar, contato com o credor, gráficos.
 ## Critérios de aceite
 
 - A1: a página mostra o resumo, a próxima parcela, a tabela de parcelas e a de pagamentos com os valores da API,
-  formatados (R$ com vírgula, `dd/mm/aaaa`).
+  formatados (R$ com vírgula, `dd/mm/aaaa`; `paidAt` é data ISO `aaaa-mm-dd`, sem fuso a converter).
 - A2: com `lateChargesCents = 0` o aviso de atraso não aparece; com valor, aparece com o total; parcela atrasada tem
   texto e cor.
 - A3: contrato quitado mostra a frase de quitado, sem "próxima parcela" e sem aviso de atraso.

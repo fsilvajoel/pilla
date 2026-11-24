@@ -41,3 +41,16 @@ O que foi preenchido nos `estado.json` de E11-F01 a F07 e o que não pôde ser c
 - **F06** (só e2e): gates de vitest exigem `tests`; não mexi no harness. Gate e2e: 3 de 4 testes passam. Falha
   `pays the whole payoff quote...`: o teste usa a pessoa do seed "Bruno Lima", que não existe mais no banco de dev (em redução por
   outro agente); `selectOption` não acha a opção. Repetir o gate quando o seed estiver estável, ou trocar a pessoa do teste.
+
+## Revisão cruzada barata de F05 e F06 (refiner Opus, 24/11)
+
+Só leitura de plano e código; nada corrigido.
+
+- **F05**: código bate com o plano: mensagens pt-BR dos 7 códigos em `components/payments/payment-actions.ts`,
+  "Pagamentos" no `admin-nav`, estado vazio "Nenhum pagamento." em `payments-table.tsx`. Desatualizado no plano:
+  o "débito menor" (testes importando `lib/mock-data`) não existe mais, `lib/mock-data.ts` foi removido e nenhum arquivo
+  o importa. Critérios seguem sem `A<n>` (já registrado acima).
+- **F06**: o plano não numera critérios, mas o `estado.json` tem `criteria` A1 a A4 e cenários `E2E-A1` a `E2E-A4`
+  (fora do padrão `C<n>`); os A1 a A4 não existem no plano. Numerar no plano os 4 testes como critérios ou ajustar o
+  estado. A nota acima sobre "Bruno Lima" está superada: desde 06304a4 o teste cria a própria pessoa pela API
+  (`e2e/support/people.ts`); o gate e2e precisa rodar de novo.

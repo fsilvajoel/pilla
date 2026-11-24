@@ -66,3 +66,23 @@ foram preenchidos os `estado.json` e fechadas lacunas de teste. F05 a F10 não f
   Candidatos a mutação: `loan-assessment.ts` (encargos, status, cotação).
 - Aprovação dos planos (`plan` segue `pending`) e revisão visual da F08.
 - e2e de empréstimos não rodou neste lote (portas 3100/3101 de outro agente).
+
+## Revisão cruzada barata de F09 a F12 (refiner Opus, 24/11)
+
+Só leitura de plano e código; nada corrigido (os planos e o `loans.e2e.ts` estão com o lote 3 de E10).
+
+- **F09**: critérios sem ID `A<n>` (lista solta) e `estado.json` sem `criteria`. Código bate com o plano: as 4 rotas
+  existem (`renovar`, `renegociar`, `baixa`, `quitacao`), os links usam `canRollover` (só ACTIVE), a recusa
+  `RENEWAL_REQUIRES_INTEREST_PAID` tem texto pt-BR em `components/loans/loan-actions.ts`.
+- **F10**: plano e e2e divergem.
+  - C1 do plano inclui "editar (tela da F12)"; o teste 1 de `loans.e2e.ts` cria e ativa, sem editar.
+  - C4 do plano é "renovar com juros em aberto e ver a recusa em pt-BR"; o teste 4 faz cotação de quitação e
+    renovação **bem-sucedida**, que o plano põe em "Fora". A recusa não tem e2e.
+  - Critérios sem `A<n>`; os testes não levam o prefixo `C<n>`; `estado.json` sem `e2e`/`scenarios`.
+- **F11**: coerente. `version: z.int().positive()` em `loan-views.ts` (A1, com `loan-views.test.ts`); If-Match e
+  VERSION_CONFLICT nos testes HTTP de lending (A3, A4); web sem versão fixa (A5; baixa usa `loan.version`).
+  `estado.json` sem `criteria`/`tests` ligados aos testes que existem.
+- **F12**: coerente. `editar/page.tsx` redireciona se não for DRAFT (A4), link "Editar" só com `canEdit` (A3),
+  `edit-loan.ts` + `edit-loan.test.ts` (A6, C1). `estado.json` sem `criteria`/`tests`.
+- Para o Joel: numerar os critérios de F09 e F10 e decidir o C4 da F10 (trocar o teste para a recusa ou mudar o plano
+  para aceitar a renovação com sucesso, agora possível com pagamento da E11).

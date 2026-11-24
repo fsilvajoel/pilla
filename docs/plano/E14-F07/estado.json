@@ -1,0 +1,88 @@
+{
+  "feature": "E14-F07",
+  "stages": {
+    "plan": {
+      "status": "pending",
+      "note": "plano escrito; aguardando aprovação"
+    },
+    "tests": {
+      "status": "done",
+      "commits": [
+        "655f933"
+      ],
+      "note": "E14-T12: auth.e2e.ts (C1 a C4) e e2e/global-setup.config.ts; desvios do plano em E14-estado-pendencias.md (storageState só no C4; globalSetup em *.config.*; e2e e e2e:auth não rodam juntos)"
+    },
+    "review": {
+      "status": "pending",
+      "note": "e2e não rodado neste lote; A5 (todos os e2e com storageState) não atendido: os e2e padrão rodam sem autenticação"
+    }
+  },
+  "sources": [],
+  "domainSources": [],
+  "exemptSources": [],
+  "tests": [],
+  "e2e": [
+    "apps/web/e2e/auth.e2e.ts"
+  ],
+  "criteria": [
+    {
+      "id": "A1",
+      "camadas": [
+        "e2e"
+      ]
+    },
+    {
+      "id": "A2",
+      "camadas": [
+        "e2e"
+      ]
+    },
+    {
+      "id": "A3",
+      "camadas": [
+        "e2e"
+      ]
+    },
+    {
+      "id": "A4",
+      "camadas": [
+        "e2e"
+      ]
+    },
+    {
+      "id": "A5",
+      "camadas": []
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "C1",
+      "criterio": "A2",
+      "camada": "e2e",
+      "arquivo": "apps/web/e2e/auth.e2e.ts",
+      "teste": "C1: protected route redirects to /login and returns after login"
+    },
+    {
+      "id": "C2",
+      "criterio": "A3",
+      "camada": "e2e",
+      "arquivo": "apps/web/e2e/auth.e2e.ts",
+      "teste": "C2: wrong password shows the error, stays on /login and sets no cookie"
+    },
+    {
+      "id": "C3",
+      "criterio": "A4",
+      "camada": "e2e",
+      "arquivo": "apps/web/e2e/auth.e2e.ts",
+      "teste": "C3: Sair ends the session and /pessoas asks for login again"
+    },
+    {
+      "id": "C4",
+      "criterio": "A1",
+      "camada": "e2e",
+      "arquivo": "apps/web/e2e/auth.e2e.ts",
+      "teste": "C4: the storageState from globalSetup opens /pessoas without a new login"
+    }
+  ],
+  "outOfFlow": true
+}
