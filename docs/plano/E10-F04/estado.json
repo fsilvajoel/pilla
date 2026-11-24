@@ -5,5 +5,169 @@
       "status": "pending",
       "note": "rascunho do plano escrito; aguardando aprovação"
     }
+  },
+  "sources": [
+    "apps/api/src/core/infra/outbox-writer.ts",
+    "apps/api/src/lending/application/loans-service.ts",
+    "apps/api/src/lending/http/loans.controller.ts",
+    "apps/api/src/lending/infra/loan-repository.ts"
+  ],
+  "domainSources": [],
+  "exemptSources": [],
+  "tests": [
+    "apps/api/src/lending/http/loans-activate.http.test.ts"
+  ],
+  "e2e": [],
+  "regressionTests": [
+    "apps/api/src/lending/http/loans-read.http.test.ts",
+    "apps/api/src/lending/http/loans-renew.http.test.ts",
+    "apps/api/src/lending/http/loans-renegotiate.http.test.ts",
+    "apps/api/src/lending/http/loans-write-off.http.test.ts",
+    "apps/api/src/lending/http/loans-actor.http.test.ts",
+    "apps/api/src/lending/http/payoff-quote.http.test.ts",
+    "apps/api/src/lending/http/default-terms-update.http.test.ts",
+    "apps/api/src/lending/http/default-terms-actor.http.test.ts",
+    "apps/api/src/lending/http/portal-loans.http.test.ts",
+    "apps/api/src/lending/application/loan-assessment.test.ts",
+    "apps/api/src/lending/infra/loan-repository.test.ts",
+    "apps/api/src/lending/http/loans-draft.http.test.ts",
+    "apps/api/src/lending/http/default-terms.http.test.ts"
+  ],
+  "criteria": [
+    {
+      "id": "A1",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A2",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A3",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A4",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A5",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A6",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A7",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A8",
+      "camadas": [
+        "unit"
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "C1",
+      "criterio": "A1",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/loans-activate.http.test.ts",
+      "teste": "C1 (A1): DRAFT becomes ACTIVE with disbursed_at, account_id and a bumped version"
+    },
+    {
+      "id": "C2",
+      "criterio": "A2",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/loans-activate.http.test.ts",
+      "teste": "C2 (A2): installments equal the CA-01 schedule of @pilla/finance (T-14)"
+    },
+    {
+      "id": "C3",
+      "criterio": "A3",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/loans-activate.http.test.ts",
+      "teste": "C3 (A3): writes one LoanActivated that parses with the Zod of packages/schemas/src/events"
+    },
+    {
+      "id": "C6",
+      "criterio": "A4",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/loans-activate.http.test.ts",
+      "teste": "C6 (A4): unknown account answers 400 VALIDATION_FAILED on accountId, writing nothing"
+    },
+    {
+      "id": "C7",
+      "criterio": "A4",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/loans-activate.http.test.ts",
+      "teste": "C7 (A4): inactive account answers 400 VALIDATION_FAILED on accountId, writing nothing"
+    },
+    {
+      "id": "C8",
+      "criterio": "A5",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/loans-activate.http.test.ts",
+      "teste": "C8 (A5): first due date equal to the disbursement answers 422 FIRST_DUE_DATE_BEFORE_DISBURSEMENT"
+    },
+    {
+      "id": "C9",
+      "criterio": "A6",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/loans-activate.http.test.ts",
+      "teste": "C9 (A6): a loan that is not DRAFT answers 422 LOAN_NOT_EDITABLE, writing nothing"
+    },
+    {
+      "id": "C10",
+      "criterio": "A6",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/loans-activate.http.test.ts",
+      "teste": "C10 (A6): wrong or missing If-Match answers 409 VERSION_CONFLICT, writing nothing"
+    },
+    {
+      "id": "C11",
+      "criterio": "A7",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/loans-activate.http.test.ts",
+      "teste": "C11 (A7): activating a RENEWAL DRAFT turns the origin RENEWED and writes LoanRenewed"
+    },
+    {
+      "id": "C13",
+      "criterio": "A8",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/loans-activate.http.test.ts",
+      "teste": "C13 (A8): an origin that is no longer ACTIVE answers 422 LOAN_NOT_EDITABLE, writing nothing"
+    }
+  ],
+  "testShas": {
+    "apps/api/src/lending/http/loans-activate.http.test.ts": "098647885470a50c32f3444e337aa334937b40c0"
+  },
+  "gates": {
+    "tests-reviewed": {
+      "status": "PASS",
+      "at": "2026-11-24T16:43:02.589Z",
+      "detail": "1 teste(s) com sha assinado"
+    },
+    "coverage": {
+      "status": "PASS",
+      "at": "2026-11-24T16:50:35.349Z",
+      "detail": "100% nos arquivos da feature em apps/api (src/core/infra/outbox-writer.ts, src/lending/application/loans-service.ts, src/lending/http/loans.controller.ts, src/lending/infra/loan-repository.ts)"
+    }
   }
 }

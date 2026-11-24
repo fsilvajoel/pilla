@@ -5,5 +5,121 @@
       "status": "pending",
       "note": "rascunho do plano escrito; aguardando aprovação"
     }
+  },
+  "sources": [
+    "apps/api/src/lending/domain/loan-transitions.ts"
+  ],
+  "domainSources": [],
+  "exemptSources": [],
+  "tests": [
+    "apps/api/src/lending/domain/loan-transitions.test.ts",
+    "apps/api/src/lending/infra/loans-account.test.ts"
+  ],
+  "e2e": [],
+  "criteria": [
+    {
+      "id": "A1",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A2",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A3",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A4",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A5",
+      "camadas": [
+        "unit"
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "C1",
+      "criterio": "A1",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/domain/loan-transitions.test.ts",
+      "teste": "C1 (A1, A2): retorna o esperado para %s"
+    },
+    {
+      "id": "C2",
+      "criterio": "A1",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/domain/loan-transitions.test.ts",
+      "teste": "A1: aceita DRAFT"
+    },
+    {
+      "id": "C3",
+      "criterio": "A2",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/domain/loan-transitions.test.ts",
+      "teste": "A2: recusa %s"
+    },
+    {
+      "id": "C4",
+      "criterio": "A3",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/domain/loan-transitions.test.ts",
+      "teste": "A3: não importa infra, Nest nem Zod"
+    },
+    {
+      "id": "C5",
+      "criterio": "A4",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/domain/loan-transitions.test.ts",
+      "teste": "A4: usa o LoanStatus de loan-status.ts"
+    },
+    {
+      "id": "C9",
+      "criterio": "A5",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/infra/loans-account.test.ts",
+      "teste": "C9: stores a DRAFT loan with a null account_id"
+    },
+    {
+      "id": "C10",
+      "criterio": "A5",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/infra/loans-account.test.ts",
+      "teste": "C10: stores a CANCELLED loan with a null account_id"
+    },
+    {
+      "id": "C11",
+      "criterio": "A5",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/infra/loans-account.test.ts",
+      "teste": "C11: refuses an ACTIVE loan with a null account_id by loans_account_id_check"
+    }
+  ],
+  "testShas": {
+    "apps/api/src/lending/domain/loan-transitions.test.ts": "15588dc7a36962fb083c2ea3f411652816cbfdd0",
+    "apps/api/src/lending/infra/loans-account.test.ts": "acd508d1c0b7d0cee0572a392bea303a938c6f81"
+  },
+  "gates": {
+    "tests-reviewed": {
+      "status": "PASS",
+      "at": "2026-11-24T16:39:55.521Z",
+      "detail": "2 teste(s) com sha assinado"
+    },
+    "coverage": {
+      "status": "PASS",
+      "at": "2026-11-24T16:39:24.698Z",
+      "detail": "100% nos arquivos da feature em apps/api (src/lending/domain/loan-transitions.ts)"
+    }
   }
 }
