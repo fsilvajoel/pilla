@@ -5,5 +5,279 @@
       "status": "pending",
       "note": "rascunho do plano escrito; aguardando aprovação"
     }
+  },
+  "sources": [
+    "apps/api/src/lending/infra/loan-queries.ts",
+    "apps/api/src/lending/application/loan-assessment.ts",
+    "apps/api/src/lending/http/loan-list-query.ts",
+    "packages/schemas/src/api/lending/loan-views.ts",
+    "packages/schemas/src/api/lending/payoff-quote.ts",
+    "apps/api/src/lending/application/loans-service.ts",
+    "apps/api/src/lending/http/loans.controller.ts"
+  ],
+  "domainSources": [],
+  "exemptSources": [],
+  "tests": [
+    "apps/api/src/lending/http/loans-read.http.test.ts",
+    "apps/api/src/lending/http/payoff-quote.http.test.ts",
+    "apps/api/src/lending/application/loan-assessment.test.ts",
+    "packages/schemas/src/api/lending/payoff-quote.test.ts",
+    "packages/schemas/src/api/lending/loan-views.test.ts"
+  ],
+  "e2e": [],
+  "regressionTests": [
+    "apps/api/src/lending/domain/loan-status.test.ts",
+    "apps/api/src/lending/domain/loan-transitions.test.ts",
+    "apps/api/src/lending/domain/reversal.test.ts",
+    "apps/api/src/lending/http/dashboard-pending.http.test.ts",
+    "apps/api/src/lending/http/dashboard-today.http.test.ts",
+    "apps/api/src/lending/http/default-terms-actor.http.test.ts",
+    "apps/api/src/lending/http/default-terms-update.http.test.ts",
+    "apps/api/src/lending/http/default-terms.http.test.ts",
+    "apps/api/src/lending/http/loans-activate.http.test.ts",
+    "apps/api/src/lending/http/loans-actor.http.test.ts",
+    "apps/api/src/lending/http/loans-draft.http.test.ts",
+    "apps/api/src/lending/http/loans-renegotiate.http.test.ts",
+    "apps/api/src/lending/http/loans-renew.http.test.ts",
+    "apps/api/src/lending/http/loans-write-off.http.test.ts",
+    "apps/api/src/lending/http/portal-loans.http.test.ts",
+    "apps/api/src/lending/infra/default-terms.test.ts",
+    "apps/api/src/lending/infra/installments.test.ts",
+    "apps/api/src/lending/infra/loan-repository.test.ts",
+    "apps/api/src/lending/infra/loans-account.test.ts",
+    "apps/api/src/lending/infra/loans.test.ts",
+    "apps/api/src/lending/public/loan-for-payment.test.ts",
+    "apps/api/src/lending/public/portfolio-figures.test.ts",
+    "apps/api/src/payments/http/allocation-preview.http.test.ts"
+  ],
+  "criteria": [
+    {
+      "id": "A1",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A2",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A3",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A4",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A5",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A6",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A7",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A8",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A9",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A10",
+      "camadas": [
+        "unit"
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "C1",
+      "criterio": "A3",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/loans-read.http.test.ts",
+      "teste": "C1 (A3): lists newest first with personName, outstanding and next due date"
+    },
+    {
+      "id": "C3",
+      "criterio": "A1",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/loans-read.http.test.ts",
+      "teste": "C3 (A1): filters by personId and by status"
+    },
+    {
+      "id": "C4",
+      "criterio": "A1",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/loans-read.http.test.ts",
+      "teste": "C4 (A1, A6): filters by standing, with OVERDUE right after the due date even in grace"
+    },
+    {
+      "id": "C4-2",
+      "criterio": "A6",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/loans-read.http.test.ts",
+      "teste": "C4 (A1, A6): filters by standing, with OVERDUE right after the due date even in grace"
+    },
+    {
+      "id": "C5",
+      "criterio": "A2",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/loans-read.http.test.ts",
+      "teste": "C5 (A2): the cursor pages without repeating items"
+    },
+    {
+      "id": "C5-2",
+      "criterio": "A2",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/loans-read.http.test.ts",
+      "teste": "C5 (A2): the cursor also works with the standing filter, reading more than one batch"
+    },
+    {
+      "id": "C7",
+      "criterio": "A5",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/loans-read.http.test.ts",
+      "teste": "C7 (A5): late charges at today on the open balance of each installment, statuses and totals"
+    },
+    {
+      "id": "C8",
+      "criterio": "A4",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/loans-read.http.test.ts",
+      "teste": "C8 (A4): paidCents counts the confirmed allocations of each installment"
+    },
+    {
+      "id": "C9",
+      "criterio": "A4",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/loans-read.http.test.ts",
+      "teste": "C9 (A4): ignores a pending payment and a reversed allocation"
+    },
+    {
+      "id": "C10",
+      "criterio": "A6",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/loans-read.http.test.ts",
+      "teste": "C10 (A6): OVERDUE right after the due date; the grace period only exempts the late charges"
+    },
+    {
+      "id": "C11",
+      "criterio": "A6",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/loans-read.http.test.ts",
+      "teste": "C11 (A6): an installment due today is not overdue and the loan is CURRENT"
+    },
+    {
+      "id": "C13",
+      "criterio": "A7",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/payoff-quote.http.test.ts",
+      "teste": "C13 (A7): open principal plus open interest plus charges at the date, no discount"
+    },
+    {
+      "id": "C14",
+      "criterio": "A7",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/payoff-quote.http.test.ts",
+      "teste": "C14 (A7): the amount is the sum of the components at any date"
+    },
+    {
+      "id": "C15",
+      "criterio": "A8",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/payoff-quote.http.test.ts",
+      "teste": "C15 (A8): a date before the disbursement answers 400 on date; the disbursement day is accepted"
+    },
+    {
+      "id": "C16",
+      "criterio": "A9",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/payoff-quote.http.test.ts",
+      "teste": "C16 (A9): a loan that is not ACTIVE answers 422 LOAN_NOT_EDITABLE"
+    },
+    {
+      "id": "C17",
+      "criterio": "A10",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/lending/payoff-quote.test.ts",
+      "teste": "C17: accepts the date and the amount with its three components, all integers"
+    },
+    {
+      "id": "C17-2",
+      "criterio": "A10",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/lending/payoff-quote.test.ts",
+      "teste": "C17: accepts zero in every component"
+    },
+    {
+      "id": "C18",
+      "criterio": "A10",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/lending/payoff-quote.test.ts",
+      "teste": "C18: rejects a fractional or negative amount in any money field"
+    },
+    {
+      "id": "C18-2",
+      "criterio": "A10",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/lending/payoff-quote.test.ts",
+      "teste": "C18: rejects a missing component, an invalid date and an unknown key"
+    },
+    {
+      "id": "C17-v",
+      "criterio": "A10",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/lending/loan-views.test.ts",
+      "teste": "C17 (A10): accepts a list page and a detail made of integers, with null outside ACTIVE"
+    },
+    {
+      "id": "C18-v",
+      "criterio": "A10",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/lending/loan-views.test.ts",
+      "teste": "C18 (A10): rejects fractional money, an unknown status and an unknown key"
+    }
+  ],
+  "testShas": {
+    "apps/api/src/lending/http/loans-read.http.test.ts": "afe4ec9c88986a2ff99f32b4308d213299b279cf",
+    "apps/api/src/lending/http/payoff-quote.http.test.ts": "b530ac0c9e728da3c05b88040b2f79222d227e0b",
+    "apps/api/src/lending/application/loan-assessment.test.ts": "cec8c158ea7fa0877b1b560d1551ff207bdac750",
+    "packages/schemas/src/api/lending/payoff-quote.test.ts": "2ad3673b7162a497cd006d683c8dcfe137e70499",
+    "packages/schemas/src/api/lending/loan-views.test.ts": "6880b06be8cccc35d825b632b58aeab4c12bb448"
+  },
+  "gates": {
+    "tests-reviewed": {
+      "status": "PASS",
+      "at": "2026-11-24T17:33:00.829Z",
+      "detail": "5 teste(s) com sha assinado"
+    },
+    "coverage": {
+      "status": "PASS",
+      "at": "2026-11-24T17:34:35.590Z",
+      "detail": "100% nos arquivos da feature em apps/api (src/lending/infra/loan-queries.ts, src/lending/application/loan-assessment.ts, src/lending/http/loan-list-query.ts, src/lending/application/loans-service.ts, src/lending/http/loans.controller.ts); packages/schemas (src/api/lending/loan-views.ts, src/api/lending/payoff-quote.ts)"
+    }
   }
 }

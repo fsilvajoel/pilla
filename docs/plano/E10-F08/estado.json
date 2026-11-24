@@ -4,6 +4,38 @@
     "plan": {
       "status": "pending",
       "note": "rascunho do plano escrito; aguardando aprovação"
+    },
+    "implement": {
+      "status": "done",
+      "worker": "claude",
+      "commits": [
+        "51baf83",
+        "81fa2f8",
+        "84033e6"
+      ],
+      "note": "E10-T15 cliente server-side (lib/api/loans.ts, treasury.ts) e E10-T16 telas novo, lista e detalhe; legado mock-data.ts e componentes antigos removidos em 24/11"
+    },
+    "review": {
+      "status": "pending",
+      "note": "revisão visual no navegador não registrada; telas cobertas por e2e (apps/web/e2e/loans.e2e.ts), ainda não rodado neste lote"
+    }
+  },
+  "sources": [],
+  "domainSources": [],
+  "exemptSources": [],
+  "tests": [],
+  "e2e": [],
+  "outOfFlow": true,
+  "gates": {
+    "tests-reviewed": {
+      "status": "FAIL",
+      "at": "2026-11-24T17:37:25.664Z",
+      "detail": "pré-condição; estado sem `tests`: liste os arquivos de teste da feature (caminhos relativos à raiz)"
+    },
+    "coverage": {
+      "status": "FAIL",
+      "at": "2026-11-24T17:37:25.785Z",
+      "detail": "pré-condição; estado sem `tests`: liste os arquivos de teste da feature (caminhos relativos à raiz)"
     }
   }
 }

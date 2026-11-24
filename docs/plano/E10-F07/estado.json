@@ -5,5 +5,150 @@
       "status": "pending",
       "note": "rascunho do plano escrito; aguardando aprovação"
     }
+  },
+  "sources": [
+    "packages/schemas/src/api/lending/write-off-loan.ts",
+    "apps/api/src/lending/application/loans-service.ts",
+    "apps/api/src/lending/http/loans.controller.ts"
+  ],
+  "domainSources": [],
+  "exemptSources": [],
+  "tests": [
+    "apps/api/src/lending/http/loans-write-off.http.test.ts",
+    "packages/schemas/src/api/lending/write-off-loan.test.ts"
+  ],
+  "e2e": [],
+  "regressionTests": [
+    "apps/api/src/lending/application/loan-assessment.test.ts",
+    "apps/api/src/lending/domain/loan-status.test.ts",
+    "apps/api/src/lending/domain/loan-transitions.test.ts",
+    "apps/api/src/lending/domain/reversal.test.ts",
+    "apps/api/src/lending/http/dashboard-pending.http.test.ts",
+    "apps/api/src/lending/http/dashboard-today.http.test.ts",
+    "apps/api/src/lending/http/default-terms-actor.http.test.ts",
+    "apps/api/src/lending/http/default-terms-update.http.test.ts",
+    "apps/api/src/lending/http/default-terms.http.test.ts",
+    "apps/api/src/lending/http/loans-activate.http.test.ts",
+    "apps/api/src/lending/http/loans-actor.http.test.ts",
+    "apps/api/src/lending/http/loans-draft.http.test.ts",
+    "apps/api/src/lending/http/loans-read.http.test.ts",
+    "apps/api/src/lending/http/loans-renegotiate.http.test.ts",
+    "apps/api/src/lending/http/loans-renew.http.test.ts",
+    "apps/api/src/lending/http/payoff-quote.http.test.ts",
+    "apps/api/src/lending/http/portal-loans.http.test.ts",
+    "apps/api/src/lending/infra/default-terms.test.ts",
+    "apps/api/src/lending/infra/installments.test.ts",
+    "apps/api/src/lending/infra/loan-repository.test.ts",
+    "apps/api/src/lending/infra/loans-account.test.ts",
+    "apps/api/src/lending/infra/loans.test.ts",
+    "apps/api/src/lending/public/loan-for-payment.test.ts",
+    "apps/api/src/lending/public/portfolio-figures.test.ts"
+  ],
+  "criteria": [
+    {
+      "id": "A1",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A2",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A3",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A4",
+      "camadas": [
+        "unit"
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "C1",
+      "criterio": "A1",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/loans-write-off.http.test.ts",
+      "teste": "C1 (A1): ACTIVE becomes WRITTEN_OFF, answers 200 and bumps the version"
+    },
+    {
+      "id": "C2",
+      "criterio": "A2",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/loans-write-off.http.test.ts",
+      "teste": "C2 (A2): the reason is stored trimmed in write_off_reason"
+    },
+    {
+      "id": "C3",
+      "criterio": "A3",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/loans-write-off.http.test.ts",
+      "teste": "C3 (A3): writes one LoanWrittenOff that parses, with the open principal and the reason"
+    },
+    {
+      "id": "C4",
+      "criterio": "A3",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/loans-write-off.http.test.ts",
+      "teste": "C4 (A3): without payments the outstanding principal is the whole schedule principal"
+    },
+    {
+      "id": "C5",
+      "criterio": "A4",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/loans-write-off.http.test.ts",
+      "teste": "C5 (A4): blank or missing reason answers 400 VALIDATION_FAILED on reason, writing nothing"
+    },
+    {
+      "id": "C6",
+      "criterio": "A4",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/loans-write-off.http.test.ts",
+      "teste": "C6 (A4): a loan that is not ACTIVE answers LOAN_NOT_EDITABLE (422 in the catalog), writing nothing"
+    },
+    {
+      "id": "C7",
+      "criterio": "A4",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/loans-write-off.http.test.ts",
+      "teste": "C7 (A4): wrong or missing If-Match answers 409 VERSION_CONFLICT, writing nothing"
+    },
+    {
+      "id": "C5-schema",
+      "criterio": "A4",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/lending/write-off-loan.test.ts",
+      "teste": "C5 (A4): accepts a useful reason and trims it"
+    },
+    {
+      "id": "C5-schema",
+      "criterio": "A4",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/lending/write-off-loan.test.ts",
+      "teste": "C5 (A4): rejects a blank, a missing reason and an unknown key"
+    }
+  ],
+  "testShas": {
+    "apps/api/src/lending/http/loans-write-off.http.test.ts": "46dfe3252df137803ee9ae567872fa5492ff7fee",
+    "packages/schemas/src/api/lending/write-off-loan.test.ts": "e0ab4c2fe87e75d8766054d184937b2407e679c0"
+  },
+  "gates": {
+    "tests-reviewed": {
+      "status": "PASS",
+      "at": "2026-11-24T17:35:56.925Z",
+      "detail": "2 teste(s) com sha assinado"
+    },
+    "coverage": {
+      "status": "PASS",
+      "at": "2026-11-24T17:37:22.095Z",
+      "detail": "100% nos arquivos da feature em apps/api (src/lending/application/loans-service.ts, src/lending/http/loans.controller.ts); packages/schemas (src/api/lending/write-off-loan.ts)"
+    }
   }
 }

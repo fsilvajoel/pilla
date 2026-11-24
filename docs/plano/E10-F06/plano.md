@@ -27,7 +27,7 @@ Fora:
 - A5: a renegociação responde 201 com um novo DRAFT de RENEGOTIATION.
 - A6: o principal do novo contrato é o saldo na data.
 - A7: `capitalized_amount_cents` está correto.
-- A8: origem fora de ACTIVE dá 409. Não há escrita no outbox, no ledger nem em pagamentos.
+- A8: origem fora de ACTIVE dá 422 `LOAN_NOT_EDITABLE`. Não há escrita no outbox, no ledger nem em pagamentos.
 - A9: os schemas validam os campos.
 
 ## Casos de teste
@@ -44,7 +44,7 @@ Schemas existentes: `renewLoanRequest` e `renegotiateLoanRequest` (`firstDueDate
 
 | Entrada | Aceito | Rejeitado | Erro | Fonte |
 |---|---|---|---|---|
-| origem | ACTIVE | os demais | 409 `LOAN_NOT_EDITABLE` | RFC-004 §3 |
+| origem | ACTIVE | os demais | 422 `LOAN_NOT_EDITABLE` | RFC-004 §6 |
 | juros e encargos vencidos (renovar) | todos pagos | algum em aberto | 422 `RENEWAL_REQUIRES_INTEREST_PAID` | RN-C14 |
 | `firstDueDate` | AAAA-MM-DD | ausente ou inválido | 400 `VALIDATION_FAILED` | RN-C15 |
 | ajustes | taxa em bps, prazo inteiro positivo, periodicidade válida | chave desconhecida | 400 | RN-C15, RN-C17 |

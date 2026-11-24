@@ -30,8 +30,8 @@ Fora:
 - A5: os encargos batem com `@pilla/finance` na data; a mora incide só sobre o saldo em aberto da parcela (decisão de 20/11).
 - A6: a parcela fica OVERDUE logo após o vencimento; a carência só isenta encargos de mora (default 0 dias). O standing segue a mesma regra.
 - A7: a cotação bate com a soma dos componentes.
-- A8: data anterior a `disbursedAt` dá 422.
-- A9: contrato fora de ACTIVE dá 409 `LOAN_NOT_EDITABLE`.
+- A8: data anterior a `disbursedAt` dá 400 `VALIDATION_FAILED` (campo `date`); o dia do desembolso é aceito.
+- A9: contrato fora de ACTIVE dá 422 `LOAN_NOT_EDITABLE` (catálogo da RFC-004 §6).
 - A10: o schema de resposta é feito só de inteiros.
 
 ## Casos de teste
@@ -48,7 +48,7 @@ Schemas já existentes em `packages/schemas/src/api/lending/loan-views.ts`: `loa
 |---|---|---|
 | `GET /loans` | `personId`, `status`, `standing`, `cursor`, `limit` | 400 `VALIDATION_FAILED` |
 | `GET /loans/{id}` | - | 404 |
-| `GET /loans/{id}/payoff-quote` | `?date=AAAA-MM-DD` | 422 data anterior a `disbursedAt`; 409 `LOAN_NOT_EDITABLE` fora de ACTIVE |
+| `GET /loans/{id}/payoff-quote` | `?date=AAAA-MM-DD` | 400 `VALIDATION_FAILED` data anterior a `disbursedAt`; 422 `LOAN_NOT_EDITABLE` fora de ACTIVE |
 
 Consultas em `infra/loan-queries.ts`; cálculo de encargos, status e saldo só de `@pilla/finance` (`late-charges`, `balance`, `allocation`), sem aritmética duplicada na API.
 

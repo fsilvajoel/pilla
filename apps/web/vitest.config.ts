@@ -28,7 +28,6 @@ export default defineConfig({
         "components/shared/status-badge.tsx", // stub E9-F06: sai quando o E9-T13 implementar
         "components/shared/admin-nav.tsx", // stub E9-F06: sai quando o E9-T13 implementar
         "components/shared/admin-shell.tsx", // stub E9-F06: sai quando o E9-T13 implementar
-        "lib/mock-data.ts", // dados de mentira das telas do ADMIN (decisões do Joel de 17/11), sem lógica
       ],
       thresholds: { lines: 85, branches: 85, functions: 85, statements: 85 },
     },

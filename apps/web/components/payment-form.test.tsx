@@ -1,8 +1,52 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { vi } from "vitest";
-import { exampleLoanDetail } from "@/lib/mock-data";
+import type { LoanDetailResponse, LoanInstallment } from "@pilla/schemas";
 import { PaymentForm } from "./payment-form";
+
+const installment = (number: number, dueDate: string, paidCents: number): LoanInstallment => ({
+  number,
+  dueDate,
+  totalCents: 115000,
+  paidCents,
+  lateChargesCents: 0,
+  status: paidCents === 0 ? "OPEN" : "PAID",
+});
+
+// Contrato ativo de 5.000,00 em 6 parcelas de 1.150,00 (2 pagas), como no exemplo da RFC-004 §5.
+const exampleLoanDetail: LoanDetailResponse = {
+  id: "01936f8e-7b2c-7cde-8f00-000000000002",
+  loanNumber: "2026-0012",
+  personId: "01936f8e-7b2c-7cde-8f00-000000000001",
+  personName: "Maria da Silva",
+  type: "INSTALLMENT",
+  status: "ACTIVE",
+  version: 2,
+  standing: "CURRENT",
+  principalCents: 500000,
+  monthlyInterestRateBps: 633,
+  installmentCount: 6,
+  frequency: { unit: "MONTH", interval: 1 },
+  firstDueDate: "2026-12-14",
+  contractedAt: "2026-11-14",
+  disbursedAt: "2026-11-14",
+  lateFeeBps: 200,
+  lateInterestMonthlyBps: 100,
+  gracePeriodDays: 0,
+  roundingStepCents: 500,
+  totalCents: 690000,
+  interestCents: 190000,
+  paidCents: 230000,
+  outstandingCents: 460000,
+  installments: [
+    installment(1, "2026-12-14", 115000),
+    installment(2, "2027-01-14", 115000),
+    installment(3, "2027-02-14", 0),
+    installment(4, "2027-03-14", 0),
+    installment(5, "2027-04-14", 0),
+    installment(6, "2027-05-14", 0),
+  ],
+};
 
 const accounts = [{ id: "01936f8e-7b2c-7cde-8f00-000000000003", name: "Conta base", active: true, balanceCents: 0 }];
 

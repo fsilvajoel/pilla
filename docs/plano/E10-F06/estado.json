@@ -5,5 +5,305 @@
       "status": "pending",
       "note": "rascunho do plano escrito; aguardando aprovação"
     }
+  },
+  "sources": [
+    "apps/api/src/lending/application/loan-assessment.ts",
+    "packages/schemas/src/api/lending/renew-loan.ts",
+    "packages/schemas/src/api/lending/renegotiate-loan.ts",
+    "apps/api/src/lending/application/loans-service.ts",
+    "apps/api/src/lending/http/loans.controller.ts"
+  ],
+  "domainSources": [],
+  "exemptSources": [],
+  "tests": [
+    "apps/api/src/lending/http/loans-renew.http.test.ts",
+    "apps/api/src/lending/http/loans-renegotiate.http.test.ts",
+    "packages/schemas/src/api/lending/renew-loan.test.ts",
+    "packages/schemas/src/api/lending/renegotiate-loan.test.ts"
+  ],
+  "e2e": [],
+  "regressionTests": [
+    "apps/api/src/lending/application/loan-assessment.test.ts",
+    "apps/api/src/lending/domain/loan-status.test.ts",
+    "apps/api/src/lending/domain/loan-transitions.test.ts",
+    "apps/api/src/lending/domain/reversal.test.ts",
+    "apps/api/src/lending/http/dashboard-pending.http.test.ts",
+    "apps/api/src/lending/http/dashboard-today.http.test.ts",
+    "apps/api/src/lending/http/default-terms-actor.http.test.ts",
+    "apps/api/src/lending/http/default-terms-update.http.test.ts",
+    "apps/api/src/lending/http/default-terms.http.test.ts",
+    "apps/api/src/lending/http/loans-activate.http.test.ts",
+    "apps/api/src/lending/http/loans-actor.http.test.ts",
+    "apps/api/src/lending/http/loans-draft.http.test.ts",
+    "apps/api/src/lending/http/loans-read.http.test.ts",
+    "apps/api/src/lending/http/loans-write-off.http.test.ts",
+    "apps/api/src/lending/http/payoff-quote.http.test.ts",
+    "apps/api/src/lending/http/portal-loans.http.test.ts",
+    "apps/api/src/lending/infra/default-terms.test.ts",
+    "apps/api/src/lending/infra/installments.test.ts",
+    "apps/api/src/lending/infra/loan-repository.test.ts",
+    "apps/api/src/lending/infra/loans-account.test.ts",
+    "apps/api/src/lending/infra/loans.test.ts",
+    "apps/api/src/lending/public/loan-for-payment.test.ts",
+    "apps/api/src/lending/public/portfolio-figures.test.ts",
+    "apps/api/src/payments/http/allocation-preview.http.test.ts"
+  ],
+  "criteria": [
+    {
+      "id": "A1",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A2",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A3",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A4",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A5",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A6",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A7",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A8",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A9",
+      "camadas": [
+        "unit"
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "C1",
+      "criterio": "A1",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/loans-renew.http.test.ts",
+      "teste": "C1 (A1): ACTIVE with overdue interest and charges paid answers 201 with a new DRAFT of RENEWAL"
+    },
+    {
+      "id": "C2",
+      "criterio": "A2",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/loans-renew.http.test.ts",
+      "teste": "C2 (A2): the new principal is the open principal of the origin"
+    },
+    {
+      "id": "C3",
+      "criterio": "A1",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/loans-renew.http.test.ts",
+      "teste": "C3 (A1): without adjustments the new DRAFT copies the origin terms and takes the fresh first due date"
+    },
+    {
+      "id": "C4",
+      "criterio": "A1",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/loans-renew.http.test.ts",
+      "teste": "C4 (A1): rate, count and frequency adjustments replace the copied terms"
+    },
+    {
+      "id": "C5",
+      "criterio": "A4",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/loans-renew.http.test.ts",
+      "teste": "C5 (A4): the origin stays ACTIVE with the same version after the renewal"
+    },
+    {
+      "id": "C6",
+      "criterio": "A8",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/loans-renew.http.test.ts",
+      "teste": "C6 (A8): creating the DRAFT writes no outbox, ledger or payment row"
+    },
+    {
+      "id": "C8",
+      "criterio": "A3",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/loans-renew.http.test.ts",
+      "teste": "C8 (A3): interest of an overdue installment paid only in part answers 422 RENEWAL_REQUIRES_INTEREST_PAID"
+    },
+    {
+      "id": "C9",
+      "criterio": "A3",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/loans-renew.http.test.ts",
+      "teste": "C9 (A3): open late charges alone also block, even with the interest paid"
+    },
+    {
+      "id": "C10",
+      "criterio": "A3",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/loans-renew.http.test.ts",
+      "teste": "C10 (A3): an overdue installment with nothing paid blocks"
+    },
+    {
+      "id": "C11",
+      "criterio": "A4",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/loans-renew.http.test.ts",
+      "teste": "C11 (A4): a blocked renewal creates nothing and leaves the origin ACTIVE"
+    },
+    {
+      "id": "C13",
+      "criterio": "A8",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/loans-renew.http.test.ts",
+      "teste": "C13 (A8): an origin in %s answers 422 LOAN_NOT_EDITABLE and writes nothing"
+    },
+    {
+      "id": "C8-2",
+      "criterio": "A5",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/loans-renegotiate.http.test.ts",
+      "teste": "C8 (A5): an ACTIVE origin answers 201 with a new DRAFT of RENEGOTIATION"
+    },
+    {
+      "id": "C9-2",
+      "criterio": "A6",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/loans-renegotiate.http.test.ts",
+      "teste": "C9 (A6): the new principal is the outstanding balance at the date"
+    },
+    {
+      "id": "C10-2",
+      "criterio": "A7",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/loans-renegotiate.http.test.ts",
+      "teste": "C10 (A7): capitalized_amount_cents is the balance minus the open principal, in the response and in the database"
+    },
+    {
+      "id": "C10-3",
+      "criterio": "A7",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/loans-renegotiate.http.test.ts",
+      "teste": "C10 (A7): with nothing overdue or paid in part the balance is still principal plus open interest"
+    },
+    {
+      "id": "C11-2",
+      "criterio": "A5",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/loans-renegotiate.http.test.ts",
+      "teste": "C11 (A5): the new DRAFT copies the origin terms; adjustments replace them"
+    },
+    {
+      "id": "C12",
+      "criterio": "A5",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/loans-renegotiate.http.test.ts",
+      "teste": "C12 (A5): the origin stays ACTIVE with the same version, with no outbox, ledger or payment row"
+    },
+    {
+      "id": "C13-2",
+      "criterio": "A8",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/loans-renegotiate.http.test.ts",
+      "teste": "C13 (A8): an origin in %s answers 422 LOAN_NOT_EDITABLE and writes nothing"
+    },
+    {
+      "id": "C15",
+      "criterio": "A9",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/lending/renew-loan.test.ts",
+      "teste": "C15: requires firstDueDate"
+    },
+    {
+      "id": "C15-2",
+      "criterio": "A9",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/lending/renew-loan.test.ts",
+      "teste": "C15: accepts rate, count and frequency adjustments"
+    },
+    {
+      "id": "C16",
+      "criterio": "A9",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/lending/renew-loan.test.ts",
+      "teste": "C16: rejects fields outside the adjustments"
+    },
+    {
+      "id": "C16-2",
+      "criterio": "A9",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/lending/renew-loan.test.ts",
+      "teste": "C16: rejects invalid values"
+    },
+    {
+      "id": "C17",
+      "criterio": "A9",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/lending/renegotiate-loan.test.ts",
+      "teste": "C17: requires firstDueDate"
+    },
+    {
+      "id": "C17-2",
+      "criterio": "A9",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/lending/renegotiate-loan.test.ts",
+      "teste": "C17: accepts rate, count and frequency adjustments"
+    },
+    {
+      "id": "C18",
+      "criterio": "A9",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/lending/renegotiate-loan.test.ts",
+      "teste": "C18: rejects fields outside the adjustments"
+    },
+    {
+      "id": "C18-2",
+      "criterio": "A9",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/lending/renegotiate-loan.test.ts",
+      "teste": "C18: rejects invalid values"
+    }
+  ],
+  "testShas": {
+    "apps/api/src/lending/http/loans-renew.http.test.ts": "7424e225b7903d55b7e805be658241c1ce0e8c84",
+    "apps/api/src/lending/http/loans-renegotiate.http.test.ts": "c326a7e599d5d731df3a8cae429b037944d75889",
+    "packages/schemas/src/api/lending/renew-loan.test.ts": "50f6c9e151940011bbc5897a2b9bab4b3c4742c3",
+    "packages/schemas/src/api/lending/renegotiate-loan.test.ts": "ba9522cb64f12ee704da980b911814a7e9c13cae"
+  },
+  "gates": {
+    "tests-reviewed": {
+      "status": "PASS",
+      "at": "2026-11-24T17:34:35.726Z",
+      "detail": "4 teste(s) com sha assinado"
+    },
+    "coverage": {
+      "status": "PASS",
+      "at": "2026-11-24T17:35:56.797Z",
+      "detail": "100% nos arquivos da feature em apps/api (src/lending/application/loan-assessment.ts, src/lending/application/loans-service.ts, src/lending/http/loans.controller.ts); packages/schemas (src/api/lending/renew-loan.ts, src/api/lending/renegotiate-loan.ts)"
+    }
   }
 }

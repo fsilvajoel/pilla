@@ -1,9 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { MoneyError } from "@pilla/finance";
 import { ZodError } from "zod";
-import { mockDefaultTerms } from "@/lib/mock-data";
+import type { DefaultTermsResponse } from "@pilla/schemas";
 import type { NewLoanFormValues } from "./new-loan";
 import { newLoanFormDefaults, toCreateLoanRequest } from "./new-loan";
+
+const mockDefaultTerms: DefaultTermsResponse = {
+  lateFeeBps: 200,
+  lateInterestMonthlyBps: 100,
+  gracePeriodDays: 0,
+  suggestedMonthlyRateBps: 633,
+  roundingStepCents: 500,
+};
 
 describe("new loan form", () => {
   const example: NewLoanFormValues = {
