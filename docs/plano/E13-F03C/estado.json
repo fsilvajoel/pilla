@@ -11,6 +11,11 @@
       "round": 1,
       "worker": "sonnet",
       "note": "DEC-E13-01 decidida em 24/11 (b: manter 200 e a tela avisa); critério A8 na F03C"
+    },
+    "implement": {
+      "status": "done",
+      "worker": "sonnet",
+      "note": "aviso A8/C8 implementado em 24/11 (bfb6b38, pending-review-notice.ts), com teste primeiro"
     }
   },
   "sources": [

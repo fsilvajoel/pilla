@@ -11,6 +11,11 @@
       "round": 1,
       "worker": "sonnet",
       "note": "DEC-E13-01 decidida em 24/11 (b: manter 200 e a tela avisa); critério A8 na F03C"
+    },
+    "tests": {
+      "status": "done",
+      "worker": "sonnet",
+      "note": "teste C15 (A9, mais de 200 pendentes) escrito em 24/11 (3bbdf5d); código da feature já existia"
     }
   },
   "sources": [

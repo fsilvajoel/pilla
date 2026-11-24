@@ -10,6 +10,11 @@
       "verdict": "ajustado",
       "round": 1,
       "worker": "sonnet"
+    },
+    "tests": {
+      "status": "done",
+      "worker": "sonnet",
+      "note": "dashboard.test.ts escrito em 24/11 (802b303); código da feature já existia"
     }
   },
   "sources": [
