@@ -6,11 +6,11 @@
       "note": "plano.md escrito em 21/11 (cb807e7); código da feature já existe em docs/mvp-planning"
     },
     "refinement": {
-      "status": "needs_input",
-      "verdict": "pendencia-pm",
+      "status": "done",
+      "verdict": "ajustado",
       "round": 1,
       "worker": "sonnet",
-      "note": "DEC-E13-01 aberta em docs/pendencias/README.md (DEC-E13-01) (teto de 200 pendentes no painel)"
+      "note": "DEC-E13-01 decidida em 24/11 (b: manter 200 e a tela avisa); critério A8 na F03C"
     }
   },
   "sources": [
@@ -57,6 +57,12 @@
     },
     {
       "id": "A7",
+      "camadas": [
+        "e2e"
+      ]
+    },
+    {
+      "id": "A8",
       "camadas": [
         "e2e"
       ]

@@ -13,7 +13,7 @@ Entra:
 - O painel (`DashboardService.today`) troca o `pendingReview` vazio da F02A pela leitura real, com `limit` 200: o `lending` junta `loanNumber` e `loanStatus` (`selectLoansByIds`, qualquer status) e `personName` (`people/public`).
 - Inclui pagamento de contrato DRAFT, com `loanStatus` DRAFT (decisão da E11, 20/11: DRAFT aceita pendente e só aloca na confirmação).
 
-Fora: confirmar, recusar ou estornar (E11-F03, F04); o contrato do schema (fechado na F02A: esta feature não altera `packages/schemas`); paginação além do teto (Q1).
+Fora: confirmar, recusar ou estornar (E11-F03, F04); o contrato do schema (fechado na F02A: esta feature não altera `packages/schemas`); paginação além do teto (DEC-E13-01 b: teto de 200 mantido; o aviso na tela é da F03C, critério A8).
 
 Cartões: `docs/plano/E13.yaml` (E13-T09 testes, E13-T10 implementação).
 
@@ -30,7 +30,7 @@ Sem schema novo. `pendingReviewItem` e `block` como na F02A. `count` = número d
 |---|---|
 | Só `PENDING_REVIEW`; `CONFIRMED` e `REVERSED` ficam fora (e `REJECTED`, quando existir, E11-T16) | RF-50, RFC-005 §5 |
 | Mais antigo primeiro (`createdAt` asc, desempate por `id`) | decisão desta feature (DEC-E13-02 em `E13-pendencias-pm.md`, padrão aplicado) |
-| O painel mostra no máximo 200 itens; `count` e `totalCents` cobrem todos | decisão desta feature (Q1, aberta) |
+| O painel mostra no máximo 200 itens; `count` e `totalCents` cobrem todos | decisão do Joel em 24/11 (DEC-E13-01 b: manter 200 e a tela avisa) |
 | Pagamento de contrato em qualquer status (DRAFT, ACTIVE, fechado depois) aparece com o `loanStatus` | E11 20/11; Q3 |
 | `payments` não importa `lending`; `lending` lê `payments` só por `payments/public` | ADR-0002 |
 | Contrato ou pessoa sumido de um pagamento pendente é inconsistência: 500, não item parcial | RFC-004 §6 (`INTERNAL_ERROR`) |
@@ -55,7 +55,7 @@ Sem schema novo. `pendingReviewItem` e `block` como na F02A. `count` = número d
 | linhas `payments.status` | `PENDING_REVIEW` | - | - | `CONFIRMED`, `REVERSED` | não entram | RFC-005 §5 |
 
 ## Riscos
-- Fila com mais de 200 pendentes: o bloco mostra os 200 mais antigos e `count` maior que a lista (Q1).
+- Fila com mais de 200 pendentes: o bloco mostra os 200 mais antigos e `count` maior que a lista (DEC-E13-01 b; a F03C avisa na tela).
 - Pendente de contrato fechado depois do registro: aparece com o status real (Q3).
 - Contrato removido à mão no banco derruba o painel inteiro com 500 (C14); aceito por ser inconsistência de dados.
 - Cartões T09/T10 citavam `pending-review-reader.ts`; o código real é `pending-reader.ts` + `pending-payments.ts` (ajustado aqui).
@@ -132,9 +132,9 @@ F02A (contrato e blocos de parcelas), E11-F02 (tabela, porta e `POST /payments`)
 ### A9: teto de itens do painel
 - entrada: mais de 200 pagamentos PENDING_REVIEW
 - domínio: `limit` 200
-- saída: `items` com os 200 mais antigos; `count` e `totalCents` cobrem todos. Vale o padrão da Q1 enquanto o Joel não responder
+- saída: `items` com os 200 mais antigos; `count` e `totalCents` cobrem todos. Decidido pelo Joel em 24/11 (DEC-E13-01 b)
 - erro: nenhum
-- fonte: Q1 (aberta); `pending-payments.ts` (padrão 50, máximo 200)
+- fonte: DEC-E13-01 (b, 24/11); `pending-payments.ts` (padrão 50, máximo 200)
 - camada: unit
 
 ### A10: inconsistência de dados
@@ -169,4 +169,4 @@ F02A (contrato e blocos de parcelas), E11-F02 (tabela, porta e `POST /payments`)
 - `apps/api/src/lending/http/dashboard-today.http.test.ts` (regressão, C13)
 
 ## Pendências
-- Q1 (aberta, bloqueia o refinamento): teto de 200 itens do bloco de pendentes. Q2 e Q3: padrão aplicado, não bloqueiam. Ver `docs/pendencias/README.md` (Q1 = DEC-E13-01, Q2 = DEC-E13-02, Q3 = DEC-E13-03).
+- Q1 (DEC-E13-01, decidida em 24/11, opção b): teto de 200 mantido, sem mudança nesta feature; o aviso é da F03C. Q2 e Q3: padrão aplicado, não bloqueiam. Ver `docs/pendencias/README.md` (Q1 = DEC-E13-01, Q2 = DEC-E13-02, Q3 = DEC-E13-03).
