@@ -39,3 +39,6 @@ Fora: gravações automáticas (consumidores do outbox) seguem com `SYSTEM_ACTOR
 
 ## Dependências
 F03 (`@CurrentActor`, `RequestActor`, `createTestApp` com ator).
+
+## Decisão de PM (24/11)
+DEC-E14-01 = a: `adminUserId` da sessão nas ações do ADMIN e `SYSTEM_ACTOR_ID` nas automações; contratos antigos ficam inalterados; sem FK em `created_by`. Confirma o texto do escopo acima.

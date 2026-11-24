@@ -164,3 +164,6 @@ Telefones `+5511999990001` a `+5511999990006`. Ids: uuid literais fixos escolhid
 - P3 (segurança do seed): **aprovado.** `db:seed` recusa `DATABASE_URL` cujo host não seja `127.0.0.1` ou `localhost`, com código 1 e mensagem clara.
 - P4 (porta): **aprovado** faixa 1024 a 65535 para `POSTGRES_PORT`.
 - P4 (versão do PostgreSQL): **PostgreSQL 17**, escolhido pelo Joel. Nenhuma RFC fixa o major; a imagem fica fixada na tag `postgres:17` no compose.
+
+## Nota (24/11)
+DEC-E9-01 = b: `skipped` em `tests` não conta como done; remover a etapa do estado ou justificar. Só nota, sem mudança de estado nesta rodada.
