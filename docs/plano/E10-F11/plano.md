@@ -19,10 +19,10 @@ Fora: novos endpoints, mudança do formato do cabeçalho (`3` ou `"3"`, já acei
 - A5: o web não tem versão fixa nas chamadas de ativar, cancelar e baixar.
 
 ## Cenários
-- C1 (A1): schema válido e inválido de `loanDetailResponse`.
-- C2 (A2): detalhe de contrato novo traz `version` 1.
-- C3 (A3, A4): editar e ativar em seguida; ativar com a versão anterior dá 409.
-- A5 vira conferência por busca no código e pelo E2E (F10); tela sem teste nesta fase (emenda de 19/11 à ADR-0017).
+- C1 (A1): schema válido e inválido de `loanDetailResponse` (`loan-views.test.ts`).
+- C2 (A2): detalhe de contrato novo traz `version` 1 e o valor gravado (`loans-version.http.test.ts`).
+- C3 (A3, A4): editar e ativar em seguida com a versão do detalhe dá 200; ativar, cancelar e baixar com a versão anterior dão 409 `VERSION_CONFLICT` e nada é gravado (`loans-version.http.test.ts`). O 409 por versão errada ou ausente em cada rota também está em `loans-activate`, `loans-write-off` e `loans-draft` (regressão).
+- C4 (A4, A5): o cliente do web manda exatamente a versão recebida em ativar, cancelar, baixar e editar, e uma busca no código confere que nenhum ponto de envio usa versão literal e que as telas leem `loan.version` (`lib/api/loans.test.ts`); o E2E da F10 exercita o fluxo real. Tela sem teste de componente (emenda de 19/11 à ADR-0017).
 
 ## Contrato
 
