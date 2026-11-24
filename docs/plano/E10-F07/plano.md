@@ -17,7 +17,7 @@ Fora: o efeito contábil (consumidor na E12).
 - A3: o evento é gravado com o principal em aberto.
 - A4: as recusas funcionam:
   - motivo vazio dá 400 `VALIDATION_FAILED`;
-  - contrato fora de ACTIVE dá 409;
+  - contrato fora de ACTIVE dá 422 `LOAN_NOT_EDITABLE`;
   - versão errada dá 409.
 
 ## Casos de teste
@@ -33,7 +33,7 @@ Fora: o efeito contábil (consumidor na E12).
 | Entrada | Aceito | Rejeitado | Erro | Fonte |
 |---|---|---|---|---|
 | `reason` | texto com 1 caractere útil ou mais | vazio, só espaços | 400 `VALIDATION_FAILED` em `reason` | RN-C19 |
-| status | ACTIVE | demais | 409 `LOAN_NOT_EDITABLE` | RFC-004 §3 |
+| status | ACTIVE | demais | 422 `LOAN_NOT_EDITABLE` | RFC-004 §6 |
 | `If-Match` | versão atual | outra | 409 `VERSION_CONFLICT` | D9 |
 
 ## Dependências
