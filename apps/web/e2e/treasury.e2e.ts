@@ -1,14 +1,17 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { createPerson, newApiContext, type E2ePerson } from "./support/people";
+import { baseAccountId, brasiliaDate } from "./support/loans-api";
+import { apiBase, createPerson, newApiContext, type E2ePerson } from "./support/people";
 
 // E12-T10: tesouraria (aporte, retirada, ajuste, desembolso, recebimento e estorno) contra a API e o Postgres reais,
 // com o poller do outbox ligado. Os efeitos por evento (DISBURSEMENT, REPAYMENT, REVERSAL) chegam até ~2 s depois:
 // toda espera é uma nova leitura da tela (expect.poll com reload), nunca uma pausa fixa.
 // O banco é compartilhado e só cresce: o teste mede diferenças contra a leitura inicial, nunca valores absolutos.
-test.setTimeout(480_000); // o `next dev` compila cada rota na primeira visita
+test.setTimeout(240_000); // o `next dev` compila cada rota na primeira visita
 
-// cada leitura percorre as páginas do extrato (20 linhas por página), que só cresce: folga larga.
-const POLL: { timeout: number; intervals: number[] } = { timeout: 120_000, intervals: [500, 1_000, 1_500] };
+// O extrato do banco de dev só cresce e vem do mais antigo ao mais novo. Cada teste grava antes um lançamento-âncora
+// pela API e lê o extrato a partir do cursor dele (`/caixa?cursor=…`): só aparecem as linhas do próprio teste, em
+// uma ou duas páginas, qualquer que seja o tamanho do extrato. Cada leitura é curta; a folga é só para o poller (~2 s).
+const POLL: { timeout: number; intervals: number[] } = { timeout: 30_000, intervals: [500, 1_000, 1_500] };
 
 // Pessoa própria criada pela API (nome e CPF únicos), sem depender do seed do banco de dev.
 let client: E2ePerson;
@@ -18,6 +21,27 @@ test.beforeAll(async () => {
   client = await createPerson(api, "Cliente E2E Tesouraria");
   await api.dispose();
 });
+
+/** Caminho do extrato que começa logo depois do lançamento-âncora (o cursor é o id em base64url). */
+type Anchor = string;
+
+/**
+ * Grava pela API um aporte de R$ 0,01 de hoje e devolve o caminho do extrato que começa depois dele. O extrato é
+ * ordenado por data, instante e id, então tudo o que o teste gravar depois aparece a partir daí.
+ */
+async function anchorStatement(tag: string): Promise<Anchor> {
+  const api = await newApiContext();
+  const accountId = await baseAccountId(api);
+  const response = await api.post(`${apiBase}/accounts/${accountId}/entries`, {
+    data: { type: "CAPITAL_IN", amountCents: 1, entryDate: brasiliaDate(0), justification: `${tag} âncora` },
+  });
+  expect(response.status()).toBe(201);
+  const body: unknown = await response.json();
+  const id = typeof body === "object" && body !== null && "id" in body ? body.id : undefined;
+  if (typeof id !== "string") throw new Error("A API não devolveu o id do lançamento-âncora.");
+  await api.dispose();
+  return `/caixa?cursor=${Buffer.from(id, "utf8").toString("base64url")}`;
+}
 
 function watchConsole(page: Page): string[] {
   const errors: string[] = [];
@@ -73,16 +97,19 @@ async function assertCashLoaded(page: Page): Promise<void> {
   if ((await page.getByText(LOAD_ERROR).count()) > 0) throw new Error(`Tela /caixa mostrou: ${LOAD_ERROR}`);
 }
 
-/** Relê a tela até o indicador do painel e o saldo final do extrato baterem com o esperado. */
-async function expectCash(page: Page, expectedCents: number): Promise<void> {
+/**
+ * Relê a tela até o indicador do painel e o saldo final do extrato baterem com o esperado. A página lê o painel e o
+ * extrato em duas consultas seguidas, e o lançamento do poller pode cair entre elas: os dois valores são conferidos
+ * na mesma leitura, e a leitura se repete até os dois coincidirem.
+ */
+async function expectCash(page: Page, anchor: Anchor, expectedCents: number): Promise<void> {
   await expect
     .poll(async () => {
-      await page.goto("/caixa");
+      await page.goto(anchor);
       await assertCashLoaded(page);
-      return closingCents(page);
+      return { closing: await closingCents(page), card: await cardCents(page, "Caixa") };
     }, POLL)
-    .toBe(expectedCents);
-  expect(await cardCents(page, "Caixa")).toBe(expectedCents);
+    .toEqual({ closing: expectedCents, card: expectedCents });
 }
 
 function statementRows(page: Page): Locator {
@@ -114,16 +141,14 @@ function rowWith(page: Page, text: string): Locator {
 }
 
 /**
- * O extrato é do mais antigo ao mais novo e vem em páginas de 20 ("Carregar mais"): percorre as páginas e conta as
- * linhas que contêm todos os trechos. Deixa a tela na última página lida.
+ * Conta as linhas do extrato (a partir da âncora) que contêm todos os trechos, seguindo "Carregar mais" se houver.
+ * Deixa a tela na última página lida.
  */
-async function countRows(page: Page, texts: readonly string[], stopAtFirst = false): Promise<number> {
-  // só o dia de hoje (Brasília): o extrato do banco de dev é longo e só cresce, e percorrê-lo todo estoura a espera
-  const today = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
-  await page.goto(`/caixa?from=${today}`);
+async function countRows(page: Page, anchor: Anchor, texts: readonly string[], stopAtFirst = false): Promise<number> {
+  await page.goto(anchor);
   await assertCashLoaded(page);
   let total = 0;
-  for (let guard = 0; guard < 200; guard += 1) {
+  for (let guard = 0; guard < 20; guard += 1) {
     let rows = statementRows(page);
     for (const text of texts) rows = rows.filter({ hasText: text });
     total += await rows.count();
@@ -135,17 +160,23 @@ async function countRows(page: Page, texts: readonly string[], stopAtFirst = fal
     await page.goto(href);
     await assertCashLoaded(page);
   }
-  throw new Error("Extrato com páginas demais para percorrer.");
+  throw new Error("Extrato com páginas demais depois da âncora.");
 }
 
 /** Relê o extrato até haver pelo menos `atLeast` linhas novas além da contagem anterior. */
-async function expectRowsGrow(page: Page, texts: readonly string[], before: number, atLeast: number): Promise<void> {
-  await expect.poll(async () => (await countRows(page, texts)) - before, POLL).toBeGreaterThanOrEqual(atLeast);
+async function expectRowsGrow(
+  page: Page,
+  anchor: Anchor,
+  texts: readonly string[],
+  before: number,
+  atLeast: number,
+): Promise<void> {
+  await expect.poll(async () => (await countRows(page, anchor, texts)) - before, POLL).toBeGreaterThanOrEqual(atLeast);
 }
 
 /** Relê o extrato até achar a linha com o texto e devolve o localizador (na página onde ela está). */
-async function openRow(page: Page, text: string): Promise<Locator> {
-  await expect.poll(async () => countRows(page, [text], true), POLL).toBe(1);
+async function openRow(page: Page, anchor: Anchor, text: string): Promise<Locator> {
+  await expect.poll(async () => countRows(page, anchor, [text], true), POLL).toBe(1);
   return rowWith(page, text);
 }
 
@@ -154,6 +185,7 @@ test("posts deposit, adjustment and withdrawal and shows signs, balance after an
 }) => {
   const errors = watchConsole(page);
   const tag = `e2e-${String(Date.now())}`;
+  const anchor = await anchorStatement(tag);
 
   await page.goto("/caixa");
   await expect(page.getByRole("heading", { level: 1, name: "Caixa" })).toBeVisible();
@@ -161,21 +193,21 @@ test("posts deposit, adjustment and withdrawal and shows signs, balance after an
   const start = await closingCents(page);
 
   await newEntry(page, { kind: "Aporte", amount: "10.000,00", reason: `${tag} aporte` });
-  await expectCash(page, start + 1_000_000);
-  const deposit = await openRow(page, `${tag} aporte`);
+  await expectCash(page, anchor, start + 1_000_000);
+  const deposit = await openRow(page, anchor, `${tag} aporte`);
   await expect(deposit).toContainText("Aporte");
   await expect(deposit).toContainText("R$ 10.000,00");
   await expect(deposit.getByRole("cell").nth(3)).not.toContainText("-R$");
 
   await newEntry(page, { kind: "Ajuste", sign: "Saída", amount: "250,00", reason: `${tag} ajuste` });
-  await expectCash(page, start + 1_000_000 - 25_000);
-  const adjustment = await openRow(page, `${tag} ajuste`);
+  await expectCash(page, anchor, start + 1_000_000 - 25_000);
+  const adjustment = await openRow(page, anchor, `${tag} ajuste`);
   await expect(adjustment).toContainText("Ajuste");
   await expect(adjustment).toContainText("-R$ 250,00");
 
   await newEntry(page, { kind: "Retirada", amount: "100,00", reason: `${tag} retirada` });
-  await expectCash(page, start + 1_000_000 - 25_000 - 10_000);
-  const withdrawal = await openRow(page, `${tag} retirada`);
+  await expectCash(page, anchor, start + 1_000_000 - 25_000 - 10_000);
+  const withdrawal = await openRow(page, anchor, `${tag} retirada`);
   await expect(withdrawal).toContainText("Retirada");
   await expect(withdrawal).toContainText("-R$ 100,00");
   // o saldo após da linha mais recente é o saldo final
@@ -204,7 +236,8 @@ test("warns about low cash on activation, then disbursement, repayment and rever
 }) => {
   const errors = watchConsole(page);
 
-  // linha de base lida com a tela
+  // linha de base lida com a tela, com o extrato começando numa âncora gravada agora
+  const anchor = await anchorStatement(`e2e-${String(Date.now())}`);
   await page.goto("/caixa");
   const cash0 = await closingCents(page);
   const lent0 = await cardCents(page, "Emprestado");
@@ -216,10 +249,10 @@ test("warns about low cash on activation, then disbursement, repayment and rever
   const repaymentPrincipal = ["Pagamento recebido", "Principal"] as const;
   const repaymentInterest = ["Pagamento recebido", "Juros"] as const;
   const reversal = ["Estorno"] as const;
-  const disbursements0 = await countRows(page, disbursementText);
-  const principalRows0 = await countRows(page, repaymentPrincipal);
-  const interestRows0 = await countRows(page, repaymentInterest);
-  const reversals0 = await countRows(page, reversal);
+  const disbursements0 = await countRows(page, anchor, disbursementText);
+  const principalRows0 = await countRows(page, anchor, repaymentPrincipal);
+  const interestRows0 = await countRows(page, anchor, repaymentInterest);
+  const reversals0 = await countRows(page, anchor, reversal);
   await page.goto("/emprestimos/novo");
   await expect(page.getByRole("heading", { level: 1, name: "Novo contrato" })).toBeVisible();
   await page.getByLabel("Cliente").selectOption({ label: client.fullName });
@@ -246,14 +279,14 @@ test("warns about low cash on activation, then disbursement, repayment and rever
   await expect(page.getByText(/· Ativo/)).toBeVisible();
 
   // o desembolso chega pelo poller: saldo cai, "emprestado" sobe
-  await expectCash(page, cash0 - principal);
+  await expectCash(page, anchor, cash0 - principal);
   await expect
     .poll(async () => {
       await page.goto("/caixa");
       return cardCents(page, "Emprestado");
     }, POLL)
     .toBe(lent0 + principal);
-  await expectRowsGrow(page, disbursementText, disbursements0, 1);
+  await expectRowsGrow(page, anchor, disbursementText, disbursements0, 1);
   await expect(card(page, "Caixa").locator('[data-slot="card-title"]')).toContainText("-R$");
 
   // pagamento da 1ª parcela: registrar e confirmar
@@ -271,9 +304,9 @@ test("warns about low cash on activation, then disbursement, repayment and rever
   await expect(page.getByText("Pagamento confirmado.")).toBeVisible();
 
   // recebimento por componente e juros do mês
-  await expectCash(page, cash0 - principal + installment);
-  await expectRowsGrow(page, repaymentPrincipal, principalRows0, 1);
-  await expectRowsGrow(page, repaymentInterest, interestRows0, 1);
+  await expectCash(page, anchor, cash0 - principal + installment);
+  await expectRowsGrow(page, anchor, repaymentPrincipal, principalRows0, 1);
+  await expectRowsGrow(page, anchor, repaymentInterest, interestRows0, 1);
   await expect
     .poll(async () => {
       await page.goto("/caixa");
@@ -288,8 +321,8 @@ test("warns about low cash on activation, then disbursement, repayment and rever
   await page.getByRole("dialog").getByRole("button", { name: "Estornar", exact: true }).click();
   await expect(page.getByText("Pagamento estornado.")).toBeVisible();
 
-  await expectCash(page, cash0 - principal);
-  await expectRowsGrow(page, reversal, reversals0, 2);
+  await expectCash(page, anchor, cash0 - principal);
+  await expectRowsGrow(page, anchor, reversal, reversals0, 2);
   await expect
     .poll(async () => {
       await page.goto("/caixa");
