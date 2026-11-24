@@ -24,6 +24,8 @@ Fora: baixa e recuperação (cobertas pelos testes HTTP da F04); mudança de mê
 - A2: o arquivo não usa espera fixa.
 - A3: o teste cria os próprios dados (nomes únicos) e não depende da ordem dos outros E2E.
 
+Evidência: A1 é coberto pelos dois testes de `apps/web/e2e/treasury.e2e.ts` (C1: "posts deposit, adjustment and withdrawal..." para os passos 1 e 2; C2: "warns about low cash on activation, then disbursement, repayment and reversal reach the treasury" para os passos 3 a 6). A2 e A3 são verificados por revisão do arquivo (sem `waitForTimeout`; nomes únicos), sem teste nomeado. O teste "requires a reason on an adjustment and refuses a zero amount" não é critério desta feature e fica fora de `scenarios`.
+
 ## Dependências
 
 E12-T09; E11-T09 (telas de pagamento); E10-T16 (telas de contrato).

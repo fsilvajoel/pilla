@@ -8,7 +8,9 @@
     "review": {
       "status": "needs_input",
       "worker": "opus",
-      "note": "tela sem critérios A<n> nem teste unitário de tela (frontend sem testes nesta fase); gates não aplicados; ver docs/plano/E11-estado-pendencias.md"
+      "note": "tela sem teste de tela (frontend sem testes nesta fase, ADR-0017); critérios A1 a A9 numerados no plano; evidência é o e2e de E11-F06; gates não aplicados; ver docs/plano/E11-estado-pendencias.md"
     }
-  }
+  },
+  "outOfFlow": true,
+  "outOfFlowNote": "tela sem teste vitest (emenda da ADR-0017); a evidência é o e2e de E11-F06 (apps/web/e2e/payments.e2e.ts)"
 }

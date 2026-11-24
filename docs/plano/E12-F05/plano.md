@@ -48,6 +48,8 @@ ADR-0017).
 - A6: ativar contrato com principal maior que o caixa mostra o aviso e deixa ativar; com caixa suficiente, sem aviso.
 - A7: cliente valida as respostas com os schemas; nenhum `any`.
 
+Evidência: sem teste de tela (ADR-0017, emenda). A2, A3 e A6 têm cenário no e2e `apps/web/e2e/treasury.e2e.ts` (C1 a C3 do `estado.json`); A1, A4, A5 e A7 seguem sem evidência de execução. O teste "requires a reason on an adjustment and refuses a zero amount" cobre validações da tabela de domínio (justificativa no ajuste, valor zero), não um critério numerado, e fica sem cenário.
+
 ## Dependências
 
 E12-T04, E12-T06 e E12-T08 (API); E10-T16 (diálogo de ativar); E9-T15 (componentes compartilhados). Destrava F06.
