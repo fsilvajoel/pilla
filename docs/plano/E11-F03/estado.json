@@ -4,6 +4,391 @@
     "plan": {
       "status": "pending",
       "note": "plano existente revisado contra o código em 24/11; aguardando aprovação"
+    },
+    "tests": {
+      "status": "done",
+      "worker": "sonnet",
+      "commit": "2503847"
+    },
+    "implement": {
+      "status": "done",
+      "worker": "sonnet",
+      "commit": "b7503e7"
+    },
+    "review": {
+      "status": "needs_input",
+      "worker": "opus",
+      "note": "idem; coverage com regressionTests; mutation PASS real em mark-loan-paid-off.ts após novo teste da auditoria loan.paid_off (sha re-gravado); A20 sem teste nomeado; revisão Opus pendente"
     }
-  }
+  },
+  "sources": [
+    "apps/api/src/lending/public/mark-loan-paid-off.ts",
+    "apps/api/src/payments/infra/allocation-reader.ts"
+  ],
+  "domainSources": [
+    "apps/api/src/lending/public/mark-loan-paid-off.ts"
+  ],
+  "exemptSources": [],
+  "tests": [
+    "apps/api/src/payments/http/payments-confirm.http.test.ts",
+    "apps/api/src/payments/application/confirm-concurrency.test.ts"
+  ],
+  "e2e": [],
+  "criteria": [
+    {
+      "id": "A1",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A2",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A3",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A4",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A5",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A6",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A7",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A8",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A9",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A10",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A11",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A12",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A13",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A14",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A15",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A16",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A17",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A18",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A19",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A21",
+      "camadas": [
+        "unit"
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "C1",
+      "criterio": "A1",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-confirm.http.test.ts",
+      "teste": "C1 (A1, A2): confirms with one allocation row per touched installment and bumps the payment"
+    },
+    {
+      "id": "C1",
+      "criterio": "A2",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-confirm.http.test.ts",
+      "teste": "C1 (A1, A2): confirms with one allocation row per touched installment and bumps the payment"
+    },
+    {
+      "id": "C2",
+      "criterio": "A1",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-confirm.http.test.ts",
+      "teste": "C2 (A1, A4): a payment that spills over installments writes one row per installment and they add up"
+    },
+    {
+      "id": "C2",
+      "criterio": "A4",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-confirm.http.test.ts",
+      "teste": "C2 (A1, A4): a payment that spills over installments writes one row per installment and they add up"
+    },
+    {
+      "id": "C3",
+      "criterio": "A1",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-confirm.http.test.ts",
+      "teste": "C3 (A1): a payment smaller than the installment goes to the charges first and leaves the loan ACTIVE"
+    },
+    {
+      "id": "C4",
+      "criterio": "A5",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-confirm.http.test.ts",
+      "teste": "C4 (A5): the confirmed distribution is the same as the preview for the same state of the loan"
+    },
+    {
+      "id": "C5",
+      "criterio": "A3",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-confirm.http.test.ts",
+      "teste": "C5 (A3): GET /loans/{id} shows the installment paidCents and the lower outstandingCents (RN-R01)"
+    },
+    {
+      "id": "C6",
+      "criterio": "A5",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-confirm.http.test.ts",
+      "teste": "C6 (A5): the second confirmation distributes over what the first one left open"
+    },
+    {
+      "id": "C7",
+      "criterio": "A5",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-confirm.http.test.ts",
+      "teste": "C7 (A5): the distribution is at paidAt of the payment, not at the day of the confirmation"
+    },
+    {
+      "id": "C8",
+      "criterio": "A6",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-confirm.http.test.ts",
+      "teste": "C8 (A6): writes one PaymentConfirmed that validates against paymentConfirmedV1"
+    },
+    {
+      "id": "C9",
+      "criterio": "A7",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-confirm.http.test.ts",
+      "teste": "C9 (A7): writes one InstallmentPaid per installment that became PAID, with daysLate"
+    },
+    {
+      "id": "C9",
+      "criterio": "A7",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-confirm.http.test.ts",
+      "teste": "C9 (A7): an installment paid before the due date has daysLate 0 and a partial payment emits none"
+    },
+    {
+      "id": "C10",
+      "criterio": "A8",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-confirm.http.test.ts",
+      "teste": "C10 (A8): writes the audit row of the confirmation with the before and after status"
+    },
+    {
+      "id": "C12",
+      "criterio": "A9",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-confirm.http.test.ts",
+      "teste": "C12 (A9): clearing the balance turns ACTIVE into PAID_OFF with status_changed_at and an audit row"
+    },
+    {
+      "id": "C12",
+      "criterio": "A9",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-confirm.http.test.ts",
+      "teste": "C12 (A9): writes one LoanPaidOff with paidOffAt = paidAt of the payment"
+    },
+    {
+      "id": "C13",
+      "criterio": "A10",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-confirm.http.test.ts",
+      "teste": "C13 (A10): a partial payment keeps the loan ACTIVE with no LoanPaidOff"
+    },
+    {
+      "id": "C14",
+      "criterio": "A11",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-confirm.http.test.ts",
+      "teste": "C14 (A11): a payment equal to the payoff quote of the date pays the loan off"
+    },
+    {
+      "id": "C15",
+      "criterio": "A12",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-confirm.http.test.ts",
+      "teste": "C15 (A12): a payment of a DRAFT loan answers 409 LOAN_NOT_ACTIVE and stays PENDING_REVIEW"
+    },
+    {
+      "id": "C16",
+      "criterio": "A13",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-confirm.http.test.ts",
+      "teste": "C16 (A13): after the loan is activated the same payment confirms and allocates then"
+    },
+    {
+      "id": "C17",
+      "criterio": "A14",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-confirm.http.test.ts",
+      "teste": "C17 (A14): on a WRITTEN_OFF loan sets isRecovery, allocates and keeps the loan written off"
+    },
+    {
+      "id": "C18",
+      "criterio": "A15",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-confirm.http.test.ts",
+      "teste": "C18 (A15): a %s payment answers 409 PAYMENT_NOT_PENDING"
+    },
+    {
+      "id": "C18",
+      "criterio": "A15",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-confirm.http.test.ts",
+      "teste": "C18 (A15): confirming twice answers 409 PAYMENT_NOT_PENDING the second time and allocates once"
+    },
+    {
+      "id": "C19",
+      "criterio": "A16",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-confirm.http.test.ts",
+      "teste": "C19 (A16): If-Match %s answers 409 VERSION_CONFLICT"
+    },
+    {
+      "id": "C20",
+      "criterio": "A17",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-confirm.http.test.ts",
+      "teste": "C20 (A17): an amount above the balance now answers 422 PAYMENT_EXCEEDS_BALANCE"
+    },
+    {
+      "id": "C21",
+      "criterio": "A18",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-confirm.http.test.ts",
+      "teste": "C21 (A18): a loan closed meanwhile answers 422 LOAN_CLOSED_FOR_PAYMENTS with the successor"
+    },
+    {
+      "id": "C21",
+      "criterio": "A18",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-confirm.http.test.ts",
+      "teste": "C21 (A18): a PAID_OFF loan answers 422 LOAN_CLOSED_FOR_PAYMENTS"
+    },
+    {
+      "id": "C22",
+      "criterio": "A19",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-confirm.http.test.ts",
+      "teste": "C22 (A19): paidAt before the disbursement answers 400 VALIDATION_FAILED on paidAt"
+    },
+    {
+      "id": "C25",
+      "criterio": "A21",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/application/confirm-concurrency.test.ts",
+      "teste": "C25 (A21): two simultaneous confirmations that together exceed the balance: one passes, one gets 422"
+    },
+    {
+      "id": "C25",
+      "criterio": "A21",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/application/confirm-concurrency.test.ts",
+      "teste": "C25 (A21): no installment is allocated above its own value"
+    }
+  ],
+  "testShas": {
+    "apps/api/src/payments/http/payments-confirm.http.test.ts": "f97efe9441c2d98a4a19ba6d4c3f645dc0aff5ea",
+    "apps/api/src/payments/application/confirm-concurrency.test.ts": "5018bc024e842e6efaaa606d2c28acad8bc8a864"
+  },
+  "gates": {
+    "expect-red": {
+      "status": "FAIL",
+      "at": "2026-11-24T16:35:27.553Z",
+      "detail": "testes não estão vermelhos; apps/api/src/payments/http/payments-confirm.http.test.ts: 35 teste(s) passaram sem implementação (teste que não testa nada); apps/api/src/payments/application/confirm-concurrency.test.ts: 2 teste(s) passaram sem implementação (teste que não testa nada)"
+    },
+    "tests-reviewed": {
+      "status": "PASS",
+      "at": "2026-11-24T16:47:44.227Z",
+      "detail": "2 teste(s) com sha assinado"
+    },
+    "coverage": {
+      "status": "PASS",
+      "at": "2026-11-24T16:37:01.786Z",
+      "detail": "100% nos arquivos da feature em apps/api (src/lending/public/mark-loan-paid-off.ts, src/payments/infra/allocation-reader.ts)"
+    },
+    "mutation": {
+      "status": "PASS",
+      "at": "2026-11-24T16:47:38.709Z",
+      "detail": "score >= 80%: apps/api/src/lending/public/mark-loan-paid-off.ts 100.00% (12/12)"
+    }
+  },
+  "regressionTests": [
+    "apps/api/src/payments/public/confirmed-allocations.test.ts",
+    "apps/api/src/payments/public/confirmed-allocations-many.test.ts"
+  ]
 }

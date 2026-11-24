@@ -4,6 +4,334 @@
     "plan": {
       "status": "pending",
       "note": "plano existente revisado contra o código em 24/11; aguardando aprovação"
+    },
+    "tests": {
+      "status": "done",
+      "worker": "sonnet",
+      "commit": "515c273"
+    },
+    "implement": {
+      "status": "done",
+      "worker": "sonnet",
+      "commit": "1a7e1a3"
+    },
+    "review": {
+      "status": "needs_input",
+      "worker": "opus",
+      "note": "criteria/scenarios/testShas/sources reais (24/11); expect-red FAIL (código já existia), tests-reviewed e coverage PASS, mutation PASS real em preview-allocation.ts; revisão Opus de testes e final pendentes (docs/plano/E11-estado-pendencias.md)"
+    }
+  },
+  "sources": [
+    "apps/api/src/lending/infra/payment-loan-reader.ts",
+    "apps/api/src/lending/public/loan-for-payment.ts",
+    "apps/api/src/payments/application/preview-allocation.ts",
+    "packages/schemas/src/api/payments/allocation-preview.ts"
+  ],
+  "domainSources": [
+    "apps/api/src/payments/application/preview-allocation.ts"
+  ],
+  "exemptSources": [],
+  "tests": [
+    "apps/api/src/payments/http/allocation-preview.http.test.ts",
+    "packages/schemas/src/api/payments/allocation-preview.test.ts",
+    "apps/api/src/lending/public/loan-for-payment.test.ts"
+  ],
+  "e2e": [],
+  "criteria": [
+    {
+      "id": "A1",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A2",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A3",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A4",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A5",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A6",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A7",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A8",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A9",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A10",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A11",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A12",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A13",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A14",
+      "camadas": [
+        "unit"
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "C1",
+      "criterio": "A1",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/allocation-preview.http.test.ts",
+      "teste": "C1 (A1): the oldest installment is paid first, charges then interest then principal"
+    },
+    {
+      "id": "C2",
+      "criterio": "A3",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/allocation-preview.http.test.ts",
+      "teste": "C2 (A3): a payment smaller than the installment goes to the charges first and leaves it PARTIAL"
+    },
+    {
+      "id": "C3",
+      "criterio": "A2",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/allocation-preview.http.test.ts",
+      "teste": "C3 (A2, A4): the remainder spills to the next installment and the amounts add up to amountCents"
+    },
+    {
+      "id": "C3",
+      "criterio": "A4",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/allocation-preview.http.test.ts",
+      "teste": "C3 (A2, A4): the remainder spills to the next installment and the amounts add up to amountCents"
+    },
+    {
+      "id": "C4",
+      "criterio": "A1",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/allocation-preview.http.test.ts",
+      "teste": "C4 (A1): an overdue installment charges fine and late interest at paidAt before interest and principal"
+    },
+    {
+      "id": "C5",
+      "criterio": "A3",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/allocation-preview.http.test.ts",
+      "teste": "C5 (A3): paying before the due date is normal: no charges and no discount"
+    },
+    {
+      "id": "C6",
+      "criterio": "A1",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/allocation-preview.http.test.ts",
+      "teste": "C6 (A1): installments come in due-date order whatever the row order, skipping what is already paid"
+    },
+    {
+      "id": "C7",
+      "criterio": "A5",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/allocation-preview.http.test.ts",
+      "teste": "C7 (A5): the balance before equals the loan outstanding balance and the balance after is smaller by the amount"
+    },
+    {
+      "id": "C7",
+      "criterio": "A5",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/allocation-preview.http.test.ts",
+      "teste": "C7 (A5): confirmed allocations leave the balance of the open installments only"
+    },
+    {
+      "id": "C8",
+      "criterio": "A6",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/allocation-preview.http.test.ts",
+      "teste": "C8 (A6): paysOff is true only when the payment clears the balance"
+    },
+    {
+      "id": "C9",
+      "criterio": "A7",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/allocation-preview.http.test.ts",
+      "teste": "C9 (A7): an amount above the balance at paidAt answers 422 PAYMENT_EXCEEDS_BALANCE and writes nothing"
+    },
+    {
+      "id": "C10",
+      "criterio": "A8",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/allocation-preview.http.test.ts",
+      "teste": "C10 (A8): a %s loan answers 422 LOAN_CLOSED_FOR_PAYMENTS without successor and writes nothing"
+    },
+    {
+      "id": "C11",
+      "criterio": "A9",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/allocation-preview.http.test.ts",
+      "teste": "C11 (A9): a %s loan with a successor carries successorLoanId and writes nothing"
+    },
+    {
+      "id": "C12",
+      "criterio": "A10",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/allocation-preview.http.test.ts",
+      "teste": "C12 (A10): paidAt before the disbursement answers 400 VALIDATION_FAILED on paidAt; the disbursement day is accepted"
+    },
+    {
+      "id": "C12",
+      "criterio": "A10",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/allocation-preview.http.test.ts",
+      "teste": "C12 (A10): a future paidAt answers 400 VALIDATION_FAILED on paidAt; today in Brasília is accepted"
+    },
+    {
+      "id": "C13",
+      "criterio": "A11",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/allocation-preview.http.test.ts",
+      "teste": "C13 (A11): an unknown loan answers 404 NOT_FOUND and writes nothing"
+    },
+    {
+      "id": "C15",
+      "criterio": "A12",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/allocation-preview.http.test.ts",
+      "teste": "C15 (A12): a DRAFT loan answers 200 deferred with empty allocations and null balances"
+    },
+    {
+      "id": "C16",
+      "criterio": "A13",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/allocation-preview.http.test.ts",
+      "teste": "C16 (A13): a WRITTEN_OFF loan answers 200 as recovery and never pays the loan off"
+    },
+    {
+      "id": "C16",
+      "criterio": "A6",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/allocation-preview.http.test.ts",
+      "teste": "C16 (A6, A13): clearing the whole balance of a written-off loan keeps paysOff false"
+    },
+    {
+      "id": "C16",
+      "criterio": "A13",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/allocation-preview.http.test.ts",
+      "teste": "C16 (A6, A13): clearing the whole balance of a written-off loan keeps paysOff false"
+    },
+    {
+      "id": "C17",
+      "criterio": "A14",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/payments/allocation-preview.test.ts",
+      "teste": "C17 (A14): accepts the allocations, the totals and the balances, all integers"
+    },
+    {
+      "id": "C17",
+      "criterio": "A12",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/payments/allocation-preview.test.ts",
+      "teste": "C17 (A12): accepts a deferred preview with empty allocations and null balances"
+    },
+    {
+      "id": "C17",
+      "criterio": "A13",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/payments/allocation-preview.test.ts",
+      "teste": "C17 (A13): accepts a recovery preview on a written-off loan"
+    },
+    {
+      "id": "C18",
+      "criterio": "A14",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/payments/allocation-preview.test.ts",
+      "teste": "C18 (A14): rejects a fractional, negative or text amount in any money field"
+    },
+    {
+      "id": "C18",
+      "criterio": "A14",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/payments/allocation-preview.test.ts",
+      "teste": "C18 (A14): rejects totals that do not add up to amountCents"
+    },
+    {
+      "id": "C18",
+      "criterio": "A4",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/payments/allocation-preview.test.ts",
+      "teste": "C18 (A4): rejects allocations that do not add up to the totals"
+    }
+  ],
+  "testShas": {
+    "apps/api/src/payments/http/allocation-preview.http.test.ts": "d795d7f1d297a3035a70de0335a11834c8d0a602",
+    "packages/schemas/src/api/payments/allocation-preview.test.ts": "523fcc780e0221145738f79b680a1310beb60aea",
+    "apps/api/src/lending/public/loan-for-payment.test.ts": "f0b656a71d91c71247834d9f26dc0f48d85b20d0"
+  },
+  "gates": {
+    "tests-reviewed": {
+      "status": "PASS",
+      "at": "2026-11-24T16:34:41.255Z",
+      "detail": "3 teste(s) com sha assinado"
+    },
+    "expect-red": {
+      "status": "FAIL",
+      "at": "2026-11-24T16:34:41.129Z",
+      "detail": "testes não estão vermelhos; apps/api/src/payments/http/allocation-preview.http.test.ts: 24 teste(s) passaram sem implementação (teste que não testa nada); apps/api/src/lending/public/loan-for-payment.test.ts: 5 teste(s) passaram sem implementação (teste que não testa nada); packages/schemas/src/api/payments/allocation-preview.test.ts: 7 teste(s) passaram sem implementação (teste que não testa nada)"
+    },
+    "coverage": {
+      "status": "PASS",
+      "at": "2026-11-24T16:36:29.151Z",
+      "detail": "100% nos arquivos da feature em apps/api (src/lending/infra/payment-loan-reader.ts, src/lending/public/loan-for-payment.ts, src/payments/application/preview-allocation.ts); packages/schemas (src/api/payments/allocation-preview.ts)"
+    },
+    "mutation": {
+      "status": "PASS",
+      "at": "2026-11-24T16:42:53.695Z",
+      "detail": "score >= 80%: apps/api/src/payments/application/preview-allocation.ts 91.03% (71/78); sobreviventes: L15 StringLiteral, L28 StringLiteral, L42 StringLiteral, L68 ConditionalExpression, L69 StringLiteral, L71 StringLiteral, L76 StringLiteral"
     }
   }
 }

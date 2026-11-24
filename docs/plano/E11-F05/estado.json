@@ -4,6 +4,11 @@
     "plan": {
       "status": "pending",
       "note": "plano existente revisado contra o código em 24/11; aguardando aprovação"
+    },
+    "review": {
+      "status": "needs_input",
+      "worker": "opus",
+      "note": "tela sem critérios A<n> nem teste unitário de tela (frontend sem testes nesta fase); gates não aplicados; ver docs/plano/E11-estado-pendencias.md"
     }
   }
 }

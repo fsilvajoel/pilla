@@ -4,6 +4,584 @@
     "plan": {
       "status": "pending",
       "note": "plano existente revisado contra o código em 24/11; aguardando aprovação"
+    },
+    "tests": {
+      "status": "done",
+      "worker": "sonnet",
+      "commit": "eae1789"
+    },
+    "implement": {
+      "status": "done",
+      "worker": "sonnet",
+      "commit": "8590a16"
+    },
+    "review": {
+      "status": "needs_input",
+      "worker": "opus",
+      "note": "idem; mutation PASS real em reopen-loan.ts; revisão Opus pendente"
+    }
+  },
+  "sources": [
+    "apps/api/src/lending/public/reopen-loan.ts",
+    "packages/schemas/src/api/payments/reverse-payment.ts",
+    "packages/schemas/src/api/payments/reject-payment.ts"
+  ],
+  "domainSources": [
+    "apps/api/src/lending/public/reopen-loan.ts"
+  ],
+  "exemptSources": [],
+  "tests": [
+    "apps/api/src/payments/http/payments-reverse.http.test.ts",
+    "apps/api/src/payments/http/payments-reject.http.test.ts",
+    "apps/api/src/payments/infra/payments-status.test.ts",
+    "packages/schemas/src/api/payments/reverse-payment.test.ts",
+    "packages/schemas/src/api/payments/reject-payment.test.ts"
+  ],
+  "e2e": [],
+  "criteria": [
+    {
+      "id": "A1",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A2",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A3",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A4",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A5",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A6",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A7",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A8",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A1",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A2",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A3",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A4",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A5",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A6",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A7",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A8",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A9",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A10",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A11",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A12",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A13",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A14",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A15",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A16",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A17",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A18",
+      "camadas": [
+        "unit"
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "C1",
+      "criterio": "A1",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-reverse.http.test.ts",
+      "teste": "C1 (A1): answers 200 paymentResponse REVERSED, version + 1, with the reason and no allocation"
+    },
+    {
+      "id": "C2",
+      "criterio": "A1",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-reverse.http.test.ts",
+      "teste": "C2 (A1): stores reversed_at, reversed_by, reversal_reason (trimmed) and version + 1"
+    },
+    {
+      "id": "C3",
+      "criterio": "A2",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-reverse.http.test.ts",
+      "teste": "C3 (A2): every allocation of the payment gets reversed_at and no row is deleted (RN-R07)"
+    },
+    {
+      "id": "C4",
+      "criterio": "A3",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-reverse.http.test.ts",
+      "teste": "C4 (A3): the installments and outstandingCents of GET /loans/{id} go back as if it never happened"
+    },
+    {
+      "id": "C5",
+      "criterio": "A4",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-reverse.http.test.ts",
+      "teste": "C5 (A4): writes one payment audit row with the before and after status and the reason"
+    },
+    {
+      "id": "C6",
+      "criterio": "A5",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-reverse.http.test.ts",
+      "teste": "C6 (A5): reversing a payment that is not the last one is accepted and leaves the others as they are"
+    },
+    {
+      "id": "C7",
+      "criterio": "A6",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-reverse.http.test.ts",
+      "teste": "C7 (A6): reversing keeps an ACTIVE loan ACTIVE, with no status change and no LoanReopened"
+    },
+    {
+      "id": "C7",
+      "criterio": "A6",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-reverse.http.test.ts",
+      "teste": "C7 (A6): reversing a recovery payment keeps a WRITTEN_OFF loan WRITTEN_OFF"
+    },
+    {
+      "id": "C8",
+      "criterio": "A7",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-reverse.http.test.ts",
+      "teste": "C8 (A7): writes one PaymentReversed that validates against paymentReversedV1, with the allocations and the reason"
+    },
+    {
+      "id": "C9",
+      "criterio": "A7",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-reverse.http.test.ts",
+      "teste": "C9 (A7): nothing is published when the reversal is refused, and the confirmation events stay alone"
+    },
+    {
+      "id": "C9",
+      "criterio": "A7",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-reverse.http.test.ts",
+      "teste": "C9 (A7): a failure while writing the event leaves no row changed (one transaction)"
+    },
+    {
+      "id": "C10",
+      "criterio": "A8",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-reverse.http.test.ts",
+      "teste": "C10 (A8): reversing a payment of a PAID_OFF loan that leaves a balance sets it back to ACTIVE"
+    },
+    {
+      "id": "C10",
+      "criterio": "A8",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-reverse.http.test.ts",
+      "teste": "C10 (A8): writes an audit row of the loan with the status before and after"
+    },
+    {
+      "id": "C11",
+      "criterio": "A9",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-reverse.http.test.ts",
+      "teste": "C11 (A9): writes one LoanReopened with the reversal reason that validates against loanReopenedV1"
+    },
+    {
+      "id": "C12",
+      "criterio": "A10",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-reverse.http.test.ts",
+      "teste": "C12 (A10): with no principal or interest left open after the reversal the loan stays PAID_OFF"
+    },
+    {
+      "id": "C13",
+      "criterio": "A11",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-reverse.http.test.ts",
+      "teste": "C13 (A11, A12): a %s loan answers 422 REVERSAL_BLOCKED_BY_SUCCESSOR and writes nothing"
+    },
+    {
+      "id": "C13",
+      "criterio": "A12",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-reverse.http.test.ts",
+      "teste": "C13 (A11, A12): a %s loan answers 422 REVERSAL_BLOCKED_BY_SUCCESSOR and writes nothing"
+    },
+    {
+      "id": "C14",
+      "criterio": "A12",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-reverse.http.test.ts",
+      "teste": "C14 (A12): after the block the payment is still CONFIRMED with its allocations open and no event"
+    },
+    {
+      "id": "C15",
+      "criterio": "A13",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-reverse.http.test.ts",
+      "teste": "C15 (A13): a %s payment answers 409 PAYMENT_NOT_CONFIRMED and writes nothing"
+    },
+    {
+      "id": "C16",
+      "criterio": "A13",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-reverse.http.test.ts",
+      "teste": "C16 (A13): reversing twice answers 409 PAYMENT_NOT_CONFIRMED the second time, with one PaymentReversed"
+    },
+    {
+      "id": "C17",
+      "criterio": "A14",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-reverse.http.test.ts",
+      "teste": "C17 (A14): If-Match %s answers 409 VERSION_CONFLICT and writes nothing"
+    },
+    {
+      "id": "C18",
+      "criterio": "A15",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-reverse.http.test.ts",
+      "teste": "C18 (A15): a body with an unknown key answers 400 VALIDATION_FAILED and writes nothing"
+    },
+    {
+      "id": "C19",
+      "criterio": "A16",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-reverse.http.test.ts",
+      "teste": "C19 (A16): an unknown payment answers 404 NOT_FOUND and writes nothing"
+    },
+    {
+      "id": "C19",
+      "criterio": "A16",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-reverse.http.test.ts",
+      "teste": "C19 (A16): an id that is not a UUID answers 400 VALIDATION_FAILED"
+    },
+    {
+      "id": "C20",
+      "criterio": "A17",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-reverse.http.test.ts",
+      "teste": "C20 (A17): the refusals leave GET /loans/{id} identical"
+    },
+    {
+      "id": "C1",
+      "criterio": "A1",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-reject.http.test.ts",
+      "teste": "C1 (A1): answers 200 paymentResponse REJECTED, version + 1, with no allocation"
+    },
+    {
+      "id": "C2",
+      "criterio": "A1",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-reject.http.test.ts",
+      "teste": "C2 (A1): stores rejected_at, rejected_by, rejection_reason and version + 1"
+    },
+    {
+      "id": "C3",
+      "criterio": "A2",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-reject.http.test.ts",
+      "teste": "C3 (A2): writes one audit row with the reason, in the same transaction"
+    },
+    {
+      "id": "C4",
+      "criterio": "A2",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-reject.http.test.ts",
+      "teste": "C4 (A2): keeps the row (ADR-0006) and lists it in GET /payments?status=REJECTED"
+    },
+    {
+      "id": "C5",
+      "criterio": "A2",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-reject.http.test.ts",
+      "teste": "C5 (A2): the payment keeps the loan number and the person name in the list"
+    },
+    {
+      "id": "C6",
+      "criterio": "A3",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-reject.http.test.ts",
+      "teste": "C6 (A3): writes no allocation and no outbox event (RN-R01)"
+    },
+    {
+      "id": "C7",
+      "criterio": "A3",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-reject.http.test.ts",
+      "teste": "C7 (A3): the loan paidCents, outstandingCents and status stay identical"
+    },
+    {
+      "id": "C8",
+      "criterio": "A3",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-reject.http.test.ts",
+      "teste": "C8 (A3): a DRAFT loan keeps its status and its figures"
+    },
+    {
+      "id": "C9",
+      "criterio": "A4",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-reject.http.test.ts",
+      "teste": "C9 (A4): leaves listPendingReviewPayments (count and totalCents drop) and cannot be confirmed"
+    },
+    {
+      "id": "C10",
+      "criterio": "A5",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-reject.http.test.ts",
+      "teste": "C10 (A5): a %s payment answers 409 PAYMENT_NOT_PENDING and writes nothing"
+    },
+    {
+      "id": "C11",
+      "criterio": "A5",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-reject.http.test.ts",
+      "teste": "C11 (A5): rejecting twice answers 409 PAYMENT_NOT_PENDING the second time, with one audit row"
+    },
+    {
+      "id": "C12",
+      "criterio": "A6",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-reject.http.test.ts",
+      "teste": "C12 (A6): a wrong If-Match answers 409 VERSION_CONFLICT and writes nothing"
+    },
+    {
+      "id": "C14",
+      "criterio": "A6",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-reject.http.test.ts",
+      "teste": "C14 (A6): a body with an unknown key answers 400 VALIDATION_FAILED and writes nothing"
+    },
+    {
+      "id": "C15",
+      "criterio": "A6",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-reject.http.test.ts",
+      "teste": "C15 (A6): an unknown payment answers 404 NOT_FOUND and writes nothing"
+    },
+    {
+      "id": "C15",
+      "criterio": "A6",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-reject.http.test.ts",
+      "teste": "C15 (A6): an id that is not a UUID answers 400 VALIDATION_FAILED"
+    },
+    {
+      "id": "C16",
+      "criterio": "A5",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-reject.http.test.ts",
+      "teste": "C16 (A5): reversing a REJECTED payment answers 409 PAYMENT_NOT_CONFIRMED and writes nothing"
+    },
+    {
+      "id": "C17",
+      "criterio": "A15",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/infra/payments-status.test.ts",
+      "teste": "C17 (A15): accepts the status %s"
+    },
+    {
+      "id": "C18",
+      "criterio": "A15",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/infra/payments-status.test.ts",
+      "teste": "C18 (A15): still refuses the status %j"
+    },
+    {
+      "id": "C17",
+      "criterio": "A15",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/infra/payments-status.test.ts",
+      "teste": "C17 (A15): has the nullable columns rejected_at, rejected_by and rejection_reason"
+    },
+    {
+      "id": "C17",
+      "criterio": "A15",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/infra/payments-status.test.ts",
+      "teste": "C17 (A15): stores the rejection of a REJECTED row"
+    },
+    {
+      "id": "C21",
+      "criterio": "A18",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/payments/reverse-payment.test.ts",
+      "teste": "C21 (A18): accepts exactly a reason and trims it"
+    },
+    {
+      "id": "C22",
+      "criterio": "A18",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/payments/reverse-payment.test.ts",
+      "teste": "C22 (A18): is strict and refuses the key %s"
+    },
+    {
+      "id": "C19",
+      "criterio": "A16",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/payments/reject-payment.test.ts",
+      "teste": "C19 (A16): accepts exactly a reason and trims it"
+    },
+    {
+      "id": "C20",
+      "criterio": "A16",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/payments/reject-payment.test.ts",
+      "teste": "C20 (A16): is strict and refuses the key %s"
+    },
+    {
+      "id": "C19",
+      "criterio": "A16",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/payments/reject-payment.test.ts",
+      "teste": "C19 (A16): accepts %s"
+    },
+    {
+      "id": "C20",
+      "criterio": "A16",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/payments/reject-payment.test.ts",
+      "teste": "C20 (A16): refuses %j"
+    }
+  ],
+  "testShas": {
+    "apps/api/src/payments/http/payments-reverse.http.test.ts": "daf510f904ed19de3133d00e0c627e54074e9dca",
+    "apps/api/src/payments/http/payments-reject.http.test.ts": "a215168e5b938fdeddca36e986a4200464a21cb0",
+    "apps/api/src/payments/infra/payments-status.test.ts": "bf7e7dafc6fdf3ab9d99f26b94b34ff5bc6b2f77",
+    "packages/schemas/src/api/payments/reverse-payment.test.ts": "7b49b1d6c31c02fba0478a4228df9207688fdb0a",
+    "packages/schemas/src/api/payments/reject-payment.test.ts": "9b8366d593de6c5e5475c9c6e2c8bcc0ed4917a7"
+  },
+  "gates": {
+    "expect-red": {
+      "status": "FAIL",
+      "at": "2026-11-24T16:35:49.650Z",
+      "detail": "testes não estão vermelhos; apps/api/src/payments/http/payments-reverse.http.test.ts: 35 teste(s) passaram sem implementação (teste que não testa nada); apps/api/src/payments/http/payments-reject.http.test.ts: 23 teste(s) passaram sem implementação (teste que não testa nada); apps/api/src/payments/infra/payments-status.test.ts: 10 teste(s) passaram sem implementação (teste que não testa nada); packages/schemas/src/api/payments/reverse-payment.test.ts: 10 teste(s) passaram sem implementação (teste que não testa nada); packages/schemas/src/api/payments/reject-payment.test.ts: 18 teste(s) passaram sem implementação (teste que não testa nada)"
+    },
+    "tests-reviewed": {
+      "status": "PASS",
+      "at": "2026-11-24T16:35:49.794Z",
+      "detail": "5 teste(s) com sha assinado"
+    },
+    "coverage": {
+      "status": "PASS",
+      "at": "2026-11-24T16:36:03.794Z",
+      "detail": "100% nos arquivos da feature em apps/api (src/lending/public/reopen-loan.ts); packages/schemas (src/api/payments/reverse-payment.ts, src/api/payments/reject-payment.ts)"
+    },
+    "mutation": {
+      "status": "PASS",
+      "at": "2026-11-24T16:46:31.257Z",
+      "detail": "score >= 80%: apps/api/src/lending/public/reopen-loan.ts 91.67% (11/12); sobreviventes: L30 ArithmeticOperator"
     }
   }
 }

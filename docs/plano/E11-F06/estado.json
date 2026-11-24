@@ -4,6 +4,106 @@
     "plan": {
       "status": "pending",
       "note": "plano existente revisado contra o código em 24/11; aguardando aprovação"
+    },
+    "tests": {
+      "status": "done",
+      "worker": "sonnet",
+      "commit": "3c4106a"
+    },
+    "review": {
+      "status": "needs_input",
+      "worker": "opus",
+      "note": "só e2e: gates de vitest dão FAIL de pré-condição (sem tests); e2e 3/4 PASS, falha em \"Bruno Lima\" ausente do banco de dev; ver docs/plano/E11-estado-pendencias.md"
+    }
+  },
+  "sources": [],
+  "domainSources": [],
+  "exemptSources": [],
+  "tests": [],
+  "e2e": [
+    "apps/web/e2e/payments.e2e.ts"
+  ],
+  "criteria": [
+    {
+      "id": "A1",
+      "camadas": [
+        "e2e"
+      ]
+    },
+    {
+      "id": "A2",
+      "camadas": [
+        "e2e"
+      ]
+    },
+    {
+      "id": "A3",
+      "camadas": [
+        "e2e"
+      ]
+    },
+    {
+      "id": "A4",
+      "camadas": [
+        "e2e"
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "E2E-A1",
+      "criterio": "A1",
+      "camada": "e2e",
+      "arquivo": "apps/web/e2e/payments.e2e.ts",
+      "teste": "registers a payment, confirms it, then reverses it with a reason"
+    },
+    {
+      "id": "E2E-A2",
+      "criterio": "A2",
+      "camada": "e2e",
+      "arquivo": "apps/web/e2e/payments.e2e.ts",
+      "teste": "pays the whole payoff quote to settle the loan and reopens it on reversal"
+    },
+    {
+      "id": "E2E-A3",
+      "criterio": "A3",
+      "camada": "e2e",
+      "arquivo": "apps/web/e2e/payments.e2e.ts",
+      "teste": "refuses an amount above the balance and registers nothing"
+    },
+    {
+      "id": "E2E-A4",
+      "criterio": "A4",
+      "camada": "e2e",
+      "arquivo": "apps/web/e2e/payments.e2e.ts",
+      "teste": "registers a payment on a DRAFT loan, refuses to confirm it and confirms after activation"
+    }
+  ],
+  "gates": {
+    "e2e": {
+      "status": "FAIL",
+      "at": "2026-11-24T16:50:37.612Z",
+      "detail": "4 teste(s) e2e, 1 problema(s); apps/web: \"pays the whole payoff quote to settle the loan and reopens it on reversal\" falhou (unexpected)"
+    },
+    "expect-red": {
+      "status": "FAIL",
+      "at": "2026-11-24T16:52:55.962Z",
+      "detail": "pré-condição; estado sem `tests`: liste os arquivos de teste da feature (caminhos relativos à raiz)"
+    },
+    "tests-reviewed": {
+      "status": "FAIL",
+      "at": "2026-11-24T16:52:56.101Z",
+      "detail": "pré-condição; estado sem `tests`: liste os arquivos de teste da feature (caminhos relativos à raiz)"
+    },
+    "coverage": {
+      "status": "FAIL",
+      "at": "2026-11-24T16:52:56.237Z",
+      "detail": "pré-condição; estado sem `tests`: liste os arquivos de teste da feature (caminhos relativos à raiz)"
+    },
+    "mutation": {
+      "status": "FAIL",
+      "at": "2026-11-24T16:52:56.482Z",
+      "detail": "pré-condição; estado sem `tests`: liste os arquivos de teste da feature (caminhos relativos à raiz)"
     }
   }
 }
