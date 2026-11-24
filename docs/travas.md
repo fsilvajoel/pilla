@@ -1,6 +1,6 @@
 # Travas (guardrails) por camada
 
-> Detalhe do [AGENTS.md](../AGENTS.md). Travas do processo dos agentes (papéis, gates, ferramentas): [harness Ada](../../harness-ada/README.md).
+> Detalhe do [AGENTS.md](../AGENTS.md). O harness Ada foi removido do projeto (24/11/2026); só as travas abaixo valem.
 
 Implementação da E0: configs na raiz, `packages/config/`, `scripts/` e `.github/` (`pnpm verify` roda tudo). Coluna "Quando": `E0` = entra no esqueleto do projeto; `E1+` = entra junto com o primeiro código do tipo; `Futuro` = planejado.
 

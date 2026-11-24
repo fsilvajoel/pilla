@@ -1,5 +1,7 @@
 # ADR-0014 — Orquestração por feature (Claude planeja e revisa, Bia testa e audita, Alice implementa)
 
+> **Substituído (24/11/2026):** o harness Ada foi removido do projeto; só o Claude trabalha aqui. Texto mantido como histórico.
+
 | Campo | Valor |
 |---|---|
 | Status | Substituída por [ADR-0015](0015-harness-ada-externo-agnostico.md) |

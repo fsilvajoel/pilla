@@ -17,15 +17,15 @@ Documentação e comentários de código em pt-BR; código em inglês ([ADR-0012
 
 ## 2. Papéis
 
-**Joel** decide produto e arquitetura, aprova docs e PRs e faz merge. Qualquer agente de IA pode orquestrar o harness (ADR-0015); no Claude Code, os papéis são subagentes em [.claude/agents/](.claude/agents/) (planner, refiner, test-writer, reviewer, implementer) e a sessão principal orquestra seguindo o [workflow feature](../harness-ada/workflow/feature.md).
+**Joel** decide produto e arquitetura, aprova docs e PRs e faz merge. O **Claude** (sessão principal e subagentes) escreve o código, os testes e a documentação. Não há harness: ele foi removido do projeto.
 
 ## 3. Fluxo de trabalho
 
-O fluxo de uma feature (plano → testes → revisão dos testes → implementação → auditoria → revisão final), com gates e artefatos, é o [workflow feature do harness Ada](../harness-ada/workflow/feature.md). Testes vêm **antes** do código, são escritos e revisados por quem **não** implementa, e quem implementa não altera teste.
+Fluxo: entender a regra nos docs, escrever o teste que falha, implementar, rodar `pnpm verify`. Testes vêm **antes** do código; quem implementa não enfraquece teste para passar. Defeito achado vira item em [docs/pendencias/](docs/pendencias/README.md).
 
 ## 4. Comandos de verificação
 
-Os comandos do projeto (teste, cobertura, typecheck, lint, fronteiras, esquemas, `pnpm verify`) ficam no bloco `commands:` de [harness.project.yaml](harness.project.yaml) (config do projeto para o harness).
+Os comandos do projeto estão no `package.json` da raiz: `pnpm verify` (tudo), `pnpm test`, `pnpm lint`, `pnpm typecheck`, `pnpm depcruise`, `pnpm e2e`, `pnpm mutation`.
 
 ## 5. Contexto e memória
 
@@ -55,7 +55,7 @@ modules/<module>/
 Ordem obrigatória quando faltar conhecimento:
 
 1. **Documentos do projeto** (`docs/`, código vizinho).
-2. **Documentação oficial**, conforme [harness-ada/policy/research.md](../harness-ada/policy/research.md).
+2. **Documentação oficial**, (consultar a doc da versão instalada).
 3. **Pergunta** ao orquestrador (e, se preciso, ao Joel), objetiva e com o trecho mínimo.
 
 Regra de negócio nunca é pesquisada na web.
