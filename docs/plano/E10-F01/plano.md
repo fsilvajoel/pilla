@@ -20,8 +20,13 @@ Fora: endpoints (F03 em diante), eventos, telas, qualquer outro campo de `loans`
 - A5: DRAFT e CANCELLED com `account_id` nulo são gravados; ACTIVE com `account_id` nulo é recusado pelo banco.
 
 ## Casos de teste
-- C1 a C8: uma tabela status × função, um caso por status (DRAFT, ACTIVE, RENEWED, RENEGOTIATED, PAID_OFF, WRITTEN_OFF, CANCELLED).
-- C9 a C11: insert de DRAFT nulo (passa), de CANCELLED nulo (passa) e de ACTIVE nulo (falha com o nome do check).
+- C1: tabela status × função (`it.each` com os 7 status de `LoanStatus` × as 6 funções).
+- C2 (A1): cada função aceita o seu status de origem (DRAFT ou ACTIVE).
+- C3 (A2): cada função recusa os demais status.
+- C4 (A3): o arquivo não importa infra, Nest nem Zod.
+- C5 (A4): as funções usam o `LoanStatus` de `loan-status.ts`.
+- C9 a C11 (A5, PGlite): insert de DRAFT nulo (passa), de CANCELLED nulo (passa) e de ACTIVE nulo (falha com o nome do check).
+- C6 a C8 não existem (o plano antigo previa um caso por status; os status viraram linhas do `it.each` de C1).
 
 ## Contrato
 
@@ -53,4 +58,4 @@ E9-F02 (base NestJS e migrações). Destrava F02 a F07, que usam as funções de
 ## Riscos
 
 - Migração escrita à mão: o cartão exige `db:regen`, sem SQL manual.
-- A RFC-005 §4 desatualizada: o cartão ajusta só a linha de `account_id`.
+- A RFC-005 §4 desatualizada: o cartão ajusta só a linha de `account_id` (feito; conferido no refinamento).

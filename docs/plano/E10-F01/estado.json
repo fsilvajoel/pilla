@@ -4,6 +4,13 @@
     "plan": {
       "status": "done",
       "note": "plano aprovado pelo Joel em 24/11/2026 (aprovação em bloco, card A); rascunho do plano escrito; aguardando aprovação"
+    },
+    "refinement": {
+      "status": "done",
+      "verdict": "ajustado",
+      "round": 1,
+      "worker": "opus",
+      "note": "refinamento após a implementação; casos de teste reescritos (C1 it.each, C2-C5, C9-C11; sem C6-C8); A5 PGlite marcado unit; ver revisao.md"
     }
   },
   "sources": [

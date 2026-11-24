@@ -14,12 +14,12 @@ Entra:
 Fora: criar ou editar contas (E12), lançamentos de ledger (E11/E12), saldo de conta.
 
 ## Critérios de aceite
-- A1: `findPersonNames` devolve os nomes dos ids existentes e omite os desconhecidos.
+- A1: `findPersonNames` devolve os nomes dos ids existentes e omite os desconhecidos; `personExists` é verdadeiro só para pessoa existente.
 - A2: `isActiveAccount` é verdadeiro só para conta existente e ativa.
 - A3: `GET /accounts` responde 200 no schema da RFC-004.
 - A4: o seed roda duas vezes sem duplicar a conta.
 - A5: só alocações de pagamentos CONFIRMED não estornados contam.
-- A6: as portas devolvem tipos simples (sem linha do Drizzle) e passam no depcruise.
+- A6: as portas devolvem tipos simples (sem linha do Drizzle) e passam no depcruise (verificado por ferramenta, `pnpm depcruise`; sem caso de teste próprio).
 
 ## Casos de teste
 - C1, C2: pessoa (existe ou não existe).
@@ -30,16 +30,18 @@ Fora: criar ou editar contas (E12), lançamentos de ledger (E11/E12), saldo de c
 ## Contrato
 
 ```ts
-// people/public
-findPersonNames(ids: string[]): Promise<Map<string, string>>;
-personExists(id: string): Promise<boolean>;
+// people/public (o 1º parâmetro é o `db: Database` do chamador)
+findPersonNames(db: Database, ids: readonly string[]): Promise<Map<string, string>>;
+personExists(db: Database, id: string): Promise<boolean>;
 // treasury/public
-isActiveAccount(id: string): Promise<boolean>;
+isActiveAccount(db: Database, id: string): Promise<boolean>;
 // payments/public
-confirmedAllocationsByLoan(loanId: string): Promise<ConfirmedAllocation[]>; // por parcela: principal, juros, encargos
+confirmedAllocationsByLoan(db: Database, loanId: string): Promise<ConfirmedAllocation[]>; // por parcela: principal, juros, encargos
 ```
 
-Rota: `GET /api/v1/accounts` responde `accountListResponse` (`packages/schemas/src/api/treasury/account-summary.ts`), contas ativas primeiro. Seed em `apps/api/scripts/seed.mts` (`pnpm --filter @pilla/api db:seed`), conta base de id fixo, `ON CONFLICT DO NOTHING`.
+As portas recebem o `db` do chamador (transação do serviço). Os mesmos arquivos `public` ganharam depois `personHasCpf` e `confirmedAllocationsByLoans` (lote), de outras features; não fazem parte deste plano.
+
+Rota: `GET /api/v1/accounts` responde `accountListResponse` (`packages/schemas/src/api/treasury/account-summary.ts`), contas ativas primeiro. Seed em `apps/api/scripts/seed.mts` (`pnpm --filter @pilla/api db:seed`), conta base de id fixo, `ON CONFLICT (id) DO NOTHING`. PEND-01 resolvida em 20/11.
 
 ## Domínio das entradas
 

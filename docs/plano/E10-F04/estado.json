@@ -4,6 +4,13 @@
     "plan": {
       "status": "done",
       "note": "plano aprovado pelo Joel em 24/11/2026 (aprovação em bloco, card A); rascunho do plano escrito; aguardando aprovação"
+    },
+    "refinement": {
+      "status": "done",
+      "verdict": "ajustado",
+      "round": 1,
+      "worker": "opus",
+      "note": "refinamento após a implementação; A4 400; A6/A8 precisos (409 sem If-Match, LOAN_NOT_ACTIVE); A7 com renegociação; DEC-E10-01 não implementada -> DEF-011; ver revisao.md"
     }
   },
   "sources": [

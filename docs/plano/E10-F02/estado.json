@@ -4,6 +4,13 @@
     "plan": {
       "status": "done",
       "note": "plano aprovado pelo Joel em 24/11/2026 (aprovação em bloco, card A); rascunho do plano escrito; aguardando aprovação"
+    },
+    "refinement": {
+      "status": "done",
+      "verdict": "ajustado",
+      "round": 1,
+      "worker": "opus",
+      "note": "refinamento após a implementação; A1 com personExists; contrato com db; A6 por ferramenta; seed ON CONFLICT (id), PEND-01 resolvida; ver revisao.md"
     }
   },
   "sources": [
