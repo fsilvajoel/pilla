@@ -114,4 +114,23 @@ describe("loan-actions", () => {
     if (!bad.ok) expect(Object.keys(bad.fieldErrors)).toContain("principalCents");
     expect(checkUpdateLoan({ gracePeriodDays: 3 }).ok).toBe(true);
   });
+
+  it("C5 (A5, E10-F12): accepts a valid create body and ignores an issue that names no field", () => {
+    const valid = checkCreateLoan({
+      personId: ID,
+      type: "INSTALLMENT",
+      principalCents: 100000,
+      monthlyInterestRateBps: 500,
+      installmentCount: 3,
+      frequency: { unit: "MONTH", interval: 1 },
+      firstDueDate: "2026-12-20",
+      lateFeeBps: 200,
+      lateInterestMonthlyBps: 100,
+      gracePeriodDays: 0,
+    });
+    expect(valid.ok).toBe(true);
+    const notAnObject = checkUpdateLoan("texto");
+    expect(notAnObject.ok).toBe(false);
+    if (!notAnObject.ok) expect(notAnObject.fieldErrors).toEqual({});
+  });
 });
