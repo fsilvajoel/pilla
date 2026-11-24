@@ -9,6 +9,12 @@
       "status": "done",
       "worker": "sonnet",
       "note": "loan-views.test.ts (A10) escrito em 24/11 (9c707cc); demais testes e o código da feature já existiam"
+    },
+    "implement": {
+      "status": "done",
+      "worker": "baidu/sonnet",
+      "commit": "35da21a",
+      "note": "registro factual (24/11): implementada no cartão E10-T10 (35da21a, 'list loans, loan detail and payoff quote', E10-T09/T10): loan-queries.ts, loan-assessment.ts, loan-list-query.ts, loans-service.ts, loans.controller.ts e payoff-quote.ts; loan-views.ts recebeu version em 82dd433 (E10-T19). Sem gate rodado nesta marcação."
     }
   },
   "sources": [

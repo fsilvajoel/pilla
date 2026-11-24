@@ -15,8 +15,8 @@ O que foi preenchido nos `estado.json` de E12-F01 a F06 e o que não pôde ser c
 | Feature | expect-red | tests-reviewed | coverage | mutation | e2e |
 |---|---|---|---|---|---|
 | F01 | FAIL | PASS | PASS (com `regressionTests`) | PASS vazio | n/a |
-| F02 | FAIL | PASS | FAIL | PASS vazio | n/a |
-| F03 | FAIL | PASS | FAIL | PASS vazio | n/a |
+| F02 | FAIL | PASS | PASS (com `regressionTests`) | PASS vazio | n/a |
+| F03 | FAIL | PASS | PASS | PASS vazio | n/a |
 | F04 | FAIL | PASS | PASS (com `regressionTests`) | PASS vazio | n/a |
 | F05 | FAIL (sem `tests`) | FAIL | FAIL | FAIL | FAIL |
 | F06 | FAIL (sem `tests`) | FAIL | FAIL | FAIL | FAIL |
@@ -56,3 +56,12 @@ O que foi preenchido nos `estado.json` de E12-F01 a F06 e o que não pôde ser c
 - **C (critérios das telas e features só-e2e)**: E12-F05 e E12-F06 têm critérios numerados A1..An nos planos; os estados ficam `outOfFlow`, com o e2e de `apps/web/e2e/treasury.e2e.ts` como evidência.
 - **E (`treasury/infra/schema.ts`)**: pode ir para `exemptSources` do E12-F02 se não houver teste legítimo para os callbacks de índice do drizzle. Decisão registrada aqui; o estado de E12-F02 não foi alterado nesta tarefa.
 - **F (e2e da tesouraria)**: o teste de extrato deve filtrar por conta e período em vez de percorrer o extrato inteiro (a fragilidade de `openRow` em banco de dev). Mudança de teste fica para a próxima rodada.
+
+## Lacunas de cobertura fechadas (24/11, branch chore/lacunas-e12-e10)
+- F03: `account-statement.test.ts` ganhou o bloco `accountStatementQuery (A8)` (9 testes: padrão 50, limit texto para número,
+  bordas 1 e 200, recusas de limit/cursor/datas/chave desconhecida, `from > to` com mensagem e `path`). Cenário C21 (A8) e `testSha`
+  atualizados. `pnpm gate coverage E12-F03`: PASS (100%).
+- F02: novo `apps/api/src/treasury/infra/schema.test.ts` (3 testes, em `regressionTests`, sem critério A<n> próprio): lê os
+  índices e a FK que o drizzle declara (`getTableConfig`) e confere com o `pg_indexes`/`pg_constraint` do banco migrado
+  (PGlite), ou seja, é teste de deriva entre `schema.ts` e a migração, não cobertura artificial. `exemptSources` não foi
+  necessário. `pnpm gate coverage E12-F02`: PASS (100%).
