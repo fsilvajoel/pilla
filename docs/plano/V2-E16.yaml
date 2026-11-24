@@ -1,3 +1,6 @@
+# V2: fora do MVP (24/11/2026). Importação/exportação de planilha saiu do MVP; lançamentos manuais no primeiro momento.
+# Este arquivo foi renomeado de E16.yaml para V2-E16.yaml para sair do `cards_glob` (docs/plano/E*.yaml) e, com isso, das filas e do %
+# do MVP; os `estado.json` de E16-F0* viraram `estado.v2.json` pelo mesmo motivo. Para reativar: reverter os dois nomes.
 delivery: E16
 title: Spreadsheet history import (RF-70)
 # Plano e decisões D1–D11 em docs/plano/E16.md; escopo e critérios de cada feature em docs/plano/E16-F0x/plano.md.

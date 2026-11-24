@@ -32,3 +32,5 @@ Nenhum cartão de implementação ou de teste falta: T01 a T11, T13, T15, T17, T
 6. Sem commit atômico: T19 (F09) só existe no merge 340ff7f.
 
 Nota: `tests` e `testReview` foram removidos do estado de F06 e `tests` marcado `skipped` em F01 porque não há cartão de teste (emenda de 19/11 à ADR-0017); isso evita bloquear a conta do status.py sem marcar revisão que não houve.
+
+Decisão do Joel em 24/11 (DEC-E9-01 = b): `skipped` em `tests` NÃO conta como done. Fica só como nota: o estado de F06 e F01 não foi alterado aqui; a etapa deve ser removida do estado (como em F06) ou ter justificativa. A conta do status.py precisa ser revista com isso pelo orquestrador.

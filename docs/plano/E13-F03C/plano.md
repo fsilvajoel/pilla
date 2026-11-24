@@ -14,7 +14,7 @@ Entra:
 - Estado vazio "Nenhum pagamento aguardando conferência.".
 - `apps/web/app/(admin)/alertas/page.tsx` monta o bloco com `pendingReview` da resposta.
 
-Fora: confirmar ou estornar na própria tela (ficam nas telas da E11-F05; este bloco só leva ao contrato). Se a E11-F05 definir uma rota da fila de conferência, o título do bloco passa a linkar para ela (ajuste de uma linha, sem decisão nova). Aviso de "mostrando N de M" quando houver mais de 200 pendentes: depende da Q1.
+Fora: confirmar ou estornar na própria tela (ficam nas telas da E11-F05; este bloco só leva ao contrato). Se a E11-F05 definir uma rota da fila de conferência, o título do bloco passa a linkar para ela (ajuste de uma linha, sem decisão nova). Aviso "Mostrando os 200 mais antigos de N" quando `count` > 200 (DEC-E13-01 = b, decidido em 24/11).
 
 Cartões: `docs/plano/E13.yaml` (E13-T12, tela: `skills` shadcn, tailwind-css, react-best-practices e accessibility).
 
@@ -34,11 +34,11 @@ Cartões: `docs/plano/E13.yaml` (E13-T12, tela: `skills` shadcn, tailwind-css, r
 
 | Entrada | Formato aceito | Mínimo | Máximo | Exemplos rejeitados | Erro esperado | Fonte |
 |---|---|---|---|---|---|---|
-| `pendingReview` da resposta | `{count, totalCents, items: pendingReviewItem[]}` | `count` 0 | sem teto na tela (a API devolve até 200 itens, Q1) | item sem campo, `amountCents` 0, decimal | parse da API falha: tela de erro | F02A A11 e A12 |
+| `pendingReview` da resposta | `{count, totalCents, items: pendingReviewItem[]}` | `count` 0 | sem teto na tela (a API devolve até 200 itens, DEC-E13-01 b) | item sem campo, `amountCents` 0, decimal | parse da API falha: tela de erro | F02A A11 e A12 |
 | `loanStatus` | status de contrato | - | - | - | selo só para DRAFT | E11 20/11 |
 
 ## Riscos
-- Mais de 200 pendentes: o título mostra `count` real e a tabela só 200 linhas, sem aviso (Q1, aberta).
+- Mais de 200 pendentes: o título mostra `count` real, a tabela só 200 linhas e a tela avisa "Mostrando os 200 mais antigos de N" (DEC-E13-01 b, 24/11).
 - `createdAt` é instante UTC: a data exibida usa o fuso de Brasília (`America/Sao_Paulo`); perto da meia-noite UTC não pode trocar de dia.
 - Duplicação do bloco ao compor `page.tsx` (já ocorreu, corrigida no commit `de69514`); o E2E conta uma linha por pagamento.
 
@@ -103,6 +103,14 @@ F02B, F03B, E9-T13 (`DataTable`, `EmptyState`, `Badge`). Destrava F04B.
 - fonte: F02B A6
 - camada: e2e
 
+### A8: aviso quando há mais de 200 pendentes (DEC-E13-01 b)
+- entrada: bloco com `count` N > 200 e `items` com 200 linhas
+- domínio: `count`, `items.length`
+- saída: acima da tabela, o texto "Mostrando os 200 mais antigos de N"; com `count` <= 200 o aviso não aparece
+- erro: nenhum
+- fonte: DEC-E13-01 (b, Joel, 24/11); F02B A9
+- camada: e2e
+
 ## Cenários
 - C1 (A1, e2e): o pagamento registrado aparece com pessoa, valor e link.
 - C2 (A2, e2e): título com contagem e total da resposta.
@@ -111,9 +119,10 @@ F02B, F03B, E9-T13 (`DataTable`, `EmptyState`, `Badge`). Destrava F04B.
 - C5 (A5, e2e): rótulos das quatro formas.
 - C6 (A6, e2e): link leva ao contrato; ordem do mais antigo ao mais novo.
 - C7 (A7, e2e): confirmar tira a linha do bloco.
+- C8 (A8, e2e): com mais de 200 pendentes, o aviso "Mostrando os 200 mais antigos de N" aparece; com 200 ou menos, não.
 
 ## Arquivos de teste previstos
 - `apps/web/e2e/alerts-pending.e2e.ts` (camada e2e, arquivo da F04B; C1, C6 e C7 hoje; C2 a C5 pedem dados extras, ver F04B)
 
 ## Pendências
-- Q1 (aberta, bloqueia esta feature): teto de 200 itens e se a tela avisa. Ver `docs/pendencias/README.md` (Q1 = DEC-E13-01, Q2 = DEC-E13-02, Q3 = DEC-E13-03).
+- Q1 (DEC-E13-01, decidida em 24/11, opção b): teto de 200 itens e a tela avisa (critério A8). Código do aviso ainda não implementado. Ver `docs/pendencias/README.md` (Q1 = DEC-E13-01, Q2 = DEC-E13-02, Q3 = DEC-E13-03).

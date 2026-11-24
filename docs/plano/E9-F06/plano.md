@@ -196,3 +196,6 @@ Itens do done do E9-T11 que não são comportamento testável por unit e ficam c
 ## Registro E9-T11
 
 - A CLI do shadcn não adicionou o componente `form` (registro `radix-nova` usa `field`); o T11 usa `field` e registra a troca aqui.
+
+## Nota (24/11)
+DEC-E9-01 = b: `skipped` em `tests` não conta como done; remover a etapa do estado ou justificar. Só nota, sem mudança de estado nesta rodada.

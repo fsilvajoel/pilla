@@ -28,3 +28,9 @@ O que foi preenchido nos `estado.json` de E12-F01 a F06 e o que não pôde ser c
   espera fixa) e A3 (dados próprios) sem cenário. `testShas` de F05 e F06 não assinados: E2E não executado.
 - Percentual de E12 não sobe: `mutation_e2e` exige gates `mutation` e `e2e` em PASS, e a revisão final segue em
   `needs_input` (DEF-006 e as decisões de PM DEC-E12-01 e DEC-E12-02, em `docs/pendencias/README.md`).
+
+## Decisões de PM de 24/11
+- DEC-E12-01 (perdas): decidida, opção b (abatida do principal recuperado, como o código faz). O `E12.md` D7 foi corrigido.
+- DEC-E12-02 (E2E da E12-F06): decidida, opção b (rodar o E2E antes de fechar; já numa varredura de e2e).
+- A revisão final segue em `needs_input` porque ainda depende dos gates (tests-reviewed, coverage, mutation, e2e) e dos
+  demais achados do DEF-006; as decisões saíram, mas nenhum status de gate foi alterado aqui.

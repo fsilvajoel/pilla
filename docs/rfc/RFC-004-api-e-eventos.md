@@ -101,7 +101,7 @@ Campos calculados ([ADR-0005](../adr/0005-valores-derivados.md)) aparecem nas re
 | Método e rota | Faz | RF |
 |---|---|---|
 | `GET /dashboard/today` | vencendo hoje/semana, atrasadas, pagamentos pendentes | RF-50 |
-| `POST /imports/spreadsheet` (CSV) · `GET /imports/{id}` | importação + relatório "a revisar" | RF-70 |
+| `POST /imports/spreadsheet` (CSV) · `GET /imports/{id}` | importação + relatório "a revisar" (**V2: fora do MVP**, 24/11/2026) | RF-70 |
 
 ## 4. Endpoints — Portal do cliente
 

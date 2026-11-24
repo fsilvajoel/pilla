@@ -46,3 +46,6 @@ Fora: trocar o ator nos serviços (F04); papel por rota ou permissões finas (s�
 
 ## Dependências
 F02 (resolver sessão).
+
+## Tarefa técnica pendente (DEC-E14-02 = b, 24/11)
+Trocar o tipo do `@CurrentActor()` por dois decorators: um obrigatório (devolve `RequestActor`, lança se faltar) para rotas protegidas e outro opcional (`RequestActor | undefined`) para rotas `@Public()`. Não implementado: pendente de cartão técnico (hoje o código usa `RequestActor | undefined`).

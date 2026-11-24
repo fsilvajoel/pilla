@@ -1,3 +1,5 @@
+> **V2: fora do MVP.** Decisão do Joel em 24/11/2026: importação e exportação de planilha saem do MVP; os lançamentos serão manuais no primeiro momento. Conteúdo mantido para o futuro; não entra nas filas nem no % do MVP.
+
 # E16-F06: E2E da importação
 
 Plano da feature. Cartão: E16-T11 (sonnet). Referências: PRD-001 RF-70 e RN-P01, `docs/plano/E16.md`.

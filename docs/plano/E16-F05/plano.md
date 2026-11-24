@@ -1,3 +1,5 @@
+> **V2: fora do MVP.** Decisão do Joel em 24/11/2026: importação e exportação de planilha saem do MVP; os lançamentos serão manuais no primeiro momento. Conteúdo mantido para o futuro; não entra nas filas nem no % do MVP.
+
 # E16-F05: cliente web e tela `/importacao`
 
 Plano da feature. Cartões: E16-T09 (cliente, haiku) e E16-T10 (tela, sonnet). Referências: PRD-001 RF-70, `docs/plano/E16.md` D9 e D11. Telas sem teste unitário nesta fase (emenda da ADR-0017); a cobertura é o E2E (F06).
