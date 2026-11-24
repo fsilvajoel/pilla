@@ -4,7 +4,7 @@ import { Test } from "@nestjs/testing";
 import request from "supertest";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppModule } from "../../app.module";
-import { CurrentActor } from "../../core/http/actor";
+import { OptionalActor } from "../../core/http/actor";
 import { configureApp } from "../../core/http/configure-app";
 import type { ApiEnv } from "../../core/http/env";
 import type { RequestActor } from "../../core/public/actor";
@@ -32,7 +32,7 @@ type ProblemBody = { code?: string; status?: number };
 @Controller("probe-guard")
 class ProbeController {
   @Get()
-  whoami(@CurrentActor() actor: RequestActor | undefined): { actor: RequestActor | null } {
+  whoami(@OptionalActor() actor: RequestActor | undefined): { actor: RequestActor | null } {
     return { actor: actor ?? null };
   }
 }
@@ -154,7 +154,7 @@ describe("AdminSessionGuard on a route without @Public", () => {
     expect((await probe(token)).status).toBe(200);
   });
 
-  it("C6: @CurrentActor() receives {type ADMIN, adminUserId, ip}", async () => {
+  it("C6: @OptionalActor() receives {type ADMIN, adminUserId, ip}", async () => {
     const token = await login();
     const res = await probe(token).set("X-Forwarded-For", "203.0.113.44");
     expect(res.status).toBe(200);

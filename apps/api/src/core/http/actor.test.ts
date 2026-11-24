@@ -8,7 +8,7 @@ import { hashPassword } from "../../access/domain/password";
 import { DATABASE_HANDLE } from "../../db/database";
 import { migratedTestDb } from "../../db/test-db";
 import type { RequestActor } from "../public/actor";
-import { CurrentActor } from "./actor";
+import { CurrentActor, OptionalActor } from "./actor";
 import { configureApp } from "./configure-app";
 import type { ApiEnv } from "./env";
 import { TEST_ADMIN_ACTOR } from "./test-actor";
@@ -29,8 +29,16 @@ type ActorBody = { actor: RequestActor | null };
 @Controller("probe-actor")
 class ProbeController {
   @Get()
-  whoami(@CurrentActor() actor: RequestActor | undefined): ActorBody {
+  whoami(@OptionalActor() actor: RequestActor | undefined): ActorBody {
     return { actor: actor ?? null };
+  }
+}
+
+@Controller("probe-required")
+class RequiredController {
+  @Get()
+  whoami(@CurrentActor() actor: RequestActor): ActorBody {
+    return { actor };
   }
 }
 
@@ -118,6 +126,19 @@ describe("createTestApp actor option", () => {
     const res = await request(await app.getUrl()).get(PROBE);
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ actor: null });
+  });
+
+  it("DEC-E14-02: @CurrentActor() (required) answers 401 UNAUTHENTICATED when there is no actor", async () => {
+    app = await createTestApp([RequiredController], [], { actor: null });
+    const res = await request(await app.getUrl()).get("/api/v1/probe-required");
+    expect(res.status).toBe(401);
+    expect(res.body).toMatchObject({ code: "UNAUTHENTICATED" });
+  });
+
+  it("DEC-E14-02: @CurrentActor() (required) hands over the actor when present", async () => {
+    app = await createTestApp([RequiredController]);
+    const res = await request(await app.getUrl()).get("/api/v1/probe-required");
+    expect(res.body).toEqual({ actor: TEST_ADMIN_ACTOR });
   });
 
   it("C13: a given actor reaches the controller as is", async () => {
