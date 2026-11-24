@@ -26,7 +26,7 @@ para cá.
 | DEF-005 | defeito | E5 / E5-F05 | Cursor da lista de pessoas usa toLowerCase() do JS, mas o banco ordena por lower() do Postgres | fechado | orquestrador | correção (severidade média) | [DEF-005.md](DEF-005.md) |
 | DEF-006 | defeito | E12 / E12-F01..F05 | Achados baixos da revisão final da E12 | aberto | orquestrador; PM em DEC-E12-01/02 | correção (severidade baixa) | [DEF-006.md](DEF-006.md) |
 | DEF-007 | defeito | E13 / E13-F03A | Configurações recusa valor de milhar ao reabrir | fechado | orquestrador | correção (severidade baixa) | [DEF-007.md](DEF-007.md) |
-| DEF-008 | defeito | E9 / E9-F08..F10 | Telas de pessoas sem estado de erro (falta error.tsx) | aberto | orquestrador | correção (severidade média) | [DEF-008.md](DEF-008.md) |
+| DEF-008 | defeito | E9 / E9-F08..F10 | Telas de pessoas sem estado de erro (falta error.tsx) | fechado | orquestrador | correção (severidade média) | [DEF-008.md](DEF-008.md) |
 | DEF-009 | defeito | E14 / E14-F06 | "Sair" com a API fora do ar mostra a tela de erro | aberto | orquestrador | correção (severidade baixa) | [DEF-009.md](DEF-009.md) |
 | DEC-E10-01 | decisão | E10 / E10-F04 | Conta na ativação de renovação e renegociação | fechado | Joel (PM) | b) herdar a conta do contrato de origem | [DEC-E10-01.md](DEC-E10-01.md) |
 | DEC-E10-02 | decisão | E10 / E10-F03, E10-F12 | Trocar a pessoa de um rascunho | fechado | Joel (PM) | a) não trocar (cancela e cria outro) | [DEC-E10-02.md](DEC-E10-02.md) |

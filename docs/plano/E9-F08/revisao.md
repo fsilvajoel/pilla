@@ -30,3 +30,5 @@ ajustado (rodada 1): o plano não existia; estado de erro faltando (DEF-008).
   navegador ou nova busca). Fica assim?
 - Telefone no formato da API (`+5511987654321`) aparece sem máscara na lista e na ficha; `formatPhone` só mascara 10
   ou 11 dígitos (comportamento fixado em `format.test.ts`). Fica assim?
+
+_Nota (24/11): DEF-008 tratado com `apps/web/app/(admin)/pessoas/error.tsx` (commit 05db605); falta a revisão visual com a API parada._

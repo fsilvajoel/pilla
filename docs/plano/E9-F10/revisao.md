@@ -31,3 +31,5 @@ ajustado (rodada 1): o plano não existia; estado de erro faltando (DEF-008).
   CPF; só a lista aceita nulo ("—"). Hoje não quebra porque toda pessoa tem CPF. Quando a importação (E16-F03) criar
   pessoa sem CPF, a ficha falha. A memória de 20/11 diz "ficha aceita CPF nulo". Abrir cartão junto da E16-F03 ou
   agora?
+
+_Nota (24/11): DEF-008 tratado com `apps/web/app/(admin)/pessoas/error.tsx` (commit 05db605); falta a revisão visual com a API parada._
