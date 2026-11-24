@@ -8,6 +8,7 @@ import {
   type PortalSessionRequest,
 } from "@pilla/schemas";
 import { z } from "zod";
+import { forwardedForHeader } from "./forwarded-for";
 import { ApiProblem, parseProblem } from "./problem";
 
 // Só roda no servidor (ADR-0013), como o resto de lib/api.
@@ -59,6 +60,8 @@ interface PortalRequest<T> {
   /** Token da sessão (valor do cookie `pilla_portal`), repassado à API no cabeçalho Cookie. */
   token?: string | undefined;
   schema?: z.ZodType<T>;
+  /** Repassa o IP do cliente (`x-forwarded-for`) à API; só a entrada por CPF precisa, para o limite por IP (RN-A04). */
+  forwardClientIp?: boolean;
 }
 
 interface PortalResponse<T> {
@@ -73,6 +76,7 @@ async function portalFetch<T>(req: PortalRequest<T>): Promise<PortalResponse<T |
     headers: {
       accept: "application/json, application/problem+json",
       ...(req.token === undefined ? {} : { cookie: `${PORTAL_COOKIE}=${req.token}` }),
+      ...(req.forwardClientIp === true ? await forwardedForHeader() : {}),
       ...(req.body === undefined ? {} : { "content-type": "application/json" }),
     },
     body: req.body === undefined ? null : JSON.stringify(req.body),
@@ -111,7 +115,12 @@ export function parsePortalSetCookie(setCookies: readonly string[]): PortalSessi
 /** POST /portal/session: só o CPF; devolve o cookie emitido pela API (204 sem corpo). */
 export async function createPortalSession(cpf: string): Promise<PortalSessionCookie> {
   const body: PortalSessionRequest = { cpf: cpfSchema.parse(cpf) };
-  const { setCookies } = await portalFetch({ method: "POST", path: "/portal/session", body });
+  const { setCookies } = await portalFetch({
+    method: "POST",
+    path: "/portal/session",
+    body,
+    forwardClientIp: true,
+  });
   const cookie = parsePortalSetCookie(setCookies);
   if (cookie === null) throw new ApiProblem(500, null);
   return cookie;
