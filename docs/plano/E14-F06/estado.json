@@ -5,12 +5,48 @@
       "status": "done",
       "commit": "e484b71"
     },
+    "refinement": {
+      "status": "pending",
+      "note": "fora do fluxo: tela implementada antes do refino"
+    },
     "implement": {
       "status": "done",
       "commits": [
         "8b7af93"
       ],
       "note": "sem teste de tela (E13 D10); o commit 8b7af93 não cita o cartão E14-T11"
+    },
+    "review": {
+      "status": "pending",
+      "note": "revisão visual no navegador não registrada; A2 a A5 exercitados pelo e2e da E14-F07 (apps/web/e2e/auth.e2e.ts, C1 a C3), não rodado neste lote"
     }
-  }
+  },
+  "sources": [],
+  "domainSources": [],
+  "exemptSources": [],
+  "tests": [],
+  "e2e": [],
+  "criteria": [
+    {
+      "id": "A1",
+      "camadas": []
+    },
+    {
+      "id": "A2",
+      "camadas": []
+    },
+    {
+      "id": "A3",
+      "camadas": []
+    },
+    {
+      "id": "A4",
+      "camadas": []
+    },
+    {
+      "id": "A5",
+      "camadas": []
+    }
+  ],
+  "outOfFlow": true
 }
