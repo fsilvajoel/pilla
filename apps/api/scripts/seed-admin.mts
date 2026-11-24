@@ -1,4 +1,4 @@
-// Cria ou redefine o primeiro admin (E14 D9). Uso: pnpm --filter @pilla/api db:seed-admin -- --username <nome>
+// Cria ou redefine o primeiro admin (E14 D9). Uso: pnpm --filter @pilla/api db:seed-admin --username <nome>
 // A senha nunca vem de argumento nem de variável de ambiente: sai do terminal sem eco (digitada duas vezes)
 // ou de uma linha da entrada padrão quando não é terminal. Recusa DATABASE_URL fora de localhost, como o seed.mts.
 import { parseArgs } from "node:util";
