@@ -49,3 +49,7 @@ Mensagem do 401 no login: sempre "Usuário ou senha inválidos." (não revela se
 
 ## Dependências
 F01 (hash, token, schema).
+
+## Resposta do PM (24/11)
+
+E14-T03 resolvida (opção a): sessão cai após 2 h sem uso, máximo de 12 h; 5 tentativas por minuto por IP, depois espera de 1 minuto. Sem mudança no plano.

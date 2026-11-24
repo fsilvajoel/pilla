@@ -12,12 +12,10 @@ import { migratedTestDb } from "./db/test-db";
 import { bootstrap } from "./main";
 
 const databaseUrl = "postgres://u:p@127.0.0.1:1/pilla";
-const accessHashKey = "chave-de-teste-do-hash-com-mais-de-32-caracteres";
 const env: ApiEnv = {
   host: "127.0.0.1",
   port: 3000,
   databaseUrl,
-  accessHashKey: "chave-de-teste-do-hash-com-mais-de-32-caracteres",
 };
 let app: INestApplication | undefined;
 
@@ -97,7 +95,6 @@ describe("bootstrap", () => {
     app = await bootstrap({
       PILLA_API_PORT: String(port),
       DATABASE_URL: databaseUrl,
-      PILLA_ACCESS_HASH_KEY: accessHashKey,
     });
     expect(await app.getUrl()).toBe(`http://127.0.0.1:${String(port)}`);
     const res = await fetch(`http://127.0.0.1:${String(port)}/api/v1/health`);
@@ -110,7 +107,6 @@ describe("bootstrap", () => {
     app = await bootstrap({
       PILLA_API_PORT: String(await freePort()),
       DATABASE_URL: databaseUrl,
-      PILLA_ACCESS_HASH_KEY: accessHashKey,
       PILLA_AUTH_ENFORCED: "false",
     });
     expect(warn).toHaveBeenCalledWith("autenticação DESLIGADA, só desenvolvimento");
@@ -118,9 +114,9 @@ describe("bootstrap", () => {
   });
 
   it("C27: rejeita ambiente inválido com as mensagens de env", async () => {
-    await expect(
-      bootstrap({ PILLA_API_PORT: "80", DATABASE_URL: databaseUrl, PILLA_ACCESS_HASH_KEY: accessHashKey }),
-    ).rejects.toThrow("PILLA_API_PORT inválida: informe um inteiro de 1024 a 65535.");
+    await expect(bootstrap({ PILLA_API_PORT: "80", DATABASE_URL: databaseUrl })).rejects.toThrow(
+      "PILLA_API_PORT inválida: informe um inteiro de 1024 a 65535.",
+    );
     await expect(bootstrap({ PILLA_API_PORT: "3000" })).rejects.toThrow(
       "DATABASE_URL ausente: informe postgres://usuario:senha@host:porta/banco.",
     );

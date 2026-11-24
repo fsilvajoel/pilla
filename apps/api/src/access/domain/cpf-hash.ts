@@ -1,6 +1,6 @@
-import { createHmac } from "node:crypto";
+import { createHash } from "node:crypto";
 
-/** HMAC-SHA256 (hex, 64) do CPF digitado, com a chave `PILLA_ACCESS_HASH_KEY` (E15 D5); o CPF nunca é gravado. */
-export function hashCpf(cpf: string, key: string): string {
-  return createHmac("sha256", key).update(cpf).digest("hex");
+/** SHA-256 simples (hex, 64) do CPF digitado (E15 D5, resposta do PM de 24/11: sem chave); o CPF nunca é gravado. */
+export function hashCpf(cpf: string): string {
+  return createHash("sha256").update(cpf).digest("hex");
 }

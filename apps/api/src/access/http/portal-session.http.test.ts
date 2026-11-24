@@ -2,7 +2,7 @@ import type { PGlite } from "@electric-sql/pglite";
 import type { INestApplication } from "@nestjs/common";
 import { drizzle } from "drizzle-orm/pglite";
 import { Test } from "@nestjs/testing";
-import { createHash, createHmac } from "node:crypto";
+import { createHash } from "node:crypto";
 import request from "supertest";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppModule } from "../../app.module";
@@ -12,13 +12,10 @@ import { DATABASE_HANDLE } from "../../db/database";
 import { migratedTestDb } from "../../db/test-db";
 
 // Entrada do portal por CPF (RN-A04, CA-09b, E15 D3 a D6, E15-F02 C7 a C14). O IP vem em X-Forwarded-For.
-const KEY = "chave-de-teste-do-hash-com-mais-de-32-caracteres";
-const OTHER_KEY = "outra-chave-de-teste-do-hash-com-32-caracteres";
 const env: ApiEnv = {
   host: "127.0.0.1",
   port: 3000,
   databaseUrl: "postgres://u:p@127.0.0.1:1/pilla",
-  accessHashKey: KEY,
 };
 const ADMIN = "01970000-0000-7000-8000-000000000f01";
 const ENABLED = "01970000-0000-7000-8000-000000000f11";
@@ -29,7 +26,8 @@ const DISABLED_CPF = "11144477735";
 const NO_ROW_CPF = "39053344705";
 const UNKNOWN_CPF = "12345678909";
 const T0 = new Date("2026-11-23T12:00:00Z");
-const HOUR = 3_600_000;
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
 const GENERIC = "Não foi possível entrar com este CPF.";
 const SESSION = "/api/v1/portal/session";
 
@@ -70,7 +68,7 @@ const leave = async (cookie?: string): Promise<Reply> => {
   const call = request(baseUrl).delete(SESSION);
   return reply(await (cookie === undefined ? call : call.set("Cookie", cookie)));
 };
-const hmac = (cpf: string, key = KEY): string => createHmac("sha256", key).update(cpf).digest("hex");
+const sha256 = (cpf: string): string => createHash("sha256").update(cpf).digest("hex");
 
 function portalCookie(r: Reply): { value: string; attributes: string[] } {
   const ours = r.cookies.filter((c) => c.startsWith("pilla_portal="));
@@ -155,7 +153,7 @@ describe("POST /portal/session: a person with access", () => {
         role: "CLIENT",
         person_id: ENABLED,
         ip,
-        expires_at: new Date(T0.getTime() + 2 * HOUR),
+        expires_at: new Date(T0.getTime() + 40 * MINUTE),
       },
     ]);
     expect(JSON.stringify(await rows("select * from access.sessions"))).not.toContain(value);
@@ -165,7 +163,7 @@ describe("POST /portal/session: a person with access", () => {
   it("C7: writes one OK row in access_logs", async () => {
     const ip = freshIp();
     await enter({ cpf: ENABLED_CPF }, ip);
-    expect(await logs()).toEqual([{ ip, cpf_hash: hmac(ENABLED_CPF), result: "OK" }]);
+    expect(await logs()).toEqual([{ ip, cpf_hash: sha256(ENABLED_CPF), result: "OK" }]);
   });
 
   it("C7: answers with Cache-Control no-store and no other Set-Cookie", async () => {
@@ -246,12 +244,11 @@ describe("POST /portal/session: the generic answer", () => {
 });
 
 describe("POST /portal/session: the CPF hash", () => {
-  it("C11: cpf_hash is the HMAC-SHA256 of the CPF with the configured key", async () => {
+  it("C11: cpf_hash is the plain SHA-256 of the CPF", async () => {
     await enter({ cpf: UNKNOWN_CPF }, freshIp());
     const [row] = await logs();
-    expect(row?.cpf_hash).toBe(hmac(UNKNOWN_CPF));
+    expect(row?.cpf_hash).toBe(sha256(UNKNOWN_CPF));
     expect(row?.cpf_hash).toMatch(/^[0-9a-f]{64}$/);
-    expect(row?.cpf_hash).not.toBe(hmac(UNKNOWN_CPF, OTHER_KEY));
   });
 
   it("C11: the CPF in plain text is in no table and in no response", async () => {
@@ -292,30 +289,30 @@ describe("POST /portal/session: malformed input and the rate limit", () => {
 
   it("C12: a malformed CPF counts in the window", async () => {
     const ip = freshIp();
-    for (let i = 0; i < 30; i++) expect((await enter({ cpf: "abc" }, ip)).status).toBe(400);
+    for (let i = 0; i < 10; i++) expect((await enter({ cpf: "abc" }, ip)).status).toBe(400);
     const r = await enter({ cpf: ENABLED_CPF }, ip);
     expect(r.status).toBe(429);
   });
 
-  it("C1: 30 attempts from one IP pass and the 31st gets 429 with Retry-After and a RATE_LIMITED row", async () => {
+  it("C1: 10 attempts from one IP pass and the 11th gets 429 with Retry-After and a RATE_LIMITED row", async () => {
     const ip = freshIp();
-    for (let i = 0; i < 30; i++) expect((await enter({ cpf: UNKNOWN_CPF }, ip)).status).toBe(401);
+    for (let i = 0; i < 10; i++) expect((await enter({ cpf: UNKNOWN_CPF }, ip)).status).toBe(401);
     const r = await enter({ cpf: ENABLED_CPF }, ip);
     expect(r.status).toBe(429);
     expect(r.body).toMatchObject({ status: 429, code: "TOO_MANY_REQUESTS" });
     expect(r.headers["retry-after"]).toBe("60");
     expect(r.cookies).toEqual([]);
     const all = await logs();
-    expect(all).toHaveLength(31);
+    expect(all).toHaveLength(11);
     expect(all.filter((row) => row.result === "RATE_LIMITED")).toEqual([
-      { ip, result: "RATE_LIMITED", cpf_hash: hmac(ENABLED_CPF) },
+      { ip, result: "RATE_LIMITED", cpf_hash: sha256(ENABLED_CPF) },
     ]);
     expect(await rows("select id from access.sessions")).toEqual([]);
   });
 
   it("C2: another IP is not affected and the blocked IP enters again when the window empties", async () => {
     const ip = freshIp();
-    for (let i = 0; i < 30; i++) await enter({ cpf: UNKNOWN_CPF }, ip);
+    for (let i = 0; i < 10; i++) await enter({ cpf: UNKNOWN_CPF }, ip);
     expect((await enter({ cpf: ENABLED_CPF }, ip)).status).toBe(429);
     expect((await enter({ cpf: ENABLED_CPF }, freshIp())).status).toBe(204);
     vi.setSystemTime(new Date(T0.getTime() + 61_000));
@@ -324,7 +321,7 @@ describe("POST /portal/session: malformed input and the rate limit", () => {
 
   it("C3: a blocked attempt does not look the person up (no session even for a valid CPF)", async () => {
     const ip = freshIp();
-    for (let i = 0; i < 30; i++) await enter({ cpf: UNKNOWN_CPF }, ip);
+    for (let i = 0; i < 10; i++) await enter({ cpf: UNKNOWN_CPF }, ip);
     await enter({ cpf: ENABLED_CPF }, ip);
     expect(await rows("select id from access.sessions")).toEqual([]);
   });

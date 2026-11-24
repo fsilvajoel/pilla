@@ -22,7 +22,6 @@ const env: ApiEnv = {
   host: "127.0.0.1",
   port: 3000,
   databaseUrl: "postgres://u:p@127.0.0.1:1/pilla",
-  accessHashKey: "chave-de-teste-do-hash-com-mais-de-32-caracteres",
 };
 
 // CA-01 (T-14): 5.000,00 a 6,33% em 6 parcelas mensais; primeiro vencimento 2026-12-14.

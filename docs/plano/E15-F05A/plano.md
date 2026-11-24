@@ -55,3 +55,7 @@ de CPF salvo: `autocomplete="off"`); qualquer dado da pessoa.
 ## Dependências
 
 F02, F04, E9-T13 (shared), cliente HTTP da E9. Destrava F05B e F07A.
+
+## Resposta do PM (24/11)
+
+E15-T09 resolvida (opção a): valem os textos deste plano.

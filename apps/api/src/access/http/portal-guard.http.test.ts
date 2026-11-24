@@ -48,7 +48,7 @@ const seedSession = (token: string, personId: string, overrides: { expiresAt?: D
       sessionIdOf(token),
       personId,
       T0,
-      overrides.expiresAt ?? new Date(T0.getTime() + 2 * HOUR),
+      overrides.expiresAt ?? new Date(T0.getTime() + 40 * MINUTE),
       overrides.lastSeenAt ?? T0,
     ],
   );
@@ -105,22 +105,24 @@ describe("PortalSessionGuard: sessions that do not pass", () => {
     expect((await probe(`pilla_portal=${TOKEN}`)).status).toBe(401);
   });
 
-  it("C18: a session idle for more than 30 minutes gives 401 and its row is deleted", async () => {
+  it("C18: a session idle for more than 10 minutes gives 401 and its row is deleted", async () => {
     await seedSession(TOKEN, PERSON);
-    at(30 * MINUTE + 1000);
+    at(10 * MINUTE + 1000);
     expect((await probe(`pilla_portal=${TOKEN}`)).status).toBe(401);
     expect(await sessionCount()).toBe(0);
   });
 
-  it("C18: a session past the 2 hour ceiling gives 401 even if it was used a minute ago", async () => {
-    await seedSession(TOKEN, PERSON, { expiresAt: new Date(T0.getTime() + HOUR) });
-    at(25 * MINUTE);
+  it("C18: a session past the 40 minute ceiling gives 401 even if it was used a minute ago", async () => {
+    await seedSession(TOKEN, PERSON, { expiresAt: new Date(T0.getTime() + 30 * MINUTE) });
+    at(8 * MINUTE);
     expect((await probe(`pilla_portal=${TOKEN}`)).status).toBe(200);
-    at(50 * MINUTE);
+    at(16 * MINUTE);
     expect((await probe(`pilla_portal=${TOKEN}`)).status).toBe(200);
-    at(HOUR - MINUTE);
+    at(24 * MINUTE);
     expect((await probe(`pilla_portal=${TOKEN}`)).status).toBe(200);
-    at(HOUR + 1000);
+    at(29 * MINUTE);
+    expect((await probe(`pilla_portal=${TOKEN}`)).status).toBe(200);
+    at(30 * MINUTE + 1000);
     expect((await probe(`pilla_portal=${TOKEN}`)).status).toBe(401);
     expect(await sessionCount()).toBe(0);
   });
@@ -167,12 +169,12 @@ describe("PortalSessionGuard: a valid session", () => {
     expect((await probe(`a=1; pilla_portal=${TOKEN}; b=2`)).status).toBe(200);
   });
 
-  it("C16: renews last_seen_at to now and keeps the session alive past 30 minutes of total age", async () => {
+  it("C16: renews last_seen_at to now and keeps the session alive past 10 minutes of total age", async () => {
     await seedSession(TOKEN, PERSON);
-    at(20 * MINUTE);
+    at(8 * MINUTE);
     expect((await probe(`pilla_portal=${TOKEN}`)).status).toBe(200);
-    expect(await lastSeen()).toEqual(new Date(T0.getTime() + 20 * MINUTE));
-    at(45 * MINUTE);
+    expect(await lastSeen()).toEqual(new Date(T0.getTime() + 8 * MINUTE));
+    at(16 * MINUTE);
     expect((await probe(`pilla_portal=${TOKEN}`)).status).toBe(200);
   });
 

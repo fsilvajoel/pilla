@@ -170,7 +170,7 @@
 **admin_users**: `id`, `username unique`, `password_hash`, `active`, `last_login_at`, `created_at`.
 **sessions**: `id` (hash do token) PK, `role` (`ADMIN`, `CLIENT`), `admin_user_id uuid null`, `person_id uuid null`, `created_at`, `expires_at`, `last_seen_at`, `ip inet` · `CHECK` coerente com `role` · índice `(expires_at)`.
 **portal_access**: `person_id uuid PK`, `enabled boolean`, `enabled_at`, `enabled_by`.
-**access_logs**: `id`, `at`, `ip inet`, `cpf_hash char(64)`, `result` (`OK`, `NOT_FOUND`, `DISABLED`, `RATE_LIMITED`) · índice `(ip, at)` (limite por IP).
+**access_logs**: `id`, `at`, `ip inet`, `cpf_hash char(64)` (SHA-256 simples do CPF, sem chave), `result` (`OK`, `NOT_FOUND`, `DISABLED`, `RATE_LIMITED`) · índice `(ip, at)` (limite por IP).
 
 ## 8. Migrações e dados
 

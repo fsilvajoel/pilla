@@ -36,3 +36,7 @@ Fora: tela de cadastro de admin, troca de senha pela tela, recuperação por e-m
 
 ## Dependências
 F01 (`hashPassword`).
+
+## Resposta do PM (24/11)
+
+E14-T09 resolvida (opção a): senha de 12 a 200 caracteres sem regra de composição; criar e recuperar admin só pelo `db:seed-admin`. E14 (esqueleto): RF-60 fica fora da E14 e vai com o portal. Sem mudança no plano.
