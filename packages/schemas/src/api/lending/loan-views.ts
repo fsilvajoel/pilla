@@ -63,6 +63,8 @@ export const loanDetailResponse = z.strictObject({
   type: loanTypeSchema,
   status: loanStatusSchema,
   version: z.int().positive(),
+  /** contrato de origem de renovação/renegociação; nulo no contrato normal (DEC-E10-01) */
+  originLoanId: idSchema.nullable(),
   standing: loanStandingSchema.nullable(),
   principalCents: positiveCentsSchema,
   monthlyInterestRateBps: bpsSchema,

@@ -44,6 +44,8 @@ describe("loan-actions", () => {
 
   it("valida ativação e criação", () => {
     expect(checkActivateLoan({ disbursedAt: "2026-11-20", accountId: ID }).ok).toBe(true);
+    // DEF-011: renovação/renegociação ativam só com a data; a conta vem da origem
+    expect(checkActivateLoan({ disbursedAt: "2026-11-20" }).ok).toBe(true);
     const bad = checkActivateLoan({ disbursedAt: "20/11/2026", accountId: "" });
     expect(bad.ok).toBe(false);
     if (!bad.ok) expect(Object.keys(bad.fieldErrors).sort()).toEqual(["accountId", "disbursedAt"]);

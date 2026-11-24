@@ -219,7 +219,8 @@ const cases: BodyCase[] = [
   {
     name: "activateLoanRequest",
     schema: activateLoanRequest,
-    body: { disbursedAt: "2027-01-01", accountId: id(4) },
+    body: { disbursedAt: "2027-01-01" },
+    optional: { accountId: id(4) },
     invalid: { disbursedAt: "2027-02-30", accountId: uuidV4 },
   },
   {
@@ -499,6 +500,7 @@ const cases: BodyCase[] = [
       personName: "Maria da Silva",
       status: "ACTIVE",
       version: 2,
+      originLoanId: null,
       standing: "CURRENT",
       contractedAt: "2026-11-14",
       disbursedAt: "2026-11-14",

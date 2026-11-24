@@ -22,6 +22,7 @@ const exampleLoanDetail: LoanDetailResponse = {
   type: "INSTALLMENT",
   status: "ACTIVE",
   version: 2,
+  originLoanId: null,
   standing: "CURRENT",
   principalCents: 500000,
   monthlyInterestRateBps: 633,

@@ -13,6 +13,7 @@ import { migratedTestDb } from "../../db/test-db";
 const PERSON_ID = "01970000-0000-7000-8000-000000000001";
 const ACCOUNT_ID = "01970000-0000-7000-8000-0000000000b1";
 const INACTIVE_ACCOUNT_ID = "01970000-0000-7000-8000-0000000000b2";
+const OTHER_ACCOUNT_ID = "01970000-0000-7000-8000-0000000000b3";
 const UNKNOWN_ACCOUNT_ID = "01970000-0000-7000-8000-0000000000b9";
 const DRAFT_ID = "01970000-0000-7000-8000-0000000000c1";
 const ORIGIN_ID = "01970000-0000-7000-8000-0000000000c2";
@@ -95,8 +96,8 @@ beforeEach(async () => {
     [PERSON_ID],
   );
   await client.query(
-    `insert into treasury.accounts (id, name, active) values ($1, 'Conta ativa', true), ($2, 'Conta inativa', false)`,
-    [ACCOUNT_ID, INACTIVE_ACCOUNT_ID],
+    `insert into treasury.accounts (id, name, active) values ($1, 'Conta ativa', true), ($2, 'Conta inativa', false), ($3, 'Outra conta', true)`,
+    [ACCOUNT_ID, INACTIVE_ACCOUNT_ID, OTHER_ACCOUNT_ID],
   );
 });
 
@@ -344,6 +345,34 @@ describe("POST /api/v1/loans/{id}/activate: origem (A7, A8)", () => {
       payload: renegotiated?.payload,
     });
     expect(parsed.success).toBe(true);
+  });
+
+  it("C16 (DEF-011): activating a RENEWAL DRAFT without accountId inherits the account of the origin", async () => {
+    await seedLoan(ORIGIN_ID, "2026-0100", "ACTIVE");
+    await client.query("update lending.loans set account_id = $1 where id = $2", [OTHER_ACCOUNT_ID, ORIGIN_ID]);
+    await seedLoan(DRAFT_ID, "2026-0101", "DRAFT", { loanId: ORIGIN_ID, type: "RENEWAL" });
+    const res = await activate(DRAFT_ID, "1", { disbursedAt: DISBURSED_AT });
+    expect(res.status).toBe(200);
+    expect((res.body as LoanBody).accountId).toBe(OTHER_ACCOUNT_ID);
+    expect(await dbLoan(DRAFT_ID)).toMatchObject({ status: "ACTIVE", account_id: OTHER_ACCOUNT_ID });
+    expect((await outbox())[0]?.payload).toMatchObject({ accountId: OTHER_ACCOUNT_ID });
+  });
+
+  it("C17 (DEF-011): a RENEGOTIATION DRAFT with an accountId keeps the one sent", async () => {
+    await seedLoan(ORIGIN_ID, "2026-0100", "ACTIVE");
+    await seedLoan(DRAFT_ID, "2026-0101", "DRAFT", { loanId: ORIGIN_ID, type: "RENEGOTIATION" }, 20000);
+    const res = await activate(DRAFT_ID, "1", { disbursedAt: DISBURSED_AT, accountId: OTHER_ACCOUNT_ID });
+    expect(res.status).toBe(200);
+    expect(await dbLoan(DRAFT_ID)).toMatchObject({ status: "ACTIVE", account_id: OTHER_ACCOUNT_ID });
+  });
+
+  it("C18 (DEF-011): a loan without origin and without accountId answers 400 on accountId, writing nothing", async () => {
+    await seedLoan(DRAFT_ID, "2026-0001", "DRAFT");
+    const res = await activate(DRAFT_ID, "1", { disbursedAt: DISBURSED_AT });
+    expect(res.status).toBe(400);
+    expect((res.body as LoanBody).code).toBe("VALIDATION_FAILED");
+    expect((res.body as LoanBody).errors?.map((e) => e.field)).toEqual(["accountId"]);
+    await expectNothingWritten(DRAFT_ID, "DRAFT", 1);
   });
 
   it("C13 (A8): an origin that is no longer ACTIVE answers 409 LOAN_NOT_ACTIVE, writing nothing", async () => {

@@ -20,6 +20,7 @@ const detail = {
   type: "INSTALLMENT",
   status: "ACTIVE",
   version: 2,
+  originLoanId: null,
   standing: "CURRENT",
   principalCents: 500000,
   monthlyInterestRateBps: 633,
@@ -67,5 +68,13 @@ describe("loan views (E10-F05, A10)", () => {
     const withoutVersion: Record<string, unknown> = { ...detail };
     delete withoutVersion["version"];
     expect(loanDetailResponse.safeParse(withoutVersion).success).toBe(false);
+  });
+
+  it("DEF-011: the detail carries originLoanId, null or an id, and refuses its absence", () => {
+    expect(loanDetailResponse.safeParse({ ...detail, originLoanId: id }).success).toBe(true);
+    expect(loanDetailResponse.safeParse({ ...detail, originLoanId: "x" }).success).toBe(false);
+    const withoutOrigin: Record<string, unknown> = { ...detail };
+    delete withoutOrigin["originLoanId"];
+    expect(loanDetailResponse.safeParse(withoutOrigin).success).toBe(false);
   });
 });
