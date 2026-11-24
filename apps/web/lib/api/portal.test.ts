@@ -45,8 +45,8 @@ describe("parsePortalSetCookie", () => {
     expect(cookie).toEqual({ token: "abc123", maxAgeSeconds: 1800 });
   });
 
-  it("usa o teto de 2 horas sem Max-Age e devolve nulo sem o cookie", () => {
-    expect(parsePortalSetCookie(["pilla_portal=xyz; Path=/"])).toEqual({ token: "xyz", maxAgeSeconds: 7200 });
+  it("usa o teto de 40 minutos (2400 s, E15 D6) sem Max-Age e devolve nulo sem o cookie", () => {
+    expect(parsePortalSetCookie(["pilla_portal=xyz; Path=/"])).toEqual({ token: "xyz", maxAgeSeconds: 2400 });
     expect(parsePortalSetCookie(["outro=1"])).toBeNull();
   });
 });
