@@ -4,6 +4,13 @@
     "plan": {
       "status": "done",
       "note": "plano aprovado pelo Joel em 24/11/2026 (aprovação em bloco, card A); rascunho do plano escrito; aguardando aprovação"
+    },
+    "refinement": {
+      "status": "done",
+      "verdict": "ajustado",
+      "round": 1,
+      "worker": "opus",
+      "note": "refinamento após a implementação; renew/renegotiate sem If-Match (controller, D8) - plano corrigido, confirmar com Joel; casos C7/C12/C13/C14 reescritos; A9 preciso; ver revisao.md"
     }
   },
   "sources": [

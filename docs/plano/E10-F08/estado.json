@@ -5,6 +5,13 @@
       "status": "done",
       "note": "plano aprovado pelo Joel em 24/11/2026 (aprovação em bloco, card A); rascunho do plano escrito; aguardando aprovação"
     },
+    "refinement": {
+      "status": "done",
+      "verdict": "ajustado",
+      "round": 1,
+      "worker": "opus",
+      "note": "refinamento após a implementação; critérios A1-A5; contrato settings.ts/loan-actions.ts; sem error.tsx -> DEF-012; revisão visual pendente (Joel); ver revisao.md"
+    },
     "implement": {
       "status": "done",
       "worker": "claude",

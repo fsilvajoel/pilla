@@ -8,7 +8,7 @@ para cá.
 
 ## IDs
 
-- `DEF-001`..`DEF-010`: defeitos ([workflow defeito](../../../harness-ada/workflow/defeito.md)). Os antigos `D1`..`D7`,
+- `DEF-001`..`DEF-012`: defeitos ([workflow defeito](../../../harness-ada/workflow/defeito.md)). Os antigos `D1`..`D7`,
   na mesma ordem (D1 vira DEF-001, e assim por diante).
 - `DEC-E<n>-<nn>`: decisão de PM do épico `E<n>`, numerada na ordem em que aparece (ex.: `DEC-E12-01` = antigo "D7" da
   E12, perda bruta x abatida).
@@ -29,6 +29,8 @@ para cá.
 | DEF-008 | defeito | E9 / E9-F08..F10 | Telas de pessoas sem estado de erro (falta error.tsx) | fechado | orquestrador | correção (severidade média) | [DEF-008.md](DEF-008.md) |
 | DEF-009 | defeito | E14 / E14-F06 | "Sair" com a API fora do ar mostra a tela de erro | aberto | orquestrador | correção (severidade baixa) | [DEF-009.md](DEF-009.md) |
 | DEF-010 | defeito | E15 / E15-F02, E15-F05A | Portal não repassa o IP do cliente; limite de tentativas vira global | aberto | orquestrador | correção (severidade média) | [DEF-010.md](DEF-010.md) |
+| DEF-011 | defeito | E10 / E10-F04 | Ativação de renovação/renegociação não herda a conta da origem | aberto | orquestrador | correção (severidade média) | [DEF-011.md](DEF-011.md) |
+| DEF-012 | defeito | E10 / E10-F08 | Telas de empréstimos sem estado de erro (falta error.tsx) | aberto | orquestrador | correção (severidade média) | [DEF-012.md](DEF-012.md) |
 | DEC-E10-01 | decisão | E10 / E10-F04 | Conta na ativação de renovação e renegociação | fechado | Joel (PM) | b) herdar a conta do contrato de origem | [DEC-E10-01.md](DEC-E10-01.md) |
 | DEC-E10-02 | decisão | E10 / E10-F03, E10-F12 | Trocar a pessoa de um rascunho | fechado | Joel (PM) | a) não trocar (cancela e cria outro) | [DEC-E10-02.md](DEC-E10-02.md) |
 | DEC-E10-03 | decisão | E10 / E10-F03 | PATCH sem `If-Match` | fechado | Joel (PM) | b) 409 `VERSION_CONFLICT` | [DEC-E10-03.md](DEC-E10-03.md) |

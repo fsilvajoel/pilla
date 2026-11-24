@@ -20,9 +20,9 @@ Fora:
 
 ## Cenários
 
-- C1 (A1, A2): criar DRAFT para a pessoa criada pela API, editar (tela da F12: o formulário abre com 5.000,00 e o detalhe passa a mostrar 6.000,00), ativar com a conta base e ver 6 parcelas; depois de ativo, o link Editar some.
+- C1 (A1, A2): criar DRAFT para a pessoa criada pela API, editar (tela da F12: o formulário abre com 5.000,00 e o detalhe passa a mostrar 6.000,00), ativar com a conta base e ver 6 parcelas; depois de ativo, o link Editar some. C1 é contrato normal: a correção do DEF-011 (conta herdada em renovação) não o altera.
 - C2 (A1, A2): criar outro DRAFT e cancelar.
-- C3 (A1, A2): baixar um terceiro contrato com motivo e ver WRITTEN_OFF.
+- C3 (A1, A2): baixar um terceiro contrato com motivo e a caixa de confirmação (DEC-E10-05) e ver o status "Baixado como perda" (rótulo pt-BR de WRITTEN_OFF).
 - C4 (A1, A2): cotar a quitação (três componentes) e renovar um contrato com parcelas vencidas: a recusa aparece em pt-BR junto ao botão, a tela continua em `/renovar` e o contrato segue ativo. A renovação bem-sucedida fica para a E11/E13.
 
 ## Dependências
