@@ -201,5 +201,11 @@
       "at": "2026-11-24T15:24:52.686Z",
       "detail": "cobertura da feature não atendida; apps/web/components/settings/default-terms-form.tsx: cobertura abaixo de 100% (lines 0/31, branches 0/18, functions 0/5, statements 0/33)"
     }
+  },
+  "testShas": {
+    "apps/web/components/settings/default-terms-values.test.ts": "06a0a4be560ed9bc0ffbcf32f7a4cb84555d2130",
+    "apps/web/app/(admin)/configuracoes/actions.test.ts": "fd93c1a3727fb5be84e84eaa536b198a455c1a36",
+    "apps/web/lib/api/settings.test.ts": "c5ed9cc6f6ca74fa2e8d0c9cdcc3b48fc43c208d",
+    "apps/web/e2e/settings-alerts.e2e.ts": "0e5a108570b746cc4da8b2f46ee7c63c966a989a"
   }
 }

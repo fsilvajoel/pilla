@@ -104,5 +104,8 @@
       "at": "2026-11-24T15:23:01.844Z",
       "detail": "pré-condição; estado sem `tests`: liste os arquivos de teste da feature (caminhos relativos à raiz)"
     }
+  },
+  "testShas": {
+    "apps/web/e2e/alerts-pending.e2e.ts": "fc5713220e100550202a595627ceec29f291a8de"
   }
 }

@@ -136,5 +136,9 @@
       "at": "2026-11-24T15:25:04.246Z",
       "detail": "cobertura da feature não atendida; apps/web/components/alerts/installment-blocks.tsx: cobertura abaixo de 100% (lines 0/19, branches 0/4, functions 0/14, statements 0/20)"
     }
+  },
+  "testShas": {
+    "apps/web/lib/api/dashboard.test.ts": "d618f6957af02df2959ff99b19245d42b3db4757",
+    "apps/web/e2e/settings-alerts.e2e.ts": "0e5a108570b746cc4da8b2f46ee7c63c966a989a"
   }
 }

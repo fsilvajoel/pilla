@@ -229,5 +229,10 @@
       "at": "2026-11-24T15:24:39.137Z",
       "detail": "100% nos arquivos da feature em apps/api (src/payments/public/pending-payments.ts, src/payments/infra/pending-reader.ts, src/lending/application/dashboard-today.ts, src/lending/application/dashboard-service.ts)"
     }
+  },
+  "testShas": {
+    "apps/api/src/lending/http/dashboard-pending.http.test.ts": "8c8528373806f7f4cd3751e5e2af037204301f18",
+    "apps/api/src/payments/public/pending-payments.test.ts": "7e14c5d092748ed7d72ed7fc2aa404a684d42667",
+    "apps/api/src/lending/http/dashboard-today.http.test.ts": "a6cb332c6fa6287a1d657c76430962fc96a5fa22"
   }
 }

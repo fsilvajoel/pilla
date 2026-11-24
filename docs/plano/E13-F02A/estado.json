@@ -436,5 +436,9 @@
   },
   "regressionTests": [
     "apps/api/src/lending/http/dashboard-pending.http.test.ts"
-  ]
+  ],
+  "testShas": {
+    "packages/schemas/src/api/lending/dashboard-today.test.ts": "f3d410a5a582848cb2fa7b1dfb3c97c1d04f96f7",
+    "apps/api/src/lending/http/dashboard-today.http.test.ts": "a6cb332c6fa6287a1d657c76430962fc96a5fa22"
+  }
 }

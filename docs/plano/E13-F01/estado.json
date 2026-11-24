@@ -268,5 +268,9 @@
       "at": "2026-11-24T15:22:01.845Z",
       "detail": "100% nos arquivos da feature em packages/schemas (src/api/lending/update-default-terms.ts); apps/api (src/lending/http/default-terms.controller.ts, src/lending/infra/default-terms-repository.ts)"
     }
+  },
+  "testShas": {
+    "packages/schemas/src/api/lending/update-default-terms.test.ts": "37482251b343a6326031c3209912d23dee965990",
+    "apps/api/src/lending/http/default-terms-update.http.test.ts": "7b712f9823998660c75816bb7d2b368caf192673"
   }
 }
