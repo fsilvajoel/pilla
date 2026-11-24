@@ -37,3 +37,7 @@ O fluxo é o certo, usa API e Postgres reais (sem mock) e CPF único por execuç
 
 ## Para aprovar
 Resolver B1, executar a spec e registrar o resultado verde; tratar I1 a I4.
+
+## Atualização (24/11)
+- `apps/web/playwright.config.ts` agora define `PILLA_AUTH_ENFORCED=false` e uma `PILLA_ACCESS_HASH_KEY` de teste (>= 32 caracteres) nos dois `webServer` (api e web), para a spec não depender de login.
+- **O e2e ainda NÃO foi executado** (portas 3000/3001 do app de dev e a máquina em uso). O resultado verde segue pendente; I1 a I4 continuam abertos.
