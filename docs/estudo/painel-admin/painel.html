@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pilla Painel</title>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:oklch(1 0 0);--fg:oklch(0.145 0 0);--muted:oklch(0.97 0 0);--muted-fg:oklch(0.5 0.02 152);
+  --primary:oklch(0.84 0.15 152);--primary-fg:oklch(0.25 0.06 152);--accent:oklch(0.95 0.05 152);--accent-fg:oklch(0.3 0.07 152);
+  --ring:oklch(0.6 0.15 152);--border:oklch(0.922 0 0);--sidebar:oklch(0.985 0 0);
+  --destructive:oklch(0.55 0.22 27);--destructive-bg:oklch(0.96 0.03 27);
+  --success:oklch(0.95 0.06 152);--success-fg:oklch(0.35 0.09 152);
+  --warning:oklch(0.96 0.08 90);--warning-fg:oklch(0.4 0.09 70);
+  --radius:10px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Geist,system-ui,sans-serif;background:var(--bg);color:var(--fg);font-size:14px;line-height:1.4}
+.num{font-variant-numeric:tabular-nums}
+a{color:inherit;text-decoration:none}
+.app{display:grid;grid-template-columns:232px 1fr;min-height:100vh}
+/* sidebar */
+aside{background:var(--sidebar);border-right:1px solid var(--border);display:flex;flex-direction:column}
+.brand{height:64px;display:flex;align-items:center;gap:10px;padding:0 18px;font-weight:700;font-size:19px;letter-spacing:-.02em}
+.logo{width:28px;height:28px;border-radius:8px;background:var(--primary);display:grid;place-items:center;color:var(--primary-fg);font-size:15px}
+nav{padding:8px 10px;display:flex;flex-direction:column;gap:2px}
+nav a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;color:oklch(0.3 0 0);font-weight:500}
+nav a svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.8}
+nav a.on{background:var(--accent);color:var(--accent-fg)}
+nav .cnt{margin-left:auto;font-size:11px;font-weight:600;padding:1px 7px;border-radius:99px;background:var(--destructive);color:#fff}
+nav .cnt.w{background:var(--warning);color:var(--warning-fg)}
+.navlabel{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted-fg);padding:14px 10px 4px}
+.side-foot{margin-top:auto;padding:14px;border-top:1px solid var(--border);font-size:12px;color:var(--muted-fg)}
+.side-foot b{color:var(--fg);font-weight:600}
+/* header */
+header{height:64px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:14px;padding:0 24px}
+.search{flex:0 1 380px;display:flex;align-items:center;gap:8px;border:1px solid var(--border);border-radius:8px;padding:7px 10px;color:var(--muted-fg)}
+.search kbd{margin-left:auto;font-family:'Geist Mono';font-size:11px;border:1px solid var(--border);border-radius:4px;padding:0 5px}
+.user{margin-left:auto;display:flex;align-items:center;gap:10px;color:var(--muted-fg)}
+.avatar{width:30px;height:30px;border-radius:99px;background:var(--accent);color:var(--accent-fg);display:grid;place-items:center;font-weight:600}
+main{padding:24px;display:flex;flex-direction:column;gap:20px;max-width:1440px}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+h1{font-size:24px;font-weight:600;letter-spacing:-.02em}
+.sub{color:var(--muted-fg);margin-top:2px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--border);background:#fff;font-weight:500;font-size:13px}
+.btn.p{background:var(--primary);border-color:var(--primary);color:var(--primary-fg)}
+.btn svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
+.card{border:1px solid var(--border);border-radius:var(--radius);background:#fff}
+.ch{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 0}
+.ch h2{font-size:15px;font-weight:600}
+.ch .lnk{font-size:12px;color:var(--ring);font-weight:500}
+.cb{padding:14px 16px 16px}
+/* attention strip */
+.today{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.t{padding:14px 16px;border-radius:var(--radius);border:1px solid var(--border);display:flex;flex-direction:column;gap:4px;position:relative}
+.t .lb{font-size:12px;font-weight:500;color:var(--muted-fg);display:flex;align-items:center;gap:6px}
+.t .dot{width:8px;height:8px;border-radius:99px}
+.t .v{font-size:26px;font-weight:600;letter-spacing:-.02em}
+.t .s{font-size:12.5px;color:var(--muted-fg)}
+.t .go{position:absolute;right:14px;top:14px;font-size:12px;color:var(--muted-fg)}
+.t.red{background:var(--destructive-bg);border-color:oklch(0.88 0.06 27)}
+.t.red .v{color:var(--destructive)}
+.t.yel{background:oklch(0.985 0.03 90);border-color:oklch(0.9 0.07 90)}
+/* kpis */
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.k{padding:14px 16px}
+.k .lb{font-size:12px;color:var(--muted-fg);font-weight:500}
+.k .v{font-size:21px;font-weight:600;margin-top:4px;letter-spacing:-.01em}
+.k .s{font-size:12px;color:var(--muted-fg);margin-top:6px}
+.up{color:var(--success-fg);font-weight:600}
+.meter{height:6px;border-radius:99px;background:var(--muted);margin-top:10px;position:relative;overflow:visible}
+.meter i{display:block;height:100%;border-radius:99px;background:var(--ring)}
+.meter .lim{position:absolute;top:-4px;width:2px;height:14px;background:var(--fg);border-radius:2px}
+/* grid */
+.g2{display:grid;grid-template-columns:1.65fr 1fr;gap:16px}
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;font-weight:500;color:var(--muted-fg);text-align:left;padding:8px 10px;border-bottom:1px solid var(--border)}
+td{padding:10px;border-bottom:1px solid var(--border);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+td.r,th.r{text-align:right}
+.pn{font-weight:500}
+.ct{color:var(--ring);font-weight:500;font-size:12.5px}
+.badge{display:inline-block;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:99px}
+.b-red{background:var(--destructive);color:#fff}
+.b-red2{background:var(--destructive-bg);color:var(--destructive)}
+.b-yel{background:var(--warning);color:var(--warning-fg)}
+.b-grn{background:var(--success);color:var(--success-fg)}
+.b-gr{background:var(--muted);color:oklch(0.35 0 0)}
+.mini{height:28px;padding:0 10px;font-size:12px;border-radius:7px}
+.list{display:flex;flex-direction:column}
+.li{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)}
+.li:last-child{border-bottom:0}
+.ic{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;flex:none}
+.ic svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.li .m{flex:1;min-width:0}
+.li .m b{font-weight:500;display:block}
+.li .m span{font-size:12px;color:var(--muted-fg)}
+.li .amt{font-weight:600;text-align:right;white-space:nowrap}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted-fg)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.seg{display:flex;height:12px;border-radius:99px;overflow:hidden;gap:2px;margin:6px 0 14px}
+.rows3{display:grid;grid-template-columns:1fr auto auto;gap:8px 14px;font-size:13px}
+.rows3 .x{color:var(--muted-fg)}
+.tabs{display:inline-flex;background:var(--muted);border-radius:8px;padding:3px;font-size:12px}
+.tabs span{padding:3px 10px;border-radius:6px;color:var(--muted-fg);font-weight:500}
+.tabs span.on{background:#fff;color:var(--fg);box-shadow:0 1px 2px rgb(0 0 0 / .08)}
+.note{font-size:11.5px;color:var(--muted-fg);text-align:center;padding:4px 0 8px}
+@media (max-width:900px){
+  .app{grid-template-columns:1fr} aside{display:none}
+  header{padding:0 16px} .search{display:none}
+  main{padding:16px}
+  .today{grid-template-columns:1fr 1fr} .kpis{grid-template-columns:1fr 1fr} .kpis .k:first-child{grid-column:span 2}
+  .g2{grid-template-columns:1fr}
+  .hide-m{display:none}
+  .app>div,.g2>*,.kpis>*,.today>*{min-width:0}
+  .t .go{display:none}
+  table td:last-child,table th:last-child{display:none}
+  .ch .tabs{display:none}
+  td,th{padding:8px 6px;font-size:13px}
+  .k .v{font-size:18px}
+  .actions .btn:not(.p){display:none}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<aside>
+  <div class="brand"><div class="logo">p</div>pilla</div>
+  <nav>
+    <a class="on" href="#"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>Início</a>
+    <a href="#"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>Alertas<span class="cnt">5</span></a>
+    <a href="#"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>Pessoas</a>
+    <a href="#"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/></svg>Empréstimos</a>
+    <a href="#"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>Pagamentos<span class="cnt w">2</span></a>
+    <a href="#"><svg viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>Caixa</a>
+    <div class="navlabel">Ferramentas</div>
+    <a href="#"><svg viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"/></svg>Simular</a>
+    <a href="#"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Configurações</a>
+  </nav>
+  <div class="side-foot">Parâmetros padrão<br><b>Multa 2% · Mora 1% a.m. · Carência 3 dias</b></div>
+</aside>
+
+<div>
+<header>
+  <div class="search"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>Buscar pessoa, CPF ou contrato…<kbd>/</kbd></div>
+  <div class="user"><span>joel</span><div class="avatar">J</div></div>
+</header>
+
+<main>
+  <div class="top">
+    <div>
+      <h1>Bom dia, Joel</h1>
+      <div class="sub">Terça, 24/11/2026 · hoje em Brasília · atualizado às 08:12</div>
+    </div>
+    <div class="actions">
+      <a class="btn" href="#"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Aporte / retirada</a>
+      <a class="btn" href="#"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Pessoa</a>
+      <a class="btn" href="#"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Empréstimo</a>
+      <a class="btn p" href="#"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Registrar pagamento</a>
+    </div>
+  </div>
+
+  <!-- O que pede ação hoje (RF-50) -->
+  <section class="today">
+    <a class="t" href="#"><span class="go">Alertas →</span><span class="lb"><span class="dot" style="background:var(--ring)"></span>Vencendo hoje</span><span class="v num">3</span><span class="s num">R$ 2.845,00 a receber · 1 já pago</span></a>
+    <a class="t" href="#"><span class="go">Alertas →</span><span class="lb"><span class="dot" style="background:oklch(0.7 0.02 152)"></span>Vencendo na semana</span><span class="v num">9</span><span class="s num">R$ 7.420,00 até domingo, 29/11</span></a>
+    <a class="t red" href="#"><span class="go">Alertas →</span><span class="lb"><span class="dot" style="background:var(--destructive)"></span>Atrasadas</span><span class="v num">5</span><span class="s num">R$ 4.318,60 · encargos R$ 212,40</span></a>
+    <a class="t yel" href="#"><span class="go">Pagamentos →</span><span class="lb"><span class="dot" style="background:oklch(0.75 0.14 80)"></span>A conferir</span><span class="v num">2</span><span class="s num">R$ 1.300,00 com comprovante PIX</span></a>
+  </section>
+
+  <!-- Tesouraria (RF-32) -->
+  <section class="kpis">
+    <div class="card k"><div class="lb">Caixa disponível</div><div class="v num">R$ 18.640,00</div><div class="s">Conta base · <span class="up">+R$ 3.150</span> nesta semana</div></div>
+    <div class="card k"><div class="lb">Emprestado (saldo devedor)</div><div class="v num">R$ 86.215,40</div><div class="s">42 contratos ativos · 31 pessoas</div></div>
+    <div class="card k"><div class="lb">Capital comprometido</div><div class="v num">82,2%</div><div class="meter"><i style="width:82.2%"></i><span class="lim" style="left:85%"></span></div><div class="s">Limite de referência 85% · disponível 17,8%</div></div>
+    <div class="card k"><div class="lb">Recebido em novembro</div><div class="v num">R$ 14.920,00</div><div class="meter"><i style="width:71%"></i></div><div class="s num">71% da previsão de R$ 21.000,00</div></div>
+    <div class="card k"><div class="lb">Juros + encargos no mês</div><div class="v num">R$ 3.684,20</div><div class="s"><span class="up">+12%</span> vs. outubro · perdas R$ 0,00</div></div>
+  </section>
+
+  <section class="g2">
+    <!-- Fluxo previsto -->
+    <div class="card">
+      <div class="ch"><h2>Recebimentos: próximos 14 dias</h2><div class="tabs"><span class="on">14 dias</span><span>Mês</span><span>6 meses</span></div></div>
+      <div class="cb">
+        <div class="legend" style="margin-bottom:8px"><span><i style="background:var(--ring)"></i>Recebido</span><span><i style="background:oklch(0.88 0.08 152)"></i>Previsto</span></div>
+        <svg viewBox="0 0 700 200" width="100%" role="img" aria-label="Recebimentos previstos por dia">
+          <g font-size="10.5" fill="oklch(0.5 0.02 152)" font-family="Geist">
+            <line x1="40" y1="20" x2="700" y2="20" stroke="oklch(0.95 0 0)"/><text x="0" y="24">R$ 3 mil</text>
+            <line x1="40" y1="70" x2="700" y2="70" stroke="oklch(0.95 0 0)"/><text x="0" y="74">R$ 2 mil</text>
+            <line x1="40" y1="120" x2="700" y2="120" stroke="oklch(0.95 0 0)"/><text x="0" y="124">R$ 1 mil</text>
+            <line x1="40" y1="170" x2="700" y2="170" stroke="oklch(0.85 0 0)"/>
+          </g>
+          <g id="bars"></g>
+          <!-- tooltip mock -->
+          <g transform="translate(224,42)">
+            <rect width="132" height="50" rx="7" fill="#fff" stroke="oklch(0.9 0 0)"/>
+            <text x="10" y="18" font-size="11" font-weight="600" font-family="Geist">Sex, 27/11 · 4 parcelas</text>
+            <text x="10" y="36" font-size="11" fill="oklch(0.5 0.02 152)" font-family="Geist">Previsto R$ 2.380,00</text>
+          </g>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Carteira -->
+    <div class="card">
+      <div class="ch"><h2>Saúde da carteira</h2><a class="lnk" href="#">Empréstimos →</a></div>
+      <div class="cb">
+        <div style="font-size:12px;color:var(--muted-fg)">42 contratos ativos por situação</div>
+        <div class="seg"><span style="flex:34;background:var(--ring)"></span><span style="flex:3;background:oklch(0.8 0.14 80)"></span><span style="flex:5;background:var(--destructive)"></span></div>
+        <div class="rows3 num">
+          <span><span class="badge b-grn">Em dia</span></span><span>34</span><span class="x">R$ 71.380,00</span>
+          <span><span class="badge b-yel">Parcial</span></span><span>3</span><span class="x">R$ 4.910,00</span>
+          <span><span class="badge b-red">Em atraso</span></span><span>5</span><span class="x">R$ 9.925,40</span>
+        </div>
+        <div style="border-top:1px solid var(--border);margin:14px 0 10px"></div>
+        <div class="rows3 num">
+          <span>Inadimplência (saldo em atraso)</span><span></span><span style="font-weight:600;color:var(--destructive)">11,5%</span>
+          <span>Atraso médio</span><span></span><span style="font-weight:600">9 dias</span>
+          <span>Quitados no mês</span><span></span><span style="font-weight:600">4</span>
+          <span>Terminam em 30 dias <span class="x">(renovar?)</span></span><span></span><a class="ct" href="#">6 contratos →</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="g2">
+    <!-- Atrasadas -->
+    <div class="card">
+      <div class="ch"><h2>Cobrar primeiro: atrasadas</h2><a class="lnk" href="#">Ver todas em Alertas →</a></div>
+      <div class="cb" style="padding-top:6px">
+        <table class="num">
+          <thead><tr><th>Pessoa</th><th>Contrato</th><th class="hide-m">Parcela</th><th>Atraso</th><th class="r hide-m">Encargos</th><th class="r">Total a pagar</th><th></th></tr></thead>
+          <tbody>
+            <tr><td class="pn">Marcos A. Ribeiro</td><td><a class="ct" href="#">2026-0031</a></td><td class="hide-m">4/10</td><td><span class="badge b-red">23 dias</span></td><td class="r hide-m">R$ 78,10</td><td class="r"><b>R$ 1.228,10</b></td><td class="r"><a class="btn mini" href="#">Receber</a></td></tr>
+            <tr><td class="pn">Luciana Ferraz</td><td><a class="ct" href="#">2026-0018</a></td><td class="hide-m">7/12</td><td><span class="badge b-red">12 dias</span></td><td class="r hide-m">R$ 41,30</td><td class="r"><b>R$ 961,30</b></td><td class="r"><a class="btn mini" href="#">Receber</a></td></tr>
+            <tr><td class="pn">Paulo H. Souza</td><td><a class="ct" href="#">2026-0044</a></td><td class="hide-m">única</td><td><span class="badge b-red2">6 dias</span></td><td class="r hide-m">R$ 52,00</td><td class="r"><b>R$ 1.352,00</b></td><td class="r"><a class="btn mini" href="#">Receber</a></td></tr>
+            <tr><td class="pn">Renata Lima</td><td><a class="ct" href="#">2026-0027</a></td><td class="hide-m">3/6</td><td><span class="badge b-red2">4 dias</span></td><td class="r hide-m">R$ 22,40</td><td class="r"><b>R$ 482,40</b></td><td class="r"><a class="btn mini" href="#">Receber</a></td></tr>
+            <tr><td class="pn">Diego Martins</td><td><a class="ct" href="#">2026-0039</a></td><td class="hide-m">2/8</td><td><span class="badge b-yel">1 dia · carência</span></td><td class="r hide-m">R$ 0,00</td><td class="r"><b>R$ 294,80</b></td><td class="r"><a class="btn mini" href="#">Receber</a></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <!-- A conferir -->
+      <div class="card">
+        <div class="ch"><h2>Pagamentos a conferir</h2><a class="lnk" href="#">Pagamentos →</a></div>
+        <div class="cb list" style="padding-top:4px">
+          <div class="li"><div class="ic" style="background:var(--warning);color:var(--warning-fg)"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg></div><div class="m"><b>Ana Beatriz Costa</b><span>PIX · 2026-0012 · parcela 5 · ontem 21:40</span></div><div class="amt num">R$ 800,00</div><a class="btn mini p" href="#">Conferir</a></div>
+          <div class="li"><div class="ic" style="background:var(--warning);color:var(--warning-fg)"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg></div><div class="m"><b>José Carlos Nunes</b><span>PIX · 2026-0040 · valor maior que a parcela</span></div><div class="amt num">R$ 500,00</div><a class="btn mini p" href="#">Conferir</a></div>
+        </div>
+      </div>
+      <!-- Atividade -->
+      <div class="card">
+        <div class="ch"><h2>Últimas movimentações</h2><a class="lnk" href="#">Extrato →</a></div>
+        <div class="cb list" style="padding-top:4px">
+          <div class="li"><div class="ic" style="background:var(--success);color:var(--success-fg)"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></div><div class="m"><b>Pagamento · Renata Lima</b><span>Hoje 08:02 · 2026-0027 · parcela 2</span></div><div class="amt num" style="color:var(--success-fg)">+R$ 460,00</div></div>
+          <div class="li"><div class="ic" style="background:var(--muted)"><svg viewBox="0 0 24 24"><path d="M12 5v14M19 12l-7 7-7-7"/></svg></div><div class="m"><b>Desembolso · Paulo H. Souza</b><span>Ontem · 2026-0045 · 6x quinzenal</span></div><div class="amt num">−R$ 2.000,00</div></div>
+          <div class="li"><div class="ic" style="background:var(--accent);color:var(--accent-fg)"><svg viewBox="0 0 24 24"><path d="M17 1l4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3"/></svg></div><div class="m"><b>Renovação · Luciana Ferraz</b><span>22/11 · 2026-0018 → 2026-0046</span></div><div class="amt num">R$ 1.500,00</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <div class="note">Cada número leva à tela de origem já filtrada (Alertas, Pagamentos, Empréstimos, Caixa).</div>
+</main>
+</div>
+</div>
+<script>
+// barras do fluxo de 14 dias: [rótulo, recebido, previsto, atrasado]
+const d=[["Ter 24",1200,1645,0],["Qua 25",0,980,0],["Qui 26",0,640,0],["Sex 27",0,2380,0],["Sáb 28",0,310,0],["Dom 29",0,0,0],["Seg 30",0,1465,0],["Ter 01",0,2840,0],["Qua 02",0,720,0],["Qui 03",0,1150,0],["Sex 04",0,1980,0],["Sáb 05",0,0,0],["Dom 06",0,260,0],["Seg 07",0,1390,0]];
+const g=document.getElementById("bars"),w=660/d.length,bw=w*0.58,s=150/3000;let o="";
+d.forEach(([l,r,p],i)=>{const x=40+i*w+(w-bw)/2;let y=170;
+ if(r){const h=r*s;y-=h;o+=`<rect x="${x}" y="${y}" width="${bw}" height="${h}" rx="3" fill="oklch(0.6 0.15 152)"/>`;}
+ if(p){const h=p*s;o+=`<rect x="${x}" y="${y-h-(r?2:0)}" width="${bw}" height="${h}" rx="3" fill="${i==3?'oklch(0.78 0.12 152)':'oklch(0.88 0.08 152)'}"/>`;}
+ o+=`<text x="${x+bw/2}" y="188" text-anchor="middle" font-size="10.5" fill="${i==0?'oklch(0.145 0 0)':'oklch(0.5 0.02 152)'}" font-weight="${i==0?600:400}" font-family="Geist">${l}</text>`;});
+g.innerHTML=o;
+</script>
+</body>
+</html>
