@@ -267,7 +267,7 @@ export class LoansService {
       }
       const origin = current.originLoanId === null ? null : await store.findForUpdate(current.originLoanId);
       if (current.originLoanId !== null && (origin === null || origin.status !== "ACTIVE")) {
-        throw new ProblemException("LOAN_NOT_EDITABLE", "O contrato de origem não está mais ativo.");
+        throw new ProblemException("LOAN_NOT_ACTIVE", "O contrato de origem não está mais ativo.");
       }
       const schedule = generateSchedule(scheduleInputOf(current, request.disbursedAt));
       const now = new Date();
@@ -336,7 +336,7 @@ export class LoansService {
         throw new ProblemException("VERSION_CONFLICT", "Versão desatualizada.");
       }
       if (current.status !== "ACTIVE") {
-        throw new ProblemException("LOAN_NOT_EDITABLE", "Só contrato ativo pode ser baixado como perda.");
+        throw new ProblemException("LOAN_NOT_ACTIVE", "Só contrato ativo pode ser baixado como perda.");
       }
       const now = new Date();
       const figures = rolloverFigures(current, installments, allocations, isoDate(todayInBrasilia(now)));
@@ -478,7 +478,7 @@ export class LoansService {
   async payoffQuote(id: string, date: string): Promise<PayoffQuoteResponse> {
     const loan = await this.requireLoan(id);
     if (loan.status !== "ACTIVE") {
-      throw new ProblemException("LOAN_NOT_EDITABLE", "Só contrato ativo tem cotação de quitação.");
+      throw new ProblemException("LOAN_NOT_ACTIVE", "Só contrato ativo tem cotação de quitação.");
     }
     // ACTIVE sempre tem desembolso (CHECK loans_disbursed_at_check); String(null) não é data e vira erro 500.
     if (daysBetween(isoDate(String(loan.disbursedAt)), isoDate(date)) < 0) {
@@ -500,7 +500,7 @@ export class LoansService {
   ): Promise<RolloverDraftResponse> {
     const origin = await this.requireLoan(id);
     if (origin.status !== "ACTIVE") {
-      throw new ProblemException("LOAN_NOT_EDITABLE", "Só contrato ativo pode ser renovado ou renegociado.");
+      throw new ProblemException("LOAN_NOT_ACTIVE", "Só contrato ativo pode ser renovado ou renegociado.");
     }
     const now = new Date();
     const today = todayInBrasilia(now);

@@ -217,11 +217,11 @@ describe("POST /api/v1/loans/{id}/write-off: recusas (A4)", () => {
     await expectNothingWritten("ACTIVE");
   });
 
-  it("C6 (A4): a loan that is not ACTIVE answers LOAN_NOT_EDITABLE (422 in the catalog), writing nothing", async () => {
+  it("C6 (A4): a loan that is not ACTIVE answers 409 LOAN_NOT_ACTIVE, writing nothing", async () => {
     await seedLoan("DRAFT");
     const res = await writeOff(LOAN, "1", { reason: REASON });
-    expect(res.status).toBe(422);
-    expect((res.body as LoanBody).code).toBe("LOAN_NOT_EDITABLE");
+    expect(res.status).toBe(409);
+    expect((res.body as LoanBody).code).toBe("LOAN_NOT_ACTIVE");
     await expectNothingWritten("DRAFT");
   });
 
