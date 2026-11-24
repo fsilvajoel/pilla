@@ -5,7 +5,7 @@
 | Tipo | decisão de PM |
 | Épico | E9 |
 | Feature | E9-F06, E9-F01 |
-| Status | aberto |
+| Status | fechado |
 | Decide | Joel (PM) |
 | Origem | docs/plano/E9-reconciliacao.md (nota sobre F06 e F01) |
 
@@ -20,4 +20,4 @@ Em `docs/plano/E9-reconciliacao.md` (emenda de 19/11 à ADR-0017), `tests` e `te
 não definido nos docs; hoje o estado foi ajustado à mão para a conta fechar. A regra vive no harness (`check_status_consistency`/status), não no pilla
 
 ## Resposta
-(pendente)
+Opção b) `skipped` não conta como done. Decidido pelo Joel em 24/11/2026.
