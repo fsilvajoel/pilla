@@ -15,7 +15,8 @@
     "smoke": "node --env-file=../../.env --import tsx scripts/smoke.mts",
     "db:migrate": "node --env-file=../../.env --import tsx scripts/migrate.mts",
     "db:seed": "node --env-file=../../.env --import tsx scripts/seed.mts",
-    "db:seed-admin": "node --env-file=../../.env --import tsx scripts/seed-admin.mts"
+    "db:seed-admin": "node --env-file=../../.env --import tsx scripts/seed-admin.mts",
+    "db:seed-demo": "node --env-file=../../.env --import tsx scripts/seed-demo.mts"
   },
   "dependencies": {
     "@nestjs/common": "^12.5.1",
