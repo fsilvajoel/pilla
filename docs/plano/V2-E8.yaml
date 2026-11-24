@@ -1,3 +1,6 @@
+# V2: fora do MVP (24/11/2026). Issues do GitHub em pt-BR (ADR-0016) é ferramenta do harness, não do produto; decisão do Joel.
+# Renomeado de E8.yaml para V2-E8.yaml para sair do `cards_glob` (docs/plano/E*.yaml) e, com isso, das filas e do % do MVP.
+# Para reativar: reverter o nome.
 delivery: E8
 title: Portuguese GitHub issues mirroring the docs (ADR-0016); the sync generates pt-BR on the first run, plus the integration and a gate
 # Plano em docs/plano/issues-ptbr.md. O harness Ada mora fora do repositório (../harness-ada): os caminhos do

@@ -1,3 +1,5 @@
+> **V2: fora do MVP** (decisão do Joel, 24/11/2026): a implementação (E8) vai para depois do MVP; ver `docs/plano/V2-E8.yaml`.
+
 # ADR-0016 — Issues do GitHub em pt-BR, espelhando os docs
 
 | Campo | Valor |

@@ -1,3 +1,5 @@
+> **V2: fora do MVP.** Decisão do Joel em 24/11/2026: o espelho das issues em pt-BR (E8) é ferramenta do harness e fica para depois do MVP. Cartões em `docs/plano/V2-E8.yaml`. Conteúdo mantido; não entra nas filas nem no % do MVP.
+
 # Plano: issues do GitHub em pt-BR (ADR-0016)
 
 Objetivo: `sync` gera, para cada feature e defeito, uma issue em pt-BR com a especificação do card, DoR/DoD,

@@ -115,3 +115,29 @@ agente Claude lê pelo molde do papel. Exemplo, tarefa de frontend: `skills: [re
 
 ## Memória do projeto: E16 vai para a V2 (24/11/2026)
 Importação e exportação de planilha (E16, RF-70) saíram do MVP por decisão do Joel: todos os lançamentos serão manuais no primeiro momento. A E16 está na V2 (pós-MVP): `docs/plano/V2-E16.yaml` (fora do `cards_glob`), `estado.v2.json` nas features E16-F0*, DEC-E16-01..05 fechadas como adiadas. Nada foi apagado; para reativar, reverter os nomes.
+
+
+## Escopo: o que fica no MVP e o que é futuro (24/11/2026)
+
+**MVP** (entram nas filas e no %):
+
+| Épico | O quê |
+|---|---|
+| E0–E2a | esqueleto, motor financeiro (`packages/finance`), contratos de eventos |
+| E3–E7 | tabelas, serviços de domínio, telas de simulação e telas de ADMIN com dados de exemplo |
+| E9 | cadastro de pessoas ponta a ponta |
+| E10 | empréstimos ponta a ponta (rascunho, ativar, renovar, renegociar, baixa, cronograma) |
+| E11 | pagamentos (prévia, registrar, confirmar, estornar) |
+| E12 | tesouraria (caixa a partir de eventos, aportes, retiradas, ajustes, extrato, painel) |
+| E13 | edição das condições padrão e alertas operacionais |
+| E14 | login e sessão do admin |
+| E15 | portal do cliente (leitura por CPF) |
+
+**Futuro, V2** (fora das filas e do %; nada foi apagado):
+
+| Épico | O quê | Onde está | Decisão |
+|---|---|---|---|
+| E16 | importação e exportação de planilha (RF-70) | `V2-E16.yaml`, `estado.v2.json` | Joel, 24/11: lançamentos manuais no começo |
+| E8 | issues do GitHub em pt-BR espelhando os docs (ADR-0016), ferramenta do harness | `V2-E8.yaml`, `issues-ptbr.md` | Joel, 24/11: fora do MVP |
+
+Para reativar um item da V2, reverta o nome do arquivo de cartões (e dos `estado.v2.json`).
