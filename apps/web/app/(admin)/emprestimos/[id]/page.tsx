@@ -29,6 +29,7 @@ export default async function ContratoPage({
           principalCents={loan.principalCents}
           today={todayInBrt(new Date())}
           accounts={accounts}
+          inheritsAccount={loan.originLoanId !== null}
           onActivate={activateLoanAction}
           onCancel={cancelLoanAction}
         />

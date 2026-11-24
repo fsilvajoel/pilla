@@ -19,6 +19,8 @@ export type LoanDraftActionsProps = {
   /** hoje em Brasília (E10 D11), padrão da data de desembolso */
   readonly today: string;
   readonly accounts: readonly AccountSummary[];
+  /** renovação/renegociação: a conta vem da origem e a tela não pergunta (DEC-E10-01) */
+  readonly inheritsAccount: boolean;
   readonly onActivate: (id: string, version: number, input: unknown) => Promise<LoanActionResult>;
   readonly onCancel: (id: string, version: number) => Promise<LoanActionResult>;
 };
@@ -27,7 +29,7 @@ const selectClass = "h-8 w-full rounded-lg border border-input bg-transparent px
 
 /** Ativar (data e conta) e Cancelar (só confirmação) de um contrato em DRAFT (E10 D12). */
 export function LoanDraftActions(props: LoanDraftActionsProps): ReactElement {
-  const { loanId, version, principalCents, today, accounts, onActivate, onCancel } = props;
+  const { loanId, version, principalCents, today, accounts, inheritsAccount, onActivate, onCancel } = props;
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [disbursedAt, setDisbursedAt] = useState(today);
@@ -36,7 +38,7 @@ export function LoanDraftActions(props: LoanDraftActionsProps): ReactElement {
   const [fieldErrors, setFieldErrors] = useState<Readonly<Record<string, string>>>({});
   const [confirmOpen, setConfirmOpen] = useState(false);
 
-  const chosen = accounts.find((account) => account.id === accountId);
+  const chosen = inheritsAccount ? undefined : accounts.find((account) => account.id === accountId);
   const cashShort = chosen !== undefined && principalCents > chosen.balanceCents;
 
   function finish(result: LoanActionResult, success: string): void {
@@ -53,7 +55,10 @@ export function LoanDraftActions(props: LoanDraftActionsProps): ReactElement {
     setError(null);
     setFieldErrors({});
     startTransition(async () => {
-      finish(await onActivate(loanId, version, { disbursedAt, accountId }), "Contrato ativado.");
+      finish(
+        await onActivate(loanId, version, inheritsAccount ? { disbursedAt } : { disbursedAt, accountId }),
+        "Contrato ativado.",
+      );
     });
   }
 
@@ -87,28 +92,30 @@ export function LoanDraftActions(props: LoanDraftActionsProps): ReactElement {
             }}
           />
         </FormField>
-        <FormField
-          id="accountId"
-          label="Conta de desembolso"
-          {...(fieldErrors.accountId ? { error: fieldErrors.accountId } : {})}
-        >
-          <select
-            className={selectClass}
-            value={accountId}
-            onChange={(event) => {
-              setAccountId(event.target.value);
-            }}
+        {!inheritsAccount && (
+          <FormField
+            id="accountId"
+            label="Conta de desembolso"
+            {...(fieldErrors.accountId ? { error: fieldErrors.accountId } : {})}
           >
-            <option value="">Selecione</option>
-            {accounts
-              .filter((account) => account.active)
-              .map((account) => (
-                <option key={account.id} value={account.id}>
-                  {account.name}
-                </option>
-              ))}
-          </select>
-        </FormField>
+            <select
+              className={selectClass}
+              value={accountId}
+              onChange={(event) => {
+                setAccountId(event.target.value);
+              }}
+            >
+              <option value="">Selecione</option>
+              {accounts
+                .filter((account) => account.active)
+                .map((account) => (
+                  <option key={account.id} value={account.id}>
+                    {account.name}
+                  </option>
+                ))}
+            </select>
+          </FormField>
+        )}
         {cashShort && (
           <p role="status" className="text-sm text-amber-700 dark:text-amber-400">
             O caixa registrado ({formatMoney(chosen.balanceCents)}) é menor que o valor do contrato (
