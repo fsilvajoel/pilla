@@ -58,4 +58,14 @@ describe("loan views (E10-F05, A10)", () => {
     const late = { ...detail.installments[0], lateChargesCents: 0.5 };
     expect(loanDetailResponse.safeParse({ ...detail, installments: [late] }).success).toBe(false);
   });
+
+  it("C1 (A1, E10-F11): the detail requires version as a positive integer, refusing text, fractions, zero and absence", () => {
+    expect(loanDetailResponse.safeParse(detail).success).toBe(true);
+    expect(loanDetailResponse.safeParse({ ...detail, version: "2" }).success).toBe(false);
+    expect(loanDetailResponse.safeParse({ ...detail, version: 1.5 }).success).toBe(false);
+    expect(loanDetailResponse.safeParse({ ...detail, version: 0 }).success).toBe(false);
+    const withoutVersion: Record<string, unknown> = { ...detail };
+    delete withoutVersion["version"];
+    expect(loanDetailResponse.safeParse(withoutVersion).success).toBe(false);
+  });
 });
