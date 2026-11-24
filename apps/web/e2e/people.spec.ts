@@ -1,5 +1,6 @@
 import { expect, request as playwrightRequest, test, type APIRequestContext, type Page } from "@playwright/test";
-import { apiBase, cpfFrom } from "./support/people";
+import { fakeCpf } from "@pilla/schemas";
+import { apiBase } from "./support/people";
 
 // E9-T22: fluxo de pessoas ponta a ponta contra a API real e o Postgres do compose (migrate + seed aplicados).
 // Os testes rodam em série porque compartilham a pessoa criada no primeiro.
@@ -14,9 +15,9 @@ function maskCpf(digits: string): string {
 }
 
 const seed = String(Date.now() % 1_000_000_000).padStart(9, "0");
-const cpf = cpfFrom(seed);
+const cpf = fakeCpf(Number(seed));
 const referrerName = `Indicador E2E ${seed}`;
-const referrerCpf = cpfFrom(String((Number(seed) + 1) % 1_000_000_000).padStart(9, "0"));
+const referrerCpf = fakeCpf((Number(seed) + 1) % 1_000_000_000);
 const fullName = `Teste E2E ${seed}`;
 const phone = `+5511${String(9_00000000 + (Number(seed) % 99_999_999))}`;
 const newPhone = "+5511912345678";
