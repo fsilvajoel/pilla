@@ -105,5 +105,101 @@
   ],
   "e2e": [
     "apps/web/e2e/settings-alerts.e2e.ts"
-  ]
+  ],
+  "scenarios": [
+    {
+      "id": "C1",
+      "criterio": "A1",
+      "camada": "unit",
+      "arquivo": "apps/web/components/settings/default-terms-values.test.ts",
+      "teste": "escreve bps e centavos com vírgula"
+    },
+    {
+      "id": "C2",
+      "criterio": "A2",
+      "camada": "unit",
+      "arquivo": "apps/web/components/settings/default-terms-values.test.ts",
+      "teste": "volta ao corpo da API em inteiros"
+    },
+    {
+      "id": "C3",
+      "criterio": "A3",
+      "camada": "unit",
+      "arquivo": "apps/web/components/settings/default-terms-values.test.ts",
+      "teste": "aponta o campo fora do formato"
+    },
+    {
+      "id": "C5",
+      "criterio": "A4",
+      "camada": "unit",
+      "arquivo": "apps/web/app/(admin)/configuracoes/actions.test.ts",
+      "teste": "grava a nova vigência e revalida"
+    },
+    {
+      "id": "C6",
+      "criterio": "A4",
+      "camada": "unit",
+      "arquivo": "apps/web/app/(admin)/configuracoes/actions.test.ts",
+      "teste": "recusa entrada inválida sem chamar a API"
+    },
+    {
+      "id": "C7",
+      "criterio": "A4",
+      "camada": "unit",
+      "arquivo": "apps/web/app/(admin)/configuracoes/actions.test.ts",
+      "teste": "devolve o erro da API com campos; erro interno vira mensagem genérica"
+    },
+    {
+      "id": "C8",
+      "criterio": "A5",
+      "camada": "unit",
+      "arquivo": "apps/web/lib/api/settings.test.ts",
+      "teste": "getDefaultTerms lê GET /settings/default-terms"
+    },
+    {
+      "id": "C8b",
+      "criterio": "A5",
+      "camada": "unit",
+      "arquivo": "apps/web/lib/api/settings.test.ts",
+      "teste": "updateDefaultTerms manda PUT com o corpo inteiro"
+    },
+    {
+      "id": "C9",
+      "criterio": "A10",
+      "camada": "unit",
+      "arquivo": "apps/web/components/settings/default-terms-values.test.ts",
+      "teste": "reabre e salva %i centavos com separador de milhar"
+    },
+    {
+      "id": "C11",
+      "criterio": "A7",
+      "camada": "e2e",
+      "arquivo": "apps/web/e2e/settings-alerts.e2e.ts",
+      "teste": "shows the seeded terms, saves a new late fee and keeps it after reload"
+    },
+    {
+      "id": "C12",
+      "criterio": "A8",
+      "camada": "e2e",
+      "arquivo": "apps/web/e2e/settings-alerts.e2e.ts",
+      "teste": "CA-10: a contract created before the change keeps the old late fee, one created after gets the new one"
+    }
+  ],
+  "gates": {
+    "expect-red": {
+      "status": "FAIL",
+      "at": "2026-11-24T15:24:48.138Z",
+      "detail": "testes não estão vermelhos; apps/web/components/settings/default-terms-values.test.ts: 10 teste(s) passaram sem implementação (teste que não testa nada); apps/web/app/(admin)/configuracoes/actions.test.ts: 3 teste(s) passaram sem implementação (teste que não testa nada); apps/web/lib/api/settings.test.ts: 2 teste(s) passaram sem implementação (teste que não testa nada)"
+    },
+    "tests-reviewed": {
+      "status": "FAIL",
+      "at": "2026-11-24T15:24:48.260Z",
+      "detail": "camadas dos critérios não fecham; A6: sem scenario da camada e2e com arquivo em `e2e`; A9: sem scenario da camada e2e com arquivo em `e2e`"
+    },
+    "coverage": {
+      "status": "FAIL",
+      "at": "2026-11-24T15:24:52.686Z",
+      "detail": "cobertura da feature não atendida; apps/web/components/settings/default-terms-form.tsx: cobertura abaixo de 100% (lines 0/31, branches 0/18, functions 0/5, statements 0/33)"
+    }
+  }
 }
