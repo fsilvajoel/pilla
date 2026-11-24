@@ -37,3 +37,36 @@ ajustado
 - Decisões do Joel de 20/11 citadas no plano (ficha sem `contracts` (D7 de `E9.md` ainda fala em bloco "Contratos" vazio, que é do front), CPF nulo apenas nos resumos) não estão registradas em `E9.md` nem em `pendencias-pm.md`; `E9.md` D9 e RFC-004 §2/§6 ainda exigem `If-Match`. Registrar antes da etapa tests.
 - `person-detail.ts` (`personDetailResponse`) só existe no commit c1f5148 / branch `exp/e9-contracts`, não neste branch; o E9-T09/T10 não têm `packages/schemas` em `allowedPaths`. Mesma dependência da E9-F04.
 - Sem esboço de E9-F05 (stub da ficha) no repositório; a etapa tests precisa dele.
+
+---
+
+# Revisão dos testes E9-F05 (etapa `testReview`)
+
+revisor: Claude Sonnet (revisão independente, 24/11/2026). Só leitura; nenhum código ou teste alterado.
+arquivo: `apps/api/src/people/http/person-sheet.http.test.ts`.
+
+## Veredito: approved (sem bloqueante; 4 importantes)
+
+## Cobertura dos critérios
+| Critério | Teste | Situação |
+|---|---|---|
+| A1 (C1) | ficha vazia exata, sem `email`, `birthDate`, `notes`, `contracts` | coberto |
+| A2 (C2) | indicador, dois indicados, endereços e PIX com principal criado depois do secundário; `toEqual` exato | coberto, ver I1 e I2 |
+| A3 (C3) | sem principal, ordem por `createdAt`; empate de `createdAt` desempata por id | coberto, ver I2 |
+| A4 (C4) | inativa sem opcionais; indicado importado com `cpf: null`; indicador inativo | coberto, ver I3 |
+| A5 (C5) | UUID v4 e texto dão 400 exato, v7 inexistente dá 404 exato | coberto |
+| A6 (C6) | contagem de `client.query` na requisição, com e sem relacionamentos, `<= 4` e `> 0` | coberto, ver nit |
+
+PGlite migrado e `AppModule` real; sem mock de comportamento (o spy só conta chamadas, sem substituir). Asserções exatas; o teste de consultas usa dados com 2 indicados, 2 endereços e 2 PIX, o que denuncia um N+1.
+
+## Achados
+### Importante
+- **I1: opcionais preenchidos da pessoa não são testados.** A ficha só é checada com `email`, `birthDate` e `notes` ausentes; nunca com os três preenchidos (o teste de F03 cobre o GET básico antigo, não a ficha). Um mapeamento que perca `birthDate` na ficha passa. Correção: caso com os três opcionais e `toEqual` completo.
+- **I2: ordenações não distinguem o critério.** (a) Indicados: Bruno e Diana têm ids em ordem igual à do nome e foram inseridos em ordem inversa, mas nome e id coincidem, então ordenar só por id passaria; falta par em que `lower(full_name)` e `id` discordem e um nome com caixa/acento diferente (ex.: "álvaro" antes de "Bruno"). (b) Endereços e PIX: em C3 `createdAt` e id concordam (T1 com id 010, T2 com id 011), então ordenar só por id passa; falta caso com `createdAt` mais antigo no id maior. Correção: acrescentar esses dois casos.
+- **I3: A4 pede indicado inativo preservado, só o indicador inativo é testado.** Acrescentar `{ ...bruno, active: false }` e esperar `active: false` em `referrals`.
+- **I4: isolamento entre pessoas não testado.** Só Ana tem endereços e PIX; nada prova que a ficha não traz endereço, PIX ou indicados de outra pessoa (filtro `person_id` / `owner_person_id` trocado passaria). Correção: semear um endereço e uma chave de Carlos e conferir que ficam fora da ficha de Ana.
+
+### Nit
+- C6: o filtro `!JSON.stringify(call[0]).includes('\\"access\\"')` exclui as consultas de sessão por texto do SQL, frágil se o schema `access` for renomeado. Preferir contar a partir de um marcador (ex.: só consultas a `people.`).
+- C5 não confere `errors` com `field: "param"` (outros arquivos conferem).
+- Estado: `scenarios` vazio e sem `testShas`.

@@ -53,7 +53,9 @@
     },
     "testReview": {
       "status": "pending",
-      "note": "sem revisão formal dos testes registrada"
+      "worker": "sonnet",
+      "verdict": "needs_changes",
+      "note": "needs_changes: 1 bloqueante (teste do log exige o segredo no log, contra A6/C19), 4 importantes; ver revisao.md, seção 'Revisão dos testes'"
     },
     "implement": {
       "status": "done",

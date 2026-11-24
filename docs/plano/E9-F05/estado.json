@@ -18,8 +18,10 @@
       "note": "E9-T09"
     },
     "testReview": {
-      "status": "pending",
-      "note": "sem revisão formal dos testes registrada"
+      "status": "done",
+      "worker": "sonnet",
+      "verdict": "approved",
+      "note": "approved 24/11 (revisão independente): sem bloqueante, 4 importantes (opcionais preenchidos, ordenações que não distinguem critério, indicado inativo, isolamento entre pessoas); ver revisao.md"
     },
     "implement": {
       "status": "done",

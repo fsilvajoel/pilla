@@ -17,7 +17,9 @@
     },
     "testReview": {
       "status": "pending",
-      "note": "sem revisão dos testes registrada"
+      "worker": "sonnet",
+      "verdict": "needs_changes",
+      "note": "needs_changes: 1 bloqueante (spec sem login e config sem PILLA_AUTH_ENFORCED=false desde a E14; nunca executada), 4 importantes; ver revisao.md"
     },
     "implement": {
       "status": "done",
