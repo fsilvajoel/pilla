@@ -6,8 +6,11 @@
       "note": "cartão detalhado em docs/plano/E9.yaml e E9.md; sem plano.md por feature"
     },
     "refinement": {
-      "status": "pending",
-      "note": "sem refinamento funcional formal; frontend sem teste (ADR-0017, emenda de 19/11)"
+      "status": "done",
+      "verdict": "ajustado",
+      "round": 1,
+      "worker": "opus",
+      "note": "plano.md criado (E9-T19, commit 340ff7f); A1-A5 atendidos; erro ao abrir sem error.tsx (DEF-008); redirect no cliente (aceito); visual pendente (Joel); 1 pendência de PM. Ver revisao.md."
     },
     "implement": {
       "status": "done",

@@ -1,3 +1,33 @@
+# Refinamento funcional E9-F11
+
+refinador: refiner (Claude Opus)
+rodada: 1
+
+Refinamento feito **depois** dos testes (commit 01cecb3). A feature não tinha `plano.md`; escrevi o plano ligando
+A1 a A7 aos 7 testes de `apps/web/e2e/people.spec.ts` e ao `done` do cartão E9-T22. Só leitura; nenhum teste rodado.
+A revisão de testes abaixo (B1, I1 a I4) continua valendo; nada dela foi alterado.
+
+## Requisitos
+- [x] Plano criado com A1 a A7 (camada e2e), um por teste.
+- [x] O `done` do E9-T22 está todo coberto por algum A<n>.
+- [x] Estados vazio, carregando e erro: fora do e2e; ficam na revisão visual de F08, F09 e F10 (erro: DEF-008).
+
+## Cartões
+| Cartão | DoR | DoD |
+|---|---|---|
+| E9-T22 | ok | ver revisão de testes abaixo |
+
+## Veredito
+ajustado (rodada 1): o plano não existia.
+
+## Mudanças
+- plano.md criado. O teste de console ignora erros "status of 409" (esperados no caso de CPF repetido).
+
+## Pendências de PM
+- nenhuma.
+
+---
+
 # Revisão dos testes E9-F11 (etapa `testReview`)
 
 revisor: Claude Sonnet (revisão independente, 24/11/2026). Só leitura; nenhum código ou teste alterado.

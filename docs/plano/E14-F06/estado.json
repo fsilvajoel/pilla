@@ -6,8 +6,11 @@
       "commit": "e484b71"
     },
     "refinement": {
-      "status": "pending",
-      "note": "fora do fluxo: tela implementada antes do refino"
+      "status": "done",
+      "verdict": "ajustado",
+      "round": 1,
+      "worker": "opus",
+      "note": "plano.md (e484b71) conferido contra E14-T11, E14.md D4-D6/D12/D14 e o código (8b7af93); A1-A5 no molde fixo, A6 (Entrando.../API fora) e A7 (D14) acrescentados; A5 com API fora abre DEF-009; visual pendente (Joel); 1 pendência de PM. Ver revisao.md."
     },
     "implement": {
       "status": "done",
@@ -45,6 +48,14 @@
     },
     {
       "id": "A5",
+      "camadas": []
+    },
+    {
+      "id": "A6",
+      "camadas": []
+    },
+    {
+      "id": "A7",
       "camadas": []
     }
   ],

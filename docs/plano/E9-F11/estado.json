@@ -6,8 +6,11 @@
       "note": "cartão detalhado em docs/plano/E9.yaml e E9.md; sem plano.md por feature"
     },
     "refinement": {
-      "status": "pending",
-      "note": "sem refinamento funcional formal"
+      "status": "done",
+      "verdict": "ajustado",
+      "round": 1,
+      "worker": "opus",
+      "note": "plano.md criado ligando A1-A7 aos 7 testes de e2e/people.spec.ts (commit 01cecb3); revisão de testes mantida. Ver revisao.md."
     },
     "tests": {
       "status": "done",
