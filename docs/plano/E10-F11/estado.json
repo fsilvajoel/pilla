@@ -4,6 +4,173 @@
     "plan": {
       "status": "pending",
       "note": "rascunho do plano escrito; aguardando aprovação"
+    },
+    "tests": {
+      "status": "done",
+      "worker": "sonnet",
+      "commits": [
+        "90732fc",
+        "3f5db21"
+      ],
+      "note": "loans-version.http.test.ts (A2 a A4: versão do detalhe e 409 em ativar, cancelar e baixar), C1 em loan-views.test.ts (A1) e C4 em lib/api/loans.test.ts (A5), escritos em 24/11 com o código já existente"
+    },
+    "implement": {
+      "status": "done",
+      "worker": "claude",
+      "commits": [
+        "82dd433",
+        "84033e6"
+      ],
+      "note": "E10-T19: version no loanDetailResponse e If-Match com loan.version no web; já estava na branch, não escrito neste lote"
+    }
+  },
+  "sources": [
+    "packages/schemas/src/api/lending/loan-views.ts",
+    "apps/api/src/lending/application/loans-service.ts",
+    "apps/api/src/lending/http/loans.controller.ts",
+    "apps/web/lib/api/loans.ts"
+  ],
+  "domainSources": [],
+  "exemptSources": [],
+  "tests": [
+    "packages/schemas/src/api/lending/loan-views.test.ts",
+    "apps/api/src/lending/http/loans-version.http.test.ts",
+    "apps/web/lib/api/loans.test.ts"
+  ],
+  "e2e": [],
+  "regressionTests": [
+    "apps/api/src/lending/domain/loan-status.test.ts",
+    "apps/api/src/lending/domain/loan-transitions.test.ts",
+    "apps/api/src/lending/domain/reversal.test.ts",
+    "apps/api/src/lending/http/dashboard-pending.http.test.ts",
+    "apps/api/src/lending/http/dashboard-today.http.test.ts",
+    "apps/api/src/lending/http/default-terms-actor.http.test.ts",
+    "apps/api/src/lending/http/default-terms-update.http.test.ts",
+    "apps/api/src/lending/http/default-terms.http.test.ts",
+    "apps/api/src/lending/http/loans-activate.http.test.ts",
+    "apps/api/src/lending/http/loans-actor.http.test.ts",
+    "apps/api/src/lending/http/loans-draft.http.test.ts",
+    "apps/api/src/lending/http/loans-renegotiate.http.test.ts",
+    "apps/api/src/lending/http/loans-renew.http.test.ts",
+    "apps/api/src/lending/http/loans-write-off.http.test.ts",
+    "apps/api/src/lending/http/portal-loans.http.test.ts",
+    "apps/api/src/lending/infra/default-terms.test.ts",
+    "apps/api/src/lending/infra/installments.test.ts",
+    "apps/api/src/lending/infra/loan-repository.test.ts",
+    "apps/api/src/lending/infra/loans-account.test.ts",
+    "apps/api/src/lending/infra/loans.test.ts",
+    "apps/api/src/lending/public/loan-for-payment.test.ts",
+    "apps/api/src/lending/public/portfolio-figures.test.ts",
+    "apps/api/src/payments/http/allocation-preview.http.test.ts",
+    "apps/api/src/lending/http/loans-read.http.test.ts",
+    "apps/api/src/lending/http/payoff-quote.http.test.ts",
+    "apps/api/src/lending/application/loan-assessment.test.ts"
+  ],
+  "criteria": [
+    {
+      "id": "A1",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A2",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A3",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A4",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A5",
+      "camadas": [
+        "unit"
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "C1",
+      "criterio": "A1",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/lending/loan-views.test.ts",
+      "teste": "C1 (A1, E10-F11): the detail requires version as a positive integer, refusing text, fractions, zero and absence"
+    },
+    {
+      "id": "C2",
+      "criterio": "A2",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/loans-version.http.test.ts",
+      "teste": "C2 (A2): the detail of a new contract carries the stored version"
+    },
+    {
+      "id": "C3",
+      "criterio": "A3",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/loans-version.http.test.ts",
+      "teste": "C3 (A3): after a PATCH the detail version rises and activate with it answers 200"
+    },
+    {
+      "id": "C3-a",
+      "criterio": "A4",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/loans-version.http.test.ts",
+      "teste": "C3 (A4): activate with the version of before the edit answers 409 VERSION_CONFLICT, writing nothing"
+    },
+    {
+      "id": "C3-c",
+      "criterio": "A4",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/loans-version.http.test.ts",
+      "teste": "C3 (A4): cancel with the version of before the edit answers 409 VERSION_CONFLICT; with the detail version, 200"
+    },
+    {
+      "id": "C3-w",
+      "criterio": "A4",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/loans-version.http.test.ts",
+      "teste": "C3 (A4): write-off with the version of before the activation answers 409 VERSION_CONFLICT; with the detail version, 200"
+    },
+    {
+      "id": "C4",
+      "criterio": "A4",
+      "camada": "unit",
+      "arquivo": "apps/web/lib/api/loans.test.ts",
+      "teste": "C4 (A4, A5, E10-F11): ativar, cancelar, baixar e editar mandam exatamente a versão recebida, sem valor fixo"
+    },
+    {
+      "id": "C4-b",
+      "criterio": "A5",
+      "camada": "unit",
+      "arquivo": "apps/web/lib/api/loans.test.ts",
+      "teste": "C4 (A5, E10-F11): nenhum ponto de envio no web usa versão literal; todos leem loan.version"
+    }
+  ],
+  "testShas": {
+    "packages/schemas/src/api/lending/loan-views.test.ts": "85f32694a78bd8391a68be07e4b68a1bd219bd5c",
+    "apps/api/src/lending/http/loans-version.http.test.ts": "738041f400db7e2f33c58cee09c34a71b8c93ae1",
+    "apps/web/lib/api/loans.test.ts": "b07f61859991dfde2d81f9293109b1e5230a01b0"
+  },
+  "gates": {
+    "tests-reviewed": {
+      "status": "PASS",
+      "at": "2026-11-24T17:48:03.522Z",
+      "detail": "3 teste(s) com sha assinado"
+    },
+    "coverage": {
+      "status": "PASS",
+      "at": "2026-11-24T17:49:41.523Z",
+      "detail": "100% nos arquivos da feature em packages/schemas (src/api/lending/loan-views.ts); apps/api (src/lending/application/loans-service.ts, src/lending/http/loans.controller.ts); apps/web (lib/api/loans.ts)"
     }
   }
 }

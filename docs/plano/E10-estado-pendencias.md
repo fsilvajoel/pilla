@@ -66,3 +66,49 @@ foram preenchidos os `estado.json` e fechadas lacunas de teste. F05 a F10 não f
   Candidatos a mutação: `loan-assessment.ts` (encargos, status, cotação).
 - Aprovação dos planos (`plan` segue `pending`) e revisão visual da F08.
 - e2e de empréstimos não rodou neste lote (portas 3100/3101 de outro agente).
+
+# Lote 3 (F09 a F12), 24/11
+
+O código das quatro features já estava na branch (cartões E10-T17 a T21). Neste lote foram preenchidos os `estado.json`,
+fechadas lacunas de teste e corrigidos o e2e e os planos.
+
+## Preenchido (comprovável no repositório)
+- `estado.json` de F09, F11 e F12 (`sources`, `tests`, `criteria`, `scenarios` com o título real do `it`, `testShas` por
+  `git hash-object`, sem `--sign`); F11 leva `regressionTests` (os mesmos da F05, que exercitam `loans-service` e o controller).
+  Etapas `tests` e `implement` como `done`, com os commits e a nota do que é de cada um.
+- F10: `estado.json` como `outOfFlow` (igual E9-F07 e E10-F08): é só o spec e2e, sem `tests` vitest.
+- F11, testes novos (código já existia, então não houve vermelho): `loans-version.http.test.ts` (A2 a A4: versão do
+  detalhe; ativar, cancelar e baixar com a versão antiga dão 409 `VERSION_CONFLICT`, e com a versão do detalhe dão 200),
+  C1 em `loan-views.test.ts` (A1) e dois testes em `lib/api/loans.test.ts` (A4 e A5: o cliente manda exatamente a versão
+  recebida; busca no código garante que nenhum ponto de envio usa versão literal e que as telas leem `loan.version`).
+- F12: ids nos títulos de `edit-loan.test.ts` e `loan-actions.test.ts`; testes novos de borda da conversão do formulário
+  (vírgula, milhar, zero, taxa e parcelas fora do formato), do corpo do PATCH (só chaves de `updateLoanRequest`, sem
+  `personId`), de `canEdit` e dos erros em pt-BR. Plano com cenários C1 a C5 ligados a testes ou ao e2e. Não há teste
+  automático de que o formulário preserva o digitado após erro (A5, parte): fica na revisão visual.
+- F09: ids nos títulos (C1 a C5), texto exato do erro `RENEWAL_REQUIRES_INTEREST_PAID` em pt-BR e `rolloverPreview`.
+  Critérios do plano numerados (A1 a A6); A6 (typecheck e lint) é de ferramenta e ficou fora de `criteria`.
+- F10, e2e `apps/web/e2e/loans.e2e.ts`: C1 agora edita o rascunho pela tela da F12 (abre com 5.000,00, salva 6.000,00,
+  link Editar some depois de ativar). C4 agora cota a quitação e confere a RECUSA de renovar um contrato com parcelas
+  vencidas (primeiro vencimento em 2020), com a mensagem em pt-BR, ainda em `/renovar` e contrato seguindo ativo (antes
+  fazia uma renovação bem-sucedida, o que o plano e a RN-C08 não preveem sem pagamento). Usa só a pessoa criada pela API.
+
+## Decisão pendente do Joel (não mudei)
+- `LOAN_NOT_EDITABLE` (422) também é usado para "não ACTIVE" (`payoffQuote`, renovar e renegociar no `loans-service`;
+  alternativa `LOAN_NOT_ACTIVE`, 409). Citações ainda em 409 `LOAN_NOT_EDITABLE`: `docs/plano/E10.md` (linha 53), F03 (A7 e
+  contrato), F04 (A6 e domínio) e F12 (lista de erros do escopo). Código e testes usam 422.
+- Efeito na tela: o texto pt-BR de `LOAN_NOT_EDITABLE` em `loan-actions.ts` diz "Só contratos em rascunho podem ser
+  editados, ativados ou cancelados." e também aparece quando renovar, baixar ou cotar recusam um contrato que não está
+  ativo; a mensagem fica enganosa nesses casos. Se o Joel criar `LOAN_NOT_ACTIVE`, a tela ganha o texto próprio.
+
+## Gates rodados em 24/11
+| Feature | tests-reviewed (sem --sign) | coverage | expect-red | mutation | e2e |
+|---|---|---|---|---|---|
+| F09 | PASS | PASS (100%) | não rodado | não rodado | via F10 |
+| F10 | n/a (outOfFlow) | n/a | n/a | n/a | `loans.e2e.ts` 4 de 4 verdes |
+| F11 | PASS | PASS (100%, com `regressionTests`) | não rodado | não rodado | via F10 |
+| F12 | PASS | PASS (100%) | não rodado | não rodado | via F10 |
+
+## Fica para o Opus / Joel
+- `tests-reviewed --sign`, `expect-red` (código já existia) e `mutation`; `domainSources` segue `[]`.
+- Aprovação dos planos (`plan` segue `pending`) e revisão visual de F09 e F12 (renegociar e o aviso da quitação não têm e2e).
+- A decisão do nome do código acima.

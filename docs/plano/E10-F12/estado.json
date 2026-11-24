@@ -4,6 +4,187 @@
     "plan": {
       "status": "pending",
       "note": "rascunho do plano escrito; aguardando aprovação"
+    },
+    "tests": {
+      "status": "done",
+      "worker": "sonnet",
+      "commits": [
+        "3f5db21"
+      ],
+      "note": "ids de critério nos títulos e testes de lógica (conversão do formulário, canEdit, erros em pt-BR, If-Match) escritos em 24/11; a tela em si é coberta pelo E2E da F10"
+    },
+    "implement": {
+      "status": "done",
+      "worker": "claude",
+      "commits": [
+        "473ced5"
+      ],
+      "note": "E10-T21: tela /emprestimos/[id]/editar e link Editar; já estava na branch, não escrito neste lote"
+    },
+    "review": {
+      "status": "pending",
+      "note": "revisão visual no navegador não registrada; o E2E da F10 cobre parte das telas"
+    }
+  },
+  "sources": [
+    "apps/web/components/loans/edit-loan.ts",
+    "apps/web/components/loans/loan-actions.ts",
+    "apps/web/lib/api/loans.ts"
+  ],
+  "domainSources": [],
+  "exemptSources": [],
+  "tests": [
+    "apps/web/components/loans/edit-loan.test.ts",
+    "apps/web/components/loans/loan-actions.test.ts",
+    "apps/web/lib/api/loans.test.ts"
+  ],
+  "e2e": [],
+  "criteria": [
+    {
+      "id": "A1",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A2",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A3",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A4",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A5",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A6",
+      "camadas": [
+        "unit"
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "C1",
+      "criterio": "A6",
+      "camada": "unit",
+      "arquivo": "apps/web/components/loans/edit-loan.test.ts",
+      "teste": "C1 (A6, E10-F12): omits installmentCount for SINGLE_PAYMENT and sends typed notes"
+    },
+    {
+      "id": "C1-b",
+      "criterio": "A6",
+      "camada": "unit",
+      "arquivo": "apps/web/components/loans/edit-loan.test.ts",
+      "teste": "C1 (A6, E10-F12): converts reais with comma and thousands to cents and rates to bps"
+    },
+    {
+      "id": "C1-c",
+      "criterio": "A6",
+      "camada": "unit",
+      "arquivo": "apps/web/components/loans/edit-loan.test.ts",
+      "teste": "C1 (A6, E10-F12): refuses a zero amount, text and a rate outside the format"
+    },
+    {
+      "id": "C2",
+      "criterio": "A1",
+      "camada": "unit",
+      "arquivo": "apps/web/components/loans/edit-loan.test.ts",
+      "teste": "C2 (A1, E10-F12): fills the form from the loan detail"
+    },
+    {
+      "id": "C2-b",
+      "criterio": "A1",
+      "camada": "unit",
+      "arquivo": "apps/web/components/loans/edit-loan.test.ts",
+      "teste": "C2 (A1, E10-F12): falls back to MONTHLY for an unknown frequency"
+    },
+    {
+      "id": "C3",
+      "criterio": "A2",
+      "camada": "unit",
+      "arquivo": "apps/web/components/loans/edit-loan.test.ts",
+      "teste": "C3 (A2, E10-F12): round-trips the defaults into a PATCH body without type, person or empty notes"
+    },
+    {
+      "id": "C3-b",
+      "criterio": "A2",
+      "camada": "unit",
+      "arquivo": "apps/web/components/loans/edit-loan.test.ts",
+      "teste": "C3 (A2, E10-F12): the body has only keys of updateLoanRequest, with no personId"
+    },
+    {
+      "id": "C3-c",
+      "criterio": "A2",
+      "camada": "unit",
+      "arquivo": "apps/web/lib/api/loans.test.ts",
+      "teste": "C3 (A2, E10-F12): updateLoan, cancelLoan e activateLoan mandam If-Match com a versão"
+    },
+    {
+      "id": "C4",
+      "criterio": "A3",
+      "camada": "unit",
+      "arquivo": "apps/web/components/loans/loan-actions.test.ts",
+      "teste": "C4 (A3, A4, E10-F12): Ativar e Cancelar só em DRAFT"
+    },
+    {
+      "id": "C4-b",
+      "criterio": "A4",
+      "camada": "unit",
+      "arquivo": "apps/web/components/loans/loan-actions.test.ts",
+      "teste": "C4 (A3, A4, E10-F12): Editar só em DRAFT (link no detalhe e redirecionamento da rota)"
+    },
+    {
+      "id": "C5",
+      "criterio": "A5",
+      "camada": "unit",
+      "arquivo": "apps/web/components/loans/loan-actions.test.ts",
+      "teste": "C5 (A5, E10-F12): traduz códigos conhecidos e esconde erro desconhecido"
+    },
+    {
+      "id": "C5-b",
+      "criterio": "A5",
+      "camada": "unit",
+      "arquivo": "apps/web/components/loans/loan-actions.test.ts",
+      "teste": "C5 (A5, E10-F12): erros do PATCH viram texto em pt-BR e os campos recusados chegam à tela"
+    },
+    {
+      "id": "C5-c",
+      "criterio": "A5",
+      "camada": "unit",
+      "arquivo": "apps/web/components/loans/loan-actions.test.ts",
+      "teste": "C5 (A5, E10-F12): accepts a valid create body and ignores an issue that names no field"
+    }
+  ],
+  "testShas": {
+    "apps/web/components/loans/edit-loan.test.ts": "b599d34995eb8a307686b65a1cbc75291c9cdde3",
+    "apps/web/components/loans/loan-actions.test.ts": "047dd340dd22590f1aa930ba74f05cf6ab953d5d",
+    "apps/web/lib/api/loans.test.ts": "b07f61859991dfde2d81f9293109b1e5230a01b0"
+  },
+  "gates": {
+    "tests-reviewed": {
+      "status": "PASS",
+      "at": "2026-11-24T17:47:56.149Z",
+      "detail": "3 teste(s) com sha assinado"
+    },
+    "coverage": {
+      "status": "PASS",
+      "at": "2026-11-24T17:47:57.967Z",
+      "detail": "100% nos arquivos da feature em apps/web (components/loans/edit-loan.ts, components/loans/loan-actions.ts, lib/api/loans.ts)"
     }
   }
 }
