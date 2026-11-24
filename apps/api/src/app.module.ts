@@ -6,6 +6,7 @@ import { AUTH_ENFORCED } from "./access/http/auth-enforced";
 import { HealthController } from "./core/http/health.controller";
 import type { ApiEnv } from "./core/http/env";
 import { OpenApiController } from "./core/http/openapi";
+import { SearchController } from "./core/http/search.controller";
 import { AccountsController } from "./treasury/http/accounts.controller";
 import { TreasurySummaryController } from "./treasury/http/treasury-summary.controller";
 import { LendingModule } from "./lending/lending.module";
@@ -30,7 +31,13 @@ export class AppModule implements OnApplicationShutdown {
       module: AppModule,
       global: true,
       imports: [PeopleModule, LendingModule, PaymentsModule, AccessModule],
-      controllers: [HealthController, OpenApiController, AccountsController, TreasurySummaryController],
+      controllers: [
+        HealthController,
+        OpenApiController,
+        SearchController,
+        AccountsController,
+        TreasurySummaryController,
+      ],
       providers: [
         { provide: DATABASE_HANDLE, useFactory: (): DatabaseHandle => createDatabase(env.databaseUrl) },
         { provide: DATABASE, useFactory: (handle: DatabaseHandle) => handle.db, inject: [DATABASE_HANDLE] },
