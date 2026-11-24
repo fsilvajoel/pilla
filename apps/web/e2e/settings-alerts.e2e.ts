@@ -63,14 +63,14 @@ async function readLateFee(page: Page): Promise<string> {
   await page.goto("/configuracoes");
   await expect(page.getByRole("heading", { level: 1, name: "Configurações" })).toBeVisible();
   const field = page.getByLabel("Multa por atraso (%)");
-  await expect(field).toHaveValue(/^\d+,\d{2}$/); // o valor só aparece com o formulário hidratado
+  await expect(field).toHaveValue(/^[\d.]+,\d{2}$/); // o valor só aparece com o formulário hidratado
   return field.inputValue();
 }
 
 async function saveLateFee(page: Page, value: string): Promise<void> {
   await page.goto("/configuracoes");
   const field = page.getByLabel("Multa por atraso (%)");
-  await expect(field).toHaveValue(/^\d+,\d{2}$/); // espera hidratar antes de digitar
+  await expect(field).toHaveValue(/^[\d.]+,\d{2}$/); // espera hidratar antes de digitar
   await field.fill(value);
   await page.getByRole("button", { name: "Salvar" }).click();
   await expect(page.getByRole("status")).toHaveText("Parâmetros atualizados.");
@@ -84,11 +84,11 @@ function otherFee(current: string): string {
 test("shows the seeded terms, saves a new late fee and keeps it after reload", async ({ page }) => {
   const errors = watchConsole(page);
   const original = await readLateFee(page);
-  expect(original).toMatch(/^\d+,\d{2}$/);
-  await expect(page.getByLabel("Juros de mora (% ao mês)")).toHaveValue(/^\d+,\d{2}$/);
+  expect(original).toMatch(/^[\d.]+,\d{2}$/);
+  await expect(page.getByLabel("Juros de mora (% ao mês)")).toHaveValue(/^[\d.]+,\d{2}$/);
   await expect(page.getByLabel("Carência (dias)")).toHaveValue(/^\d+$/);
-  await expect(page.getByLabel("Taxa de juros sugerida (% ao mês)")).toHaveValue(/^\d+,\d{2}$/);
-  await expect(page.getByLabel("Passo de arredondamento (R$)")).toHaveValue(/^\d+,\d{2}$/);
+  await expect(page.getByLabel("Taxa de juros sugerida (% ao mês)")).toHaveValue(/^[\d.]+,\d{2}$/);
+  await expect(page.getByLabel("Passo de arredondamento (R$)")).toHaveValue(/^[\d.]+,\d{2}$/);
 
   const changed = otherFee(original);
   try {

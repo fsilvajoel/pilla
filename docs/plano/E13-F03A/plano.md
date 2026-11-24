@@ -50,7 +50,7 @@ Cartões: `docs/plano/E13.yaml` (E13-T05, tela: `skills` shadcn, tailwind-css, r
 Espaços em volta são aparados. A conversão usa inteiros (`parseReais`, BigInt); nunca `parseFloat` nem multiplicação por 100 em ponto flutuante (ADR-0004).
 
 ## Riscos
-- Defeito suspeito (conferir antes de testar): `toFormValues` usa `formatReais`, que põe separador de milhar. O passo no teto (100000 centavos) vira "1.000,00", que não passa em `^\d+,\d{2}$`; reabrir `/configuracoes` com o passo máximo e salvar sem editar daria "Use o formato 0,00". Cenário C9 cobre; corrigir tirando o ponto do texto do formulário (decisão técnica, não de produto).
+- Defeito suspeito (conferir antes de testar): `toFormValues` usa `formatReais`, que põe separador de milhar. O passo no teto (100000 centavos) vira "1.000,00", que não passa em `^\d+,\d{2}$`; reabrir `/configuracoes` com o passo máximo e salvar sem editar daria "Use o formato 0,00". Cenário C9 cobre; corrigido aceitando o ponto de milhar na validação (decisão técnica, não de produto).
 - Formato rígido ("2" não é aceito, só "2,00"): é o comportamento atual; relaxar é decisão de UX, fora desta feature.
 - Salvar valores iguais aos vigentes responde 200 sem nova vigência (F01 A9); a tela mostra o mesmo "Parâmetros atualizados.".
 
@@ -134,7 +134,7 @@ F01 (`PUT`), E10-T15 (cliente), E9-T13 (shell, `FormField`, `PageHeader`), E9-T1
 ### A10: teto do passo reabre sem erro
 - entrada: termos com `roundingStepCents: 100000` carregados no formulário e salvos sem edição
 - domínio: passo no teto da API
-- saída: o campo mostra um texto que a própria validação aceita (sem separador de milhar) e o `PUT` leva 100000
+- saída: o campo mostra um texto que a própria validação aceita (a validação aceita o ponto de milhar de `formatReais`) e o `PUT` leva 100000
 - erro: nenhum
 - fonte: E13-F01 (teto R$ 1.000); ADR-0004
 - camada: unit
@@ -161,4 +161,4 @@ F01 (`PUT`), E10-T15 (cliente), E9-T13 (shell, `FormField`, `PageHeader`), E9-T1
 - `apps/web/e2e/settings-alerts.e2e.ts` (camada e2e, arquivo da F04A; C10 a C13)
 
 ## Pendências
-- nenhuma de produto. O defeito suspeito do passo no teto (A10) é técnico e vai para `docs/defeitos` se o teste C9 confirmar.
+- nenhuma de produto. O defeito do passo no teto (A10) foi confirmado pelo C9 e corrigido (regex aceita milhar com ponto); nota em `docs/defeitos/D7.md`.

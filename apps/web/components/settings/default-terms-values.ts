@@ -34,7 +34,8 @@ export function toFormValues(terms: DefaultTermsResponse): DefaultTermsFormValue
   };
 }
 
-const DECIMAL = /^\d+,\d{2}$/;
+/** Aceita o milhar com ponto que `formatReais` escreve ("1.000,00"), como o `REAIS` de `parseReais`. */
+const DECIMAL = /^(?:\d{1,3}(?:\.\d{3})*|\d+),\d{2}$/;
 const INTEGER = /^\d+$/;
 
 export type ParsedTerms =

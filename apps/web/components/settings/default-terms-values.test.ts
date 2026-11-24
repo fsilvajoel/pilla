@@ -31,4 +31,14 @@ describe("default terms form values", () => {
       fieldErrors: { lateFee: "Use o formato 0,00", gracePeriodDays: "Use somente números inteiros" },
     });
   });
+
+  it.each([100000, 123456789])("reabre e salva %i centavos com separador de milhar", (step) => {
+    const terms = { ...response, roundingStepCents: step };
+    expect(toUpdateRequest(toFormValues(terms))).toEqual({ ok: true, data: terms });
+  });
+
+  it.each(["1.00", "10,5", "1.0000,00", "1.00.000,00", ".100,00"])("recusa %s", (raw) => {
+    const result = toUpdateRequest({ ...toFormValues(response), roundingStep: raw });
+    expect(result).toEqual({ ok: false, fieldErrors: { roundingStep: "Use o formato 0,00" } });
+  });
 });
