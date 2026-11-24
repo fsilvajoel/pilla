@@ -91,5 +91,143 @@
     "apps/api/src/payments/public/pending-payments.test.ts",
     "apps/api/src/lending/http/dashboard-today.http.test.ts"
   ],
-  "e2e": []
+  "e2e": [],
+  "scenarios": [
+    {
+      "id": "C1",
+      "criterio": "A1",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/public/pending-payments.test.ts",
+      "teste": "C23 (A17): returns only PENDING_REVIEW rows, whatever the loan"
+    },
+    {
+      "id": "C2",
+      "criterio": "A1",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/public/pending-payments.test.ts",
+      "teste": "C23 (A17): an empty queue is count 0, total 0 and no items"
+    },
+    {
+      "id": "C3",
+      "criterio": "A2",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/public/pending-payments.test.ts",
+      "teste": "C24 (A17): goes from the oldest to the newest, ties by id"
+    },
+    {
+      "id": "C4",
+      "criterio": "A1",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/public/pending-payments.test.ts",
+      "teste": "C27 (A19): each item is the contract of the E13: ids, values and registeredAt, nothing else"
+    },
+    {
+      "id": "C4b",
+      "criterio": "A1",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/public/pending-payments.test.ts",
+      "teste": "C27 (A19): returns plain objects, not Drizzle rows"
+    },
+    {
+      "id": "C5",
+      "criterio": "A3",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/dashboard-pending.http.test.ts",
+      "teste": "C5 (A3): totals count and sum every PENDING_REVIEW payment"
+    },
+    {
+      "id": "C6",
+      "criterio": "A4",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/dashboard-pending.http.test.ts",
+      "teste": "C6 (A4): each item carries payment, contract and person fields"
+    },
+    {
+      "id": "C7",
+      "criterio": "A2",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/dashboard-pending.http.test.ts",
+      "teste": "C7 (A2 of the port, plano rule): oldest createdAt first, ties by id"
+    },
+    {
+      "id": "C8",
+      "criterio": "A5",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/dashboard-pending.http.test.ts",
+      "teste": "C8 (A5): a payment on a DRAFT loan is included with loanStatus DRAFT"
+    },
+    {
+      "id": "C9",
+      "criterio": "A7",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/dashboard-pending.http.test.ts",
+      "teste": "C9 (A7): CONFIRMED and REVERSED payments never appear"
+    },
+    {
+      "id": "C10",
+      "criterio": "A6",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/dashboard-pending.http.test.ts",
+      "teste": "C10 (A6): once the payment leaves PENDING_REVIEW (confirmed) it leaves the block"
+    },
+    {
+      "id": "C11",
+      "criterio": "A4",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/dashboard-pending.http.test.ts",
+      "teste": "C11: payments of several people and contracts resolve their own person and loan number"
+    },
+    {
+      "id": "C12",
+      "criterio": "A8",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/dashboard-pending.http.test.ts",
+      "teste": "C12: without pending payments the block is {count 0, totalCents 0, items []}"
+    },
+    {
+      "id": "C14",
+      "criterio": "A10",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/dashboard-pending.http.test.ts",
+      "teste": "C14: a pending payment whose contract does not exist answers 500 instead of a partial item"
+    },
+    {
+      "id": "C15",
+      "criterio": "A9",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/dashboard-pending.http.test.ts",
+      "teste": "C15 (A9): with more than 200 pending payments the block has 200 items and count and total of all"
+    },
+    {
+      "id": "C16",
+      "criterio": "A1",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/public/pending-payments.test.ts",
+      "teste": "C26 (A19): the default limit is 50 and the largest is 200"
+    },
+    {
+      "id": "C15c",
+      "criterio": "A3",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/public/pending-payments.test.ts",
+      "teste": "C25 (A18): count and totalCents cover every pending row, not only the page"
+    }
+  ],
+  "gates": {
+    "expect-red": {
+      "status": "FAIL",
+      "at": "2026-11-24T15:24:22.046Z",
+      "detail": "testes não estão vermelhos; apps/api/src/lending/http/dashboard-pending.http.test.ts: 10 teste(s) passaram sem implementação (teste que não testa nada); apps/api/src/payments/public/pending-payments.test.ts: 8 teste(s) passaram sem implementação (teste que não testa nada); apps/api/src/lending/http/dashboard-today.http.test.ts: 28 teste(s) passaram sem implementação (teste que não testa nada)"
+    },
+    "tests-reviewed": {
+      "status": "FAIL",
+      "at": "2026-11-24T15:24:22.189Z",
+      "detail": "testes sem revisão assinada; estado sem `testShas`: após a aprovação do reviewer rode `pnpm gate tests-reviewed <feature> --sign`"
+    },
+    "coverage": {
+      "status": "PASS",
+      "at": "2026-11-24T15:24:39.137Z",
+      "detail": "100% nos arquivos da feature em apps/api (src/payments/public/pending-payments.ts, src/payments/infra/pending-reader.ts, src/lending/application/dashboard-today.ts, src/lending/application/dashboard-service.ts)"
+    }
+  }
 }
