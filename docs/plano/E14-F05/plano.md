@@ -6,7 +6,7 @@ Plano da feature. Cartões: E14-T09 (testes) e E14-T10 (implementação). Refer�
 
 Entra:
 - `access/application/seed-admin.ts`: `seedAdmin(db, {username, password}) → "created" | "updated"`. Cria admin ativo (id uuid v7, hash argon2id) ou, se o nome já existe, troca o hash, reativa, sobe `version` e mantém o id.
-- `apps/api/scripts/seed-admin.mts` e o script `db:seed-admin` no `package.json` da API: `pnpm --filter @pilla/api db:seed-admin -- --username <nome>`. Senha lida do terminal sem eco, duas vezes; fora de TTY, uma linha do stdin. Recusa `DATABASE_URL` que não seja localhost (como o `seed.mts`). Imprime só "created" ou "updated" e o nome.
+- `apps/api/scripts/seed-admin.mts` e o script `db:seed-admin` no `package.json` da API: `pnpm --filter @pilla/api db:seed-admin --username <nome>`. Senha lida do terminal sem eco, duas vezes; fora de TTY, uma linha do stdin. Recusa `DATABASE_URL` que não seja localhost (como o `seed.mts`). Imprime só "created" ou "updated" e o nome.
 - Duas linhas no `apps/api/README.md`.
 
 Fora: tela de cadastro de admin, troca de senha pela tela, recuperação por e-mail (pendência E14-T09); variável de ambiente nova (nenhuma senha em env ou arquivo).
