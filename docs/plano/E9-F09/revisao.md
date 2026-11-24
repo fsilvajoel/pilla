@@ -32,3 +32,5 @@ ajustado (rodada 1): o plano não existia; estado de erro faltando (DEF-008).
 ## Pendências de PM
 - O cartão fala de "máscaras de CPF e telefone só de exibição"; o formulário não mascara a digitação (só placeholder
   e descrição). Quer máscara na digitação?
+
+_Nota (24/11): DEF-008 tratado com `apps/web/app/(admin)/pessoas/error.tsx` (commit 05db605); falta a revisão visual com a API parada._
