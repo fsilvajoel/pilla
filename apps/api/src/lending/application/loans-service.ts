@@ -245,7 +245,7 @@ export class LoansService {
     request: ActivateLoanRequest,
     actor: RequestActor,
   ): Promise<LoanDraftResponse> {
-    if (!(await isActiveAccount(this.db, request.accountId))) {
+    if (request.accountId !== undefined && !(await isActiveAccount(this.db, request.accountId))) {
       throw new ProblemException("VALIDATION_FAILED", "Dados inválidos.", [
         { field: "accountId", message: "Conta não encontrada ou inativa." },
       ]);
@@ -269,9 +269,16 @@ export class LoansService {
       if (current.originLoanId !== null && (origin === null || origin.status !== "ACTIVE")) {
         throw new ProblemException("LOAN_NOT_ACTIVE", "O contrato de origem não está mais ativo.");
       }
+      // DEC-E10-01: sem conta no pedido, renovação e renegociação herdam a da origem.
+      const accountId = request.accountId ?? origin?.accountId ?? null;
+      if (accountId === null) {
+        throw new ProblemException("VALIDATION_FAILED", "Dados inválidos.", [
+          { field: "accountId", message: "Informe a conta de desembolso." },
+        ]);
+      }
       const schedule = generateSchedule(scheduleInputOf(current, request.disbursedAt));
       const now = new Date();
-      const activated = await store.activate(id, request.disbursedAt, request.accountId);
+      const activated = await store.activate(id, request.disbursedAt, accountId);
       await store.insertInstallments(
         schedule.map((item) => ({
           id: newId(),
@@ -294,7 +301,7 @@ export class LoansService {
           payload: {
             loanId: id,
             personId: activated.personId,
-            accountId: request.accountId,
+            accountId,
             principalCents: activated.principalCents,
             disbursedAt: request.disbursedAt,
             ...(activated.originLoanId === null || activated.originType === null
@@ -452,6 +459,7 @@ export class LoansService {
       loanNumber: loan.loanNumber,
       personId: loan.personId,
       personName: personNameOf(names, loan.personId),
+      originLoanId: loan.originLoanId,
       type: loanTypeSchema.parse(loan.type),
       status: loan.status,
       version: loan.version,

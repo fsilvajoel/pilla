@@ -293,6 +293,7 @@ type DetailBody = {
   frequency: { unit: string };
   disbursedAt: string | null;
   personName: string;
+  originLoanId: string | null;
   installments: { number: number; paidCents: number; lateChargesCents: number; status: string }[];
   code?: string;
 };
@@ -320,6 +321,14 @@ describe("GET /api/v1/loans/{id} (E10-F05, A4 to A6)", () => {
       paidCents: 180000,
       outstandingCents: 425000,
     });
+  });
+
+  it("C7c (DEF-011): exposes originLoanId, null on a normal contract and the origin on a rollover draft", async () => {
+    await seedLoan({ id: A, number: "2026-0001" });
+    await seedLoan({ id: B, number: "2026-0002", status: "DRAFT" });
+    await client.query("update lending.loans set origin_loan_id = $1, origin_type = 'RENEWAL' where id = $2", [A, B]);
+    expect((await detail(A)).body.originLoanId).toBeNull();
+    expect((await detail(B)).body.originLoanId).toBe(A);
   });
 
   it("C7b: exposes the real row version, so an edit bumps it and activate works with the new one", async () => {

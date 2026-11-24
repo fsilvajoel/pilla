@@ -500,6 +500,7 @@ const cases: BodyCase[] = [
       personName: "Maria da Silva",
       status: "ACTIVE",
       version: 2,
+      originLoanId: null,
       standing: "CURRENT",
       contractedAt: "2026-11-14",
       disbursedAt: "2026-11-14",
