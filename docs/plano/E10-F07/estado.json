@@ -4,6 +4,13 @@
     "plan": {
       "status": "done",
       "note": "plano aprovado pelo Joel em 24/11/2026 (aprovação em bloco, card A); rascunho do plano escrito; aguardando aprovação"
+    },
+    "refinement": {
+      "status": "done",
+      "verdict": "ajustado",
+      "round": 1,
+      "worker": "opus",
+      "note": "refinamento após a implementação; 404 e If-Match ausente no contrato; DEC-E10-05 no risco; C5-schema duplicado e C7b fora do estado; ver revisao.md"
     }
   },
   "sources": [
