@@ -35,6 +35,7 @@ import { problemSchema } from "./problem";
 import { accountEntryRequest, accountEntryResponse } from "./treasury/account-entry";
 import { accountStatementQuery, accountStatementResponse } from "./treasury/account-statement";
 import { accountListResponse } from "./treasury/account-summary";
+import { searchQuery, searchResponse } from "./core/search";
 import { treasurySummaryQuery, treasurySummaryResponse } from "./treasury/treasury-summary";
 
 // RFC-004 §3–§6. Ids fictícios em UUID v7; CPFs fictícios com dígitos válidos.
@@ -585,6 +586,18 @@ const cases: BodyCase[] = [
     schema: accountListResponse,
     body: { items: [{ id: id(4), name: "Conta principal", active: true, balanceCents: 1000000 }] },
     invalid: { items: [{ id: id(4), name: "", active: true }] },
+  },
+  {
+    name: "searchQuery",
+    schema: searchQuery,
+    body: { q: "ana" },
+    invalid: { q: "a" },
+  },
+  {
+    name: "searchResponse",
+    schema: searchResponse,
+    body: { results: [{ kind: "person", id: id(1), label: "Ana Souza", detail: "CPF final 725" }] },
+    invalid: { results: [{ kind: "other", id: "x", label: "", detail: "" }] },
   },
   {
     name: "treasurySummaryQuery",
