@@ -171,18 +171,32 @@
       "teste": "reabre e salva %i centavos com separador de milhar"
     },
     {
+      "id": "C10",
+      "criterio": "A6",
+      "camada": "e2e",
+      "arquivo": "apps/web/e2e/settings-alerts.e2e.ts",
+      "teste": "E13-F03A A6: opens with the current values in the table format and the fixed notice"
+    },
+    {
       "id": "C11",
       "criterio": "A7",
       "camada": "e2e",
       "arquivo": "apps/web/e2e/settings-alerts.e2e.ts",
-      "teste": "shows the seeded terms, saves a new late fee and keeps it after reload"
+      "teste": "E13-F03A A7: saves a new late fee and keeps it after reload"
     },
     {
       "id": "C12",
       "criterio": "A8",
       "camada": "e2e",
       "arquivo": "apps/web/e2e/settings-alerts.e2e.ts",
-      "teste": "CA-10: a contract created before the change keeps the old late fee, one created after gets the new one"
+      "teste": "E13-F03A A8 (E13-F04A A3, CA-10): a contract created before the change keeps the old late fee, one created after gets the new one"
+    },
+    {
+      "id": "C13",
+      "criterio": "A9",
+      "camada": "e2e",
+      "arquivo": "apps/web/e2e/settings-alerts.e2e.ts",
+      "teste": "E13-F03A A9: the Configurações menu item leads to /configuracoes and marks the active route"
     }
   ],
   "gates": {

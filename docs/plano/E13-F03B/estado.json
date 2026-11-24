@@ -97,32 +97,60 @@
   ],
   "scenarios": [
     {
+      "id": "C8",
+      "criterio": "A8",
+      "camada": "unit",
+      "arquivo": "apps/web/lib/api/dashboard.test.ts",
+      "teste": "getDashboardToday faz GET /dashboard/today e parseia a resposta"
+    },
+    {
+      "id": "C1",
+      "criterio": "A1",
+      "camada": "e2e",
+      "arquivo": "apps/web/e2e/settings-alerts.e2e.ts",
+      "teste": "E13-F03B A1: shows the title, the reference date and the three blocks in order"
+    },
+    {
+      "id": "C2",
+      "criterio": "A2",
+      "camada": "e2e",
+      "arquivo": "apps/web/e2e/settings-alerts.e2e.ts",
+      "teste": "E13-F03B A2: each block title carries the count and the total of the response, and the rows are its items"
+    },
+    {
       "id": "C3",
       "criterio": "A3",
       "camada": "e2e",
       "arquivo": "apps/web/e2e/settings-alerts.e2e.ts",
-      "teste": "lists installments due today, this week and overdue in their blocks, linking to the contract"
+      "teste": "E13-F03B A3, A4, A6 (E13-F04A A4, A5, A6): lists installments due today, this week and overdue in their blocks, linking to the contract"
     },
     {
       "id": "C4",
       "criterio": "A4",
       "camada": "e2e",
       "arquivo": "apps/web/e2e/settings-alerts.e2e.ts",
-      "teste": "lists installments due today, this week and overdue in their blocks, linking to the contract"
+      "teste": "E13-F03B A3, A4, A6 (E13-F04A A4, A5, A6): lists installments due today, this week and overdue in their blocks, linking to the contract"
+    },
+    {
+      "id": "C5",
+      "criterio": "A5",
+      "camada": "e2e",
+      "arquivo": "apps/web/e2e/settings-alerts.e2e.ts",
+      "teste": "E13-F03B A5: an empty block shows its empty text and a block with items does not"
     },
     {
       "id": "C6",
       "criterio": "A6",
       "camada": "e2e",
       "arquivo": "apps/web/e2e/settings-alerts.e2e.ts",
-      "teste": "lists installments due today, this week and overdue in their blocks, linking to the contract"
+      "teste": "E13-F03B A3, A4, A6 (E13-F04A A4, A5, A6): lists installments due today, this week and overdue in their blocks, linking to the contract"
     },
     {
-      "id": "C8",
-      "criterio": "A8",
-      "camada": "unit",
-      "arquivo": "apps/web/lib/api/dashboard.test.ts",
-      "teste": "getDashboardToday faz GET /dashboard/today e parseia a resposta"
+      "id": "C7",
+      "criterio": "A7",
+      "camada": "e2e",
+      "arquivo": "apps/web/e2e/settings-alerts.e2e.ts",
+      "teste": "E13-F03B A7: the Alertas menu item is marked as the active route and the console stays clean"
     }
   ],
   "gates": {
