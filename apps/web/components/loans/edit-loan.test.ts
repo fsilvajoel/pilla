@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LoanDetailResponse } from "@pilla/schemas";
+import { updateLoanRequest } from "@pilla/schemas";
 import { editLoanFormDefaults, presetOfFrequency, toUpdateLoanRequest } from "./edit-loan";
 
 const loan = {
@@ -14,7 +15,7 @@ const loan = {
 } as LoanDetailResponse;
 
 describe("edit loan form", () => {
-  it("fills the form from the loan detail", () => {
+  it("C2 (A1, E10-F12): fills the form from the loan detail", () => {
     const values = editLoanFormDefaults(loan);
     expect(values).toMatchObject({
       monthlyRate: "6,33",
@@ -25,7 +26,7 @@ describe("edit loan form", () => {
     expect(values.internalNotes).toBe("");
   });
 
-  it("round-trips the defaults into a PATCH body without type or empty notes", () => {
+  it("C3 (A2, E10-F12): round-trips the defaults into a PATCH body without type, person or empty notes", () => {
     expect(toUpdateLoanRequest(editLoanFormDefaults(loan), "INSTALLMENT")).toEqual({
       principalCents: 500000,
       monthlyInterestRateBps: 633,
@@ -38,7 +39,7 @@ describe("edit loan form", () => {
     });
   });
 
-  it("omits installmentCount for SINGLE_PAYMENT and sends typed notes", () => {
+  it("C1 (A6, E10-F12): omits installmentCount for SINGLE_PAYMENT and sends typed notes", () => {
     const body = toUpdateLoanRequest(
       { ...editLoanFormDefaults(loan), installmentCount: "1", internalNotes: "obs" },
       "SINGLE_PAYMENT",
@@ -47,7 +48,31 @@ describe("edit loan form", () => {
     expect(body.internalNotes).toBe("obs");
   });
 
-  it("falls back to MONTHLY for an unknown frequency", () => {
+  it("C2 (A1, E10-F12): falls back to MONTHLY for an unknown frequency", () => {
     expect(presetOfFrequency({ unit: "DAY", interval: 3 })).toBe("MONTHLY");
+  });
+
+  it("C1 (A6, E10-F12): converts reais with comma and thousands to cents and rates to bps", () => {
+    const values = { ...editLoanFormDefaults(loan), amount: "12.345,67", monthlyRate: "0,01", lateFee: "0,00" };
+    const body = toUpdateLoanRequest(values, "INSTALLMENT");
+    expect(body.principalCents).toBe(1234567);
+    expect(body.monthlyInterestRateBps).toBe(1);
+    expect(body.lateFeeBps).toBe(0);
+  });
+
+  it("C1 (A6, E10-F12): refuses a zero amount, text and a rate outside the format", () => {
+    const base = editLoanFormDefaults(loan);
+    expect(() => toUpdateLoanRequest({ ...base, amount: "0,00" }, "INSTALLMENT")).toThrow();
+    expect(() => toUpdateLoanRequest({ ...base, amount: "abc" }, "INSTALLMENT")).toThrow();
+    expect(() => toUpdateLoanRequest({ ...base, monthlyRate: "6.33" }, "INSTALLMENT")).toThrow();
+    expect(() => toUpdateLoanRequest({ ...base, installmentCount: "2,5" }, "INSTALLMENT")).toThrow();
+  });
+
+  it("C3 (A2, E10-F12): the body has only keys of updateLoanRequest, with no personId", () => {
+    const body = toUpdateLoanRequest({ ...editLoanFormDefaults(loan), internalNotes: "obs" }, "INSTALLMENT");
+    const allowed = Object.keys(updateLoanRequest.shape);
+    expect(Object.keys(body).every((key) => allowed.includes(key))).toBe(true);
+    expect(allowed).not.toContain("personId");
+    expect(body).not.toHaveProperty("personId");
   });
 });

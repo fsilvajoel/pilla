@@ -10,11 +10,11 @@ const quote = {
 };
 
 describe("rolloverPreview", () => {
-  it("renewal carries only the open principal", () => {
+  it("C2 (A2, E10-F09): renewal carries only the open principal", () => {
     expect(rolloverPreview("RENEWAL", quote)).toEqual({ newPrincipalCents: 360000, capitalizedCents: 0 });
   });
 
-  it("renegotiation carries the whole balance and capitalizes interest and charges", () => {
+  it("C2 (A2, E10-F09): renegotiation carries the whole balance and capitalizes interest and charges", () => {
     expect(rolloverPreview("RENEGOTIATION", quote)).toEqual({ newPrincipalCents: 425000, capitalizedCents: 65000 });
   });
 });

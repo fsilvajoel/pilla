@@ -3,12 +3,14 @@ import { parseProblem } from "@/lib/api/problem";
 import {
   canActivate,
   canCancel,
+  canEdit,
   canRegisterPayment,
   canRollover,
   checkActivateLoan,
   checkCreateLoan,
   checkRenegotiateLoan,
   checkRenewLoan,
+  checkUpdateLoan,
   checkWriteOffLoan,
   formatDateBr,
   parseLoanFilters,
@@ -18,7 +20,7 @@ import {
 const ID = "01890a5d-ac96-774b-bcce-b302099a8057";
 
 describe("loan-actions", () => {
-  it("Ativar e Cancelar só em DRAFT", () => {
+  it("C4 (A3, A4, E10-F12): Ativar e Cancelar só em DRAFT", () => {
     expect(canActivate("DRAFT")).toBe(true);
     expect(canCancel("DRAFT")).toBe(true);
     for (const s of ["ACTIVE", "PAID_OFF", "RENEWED", "RENEGOTIATED", "WRITTEN_OFF", "CANCELLED"] as const) {
@@ -29,7 +31,7 @@ describe("loan-actions", () => {
     expect(canRegisterPayment("DRAFT")).toBe(false);
   });
 
-  it("traduz códigos conhecidos e esconde erro desconhecido", () => {
+  it("C5 (A5, E10-F12): traduz códigos conhecidos e esconde erro desconhecido", () => {
     const conflict = toLoanActionError(
       parseProblem(409, { title: "Conflito", status: 409, code: "VERSION_CONFLICT", detail: "d" }),
     );
@@ -57,14 +59,14 @@ describe("loan-actions", () => {
     expect(parseLoanFilters({ status: "XX", standing: "Y" })).toEqual({});
   });
 
-  it("renovar, renegociar, baixar e cotar só em ACTIVE", () => {
+  it("C1 (A1, E10-F09): renovar, renegociar, baixar e cotar só em ACTIVE", () => {
     expect(canRollover("ACTIVE")).toBe(true);
     for (const s of ["DRAFT", "PAID_OFF", "RENEWED", "RENEGOTIATED", "WRITTEN_OFF", "CANCELLED"] as const) {
       expect(canRollover(s)).toBe(false);
     }
   });
 
-  it("valida renovação, renegociação e baixa", () => {
+  it("C4 (A4, E10-F09): valida renovação, renegociação e baixa (motivo obrigatório)", () => {
     expect(checkRenewLoan({ firstDueDate: "2026-12-20" }).ok).toBe(true);
     expect(checkRenewLoan({}).ok).toBe(false);
     expect(checkRenegotiateLoan({ firstDueDate: "2026-12-20", installmentCount: 4 }).ok).toBe(true);
@@ -75,10 +77,41 @@ describe("loan-actions", () => {
     if (!empty.ok) expect(Object.keys(empty.fieldErrors)).toContain("reason");
   });
 
-  it("traduz RENEWAL_REQUIRES_INTEREST_PAID", () => {
+  it("C3 (A3, E10-F09): traduz RENEWAL_REQUIRES_INTEREST_PAID para pt-BR", () => {
     const refused = toLoanActionError(
       parseProblem(422, { title: "x", status: 422, code: "RENEWAL_REQUIRES_INTEREST_PAID", detail: "d" }),
     );
-    expect(refused.message).toContain("juros ou encargos vencidos");
+    expect(refused.code).toBe("RENEWAL_REQUIRES_INTEREST_PAID");
+    expect(refused.message).toBe(
+      "Há juros ou encargos vencidos em aberto. Pague-os antes de renovar ou use a renegociação.",
+    );
+  });
+
+  it("C4 (A3, A4, E10-F12): Editar só em DRAFT (link no detalhe e redirecionamento da rota)", () => {
+    expect(canEdit("DRAFT")).toBe(true);
+    for (const s of ["ACTIVE", "PAID_OFF", "RENEWED", "RENEGOTIATED", "WRITTEN_OFF", "CANCELLED"] as const) {
+      expect(canEdit(s)).toBe(false);
+    }
+  });
+
+  it("C5 (A5, E10-F12): erros do PATCH viram texto em pt-BR e os campos recusados chegam à tela", () => {
+    const notEditable = toLoanActionError(
+      parseProblem(422, { title: "x", status: 422, code: "LOAN_NOT_EDITABLE", detail: "d" }),
+    );
+    expect(notEditable.message).toBe("Só contratos em rascunho podem ser editados, ativados ou cancelados.");
+    const invalid = toLoanActionError(
+      parseProblem(400, {
+        title: "x",
+        status: 400,
+        code: "VALIDATION_FAILED",
+        detail: "d",
+        errors: [{ field: "principalCents", message: "Valor inválido" }],
+      }),
+    );
+    expect(invalid.fieldErrors).toEqual({ principalCents: "Valor inválido" });
+    const bad = checkUpdateLoan({ principalCents: 0 });
+    expect(bad.ok).toBe(false);
+    if (!bad.ok) expect(Object.keys(bad.fieldErrors)).toContain("principalCents");
+    expect(checkUpdateLoan({ gracePeriodDays: 3 }).ok).toBe(true);
   });
 });

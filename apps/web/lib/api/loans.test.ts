@@ -1,4 +1,6 @@
 // @vitest-environment node
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CreateLoanRequest } from "@pilla/schemas";
 import { ApiProblem } from "./problem";
@@ -95,7 +97,7 @@ describe("lending client", () => {
     expect(last().init.method).toBe("POST");
   });
 
-  it("updateLoan, cancelLoan e activateLoan mandam If-Match com a versão", async () => {
+  it("C3 (A2, E10-F12): updateLoan, cancelLoan e activateLoan mandam If-Match com a versão", async () => {
     respond(draft);
     await updateLoan(ID, 2, { gracePeriodDays: 1 });
     expect(last().init.method).toBe("PATCH");
@@ -127,12 +129,44 @@ describe("lending client", () => {
     expect(err).toBeInstanceOf(ApiProblem);
   });
 
-  it("getPayoffQuote e listAccounts", async () => {
+  it("C5 (A5, E10-F09): getPayoffQuote e listAccounts", async () => {
     respond({ date: "2026-11-20", amountCents: 3, principalCents: 1, interestCents: 1, lateChargesCents: 1 });
     await getPayoffQuote(ID, "2026-11-20");
     expect(last().url).toBe(`http://api.test/loans/${ID}/payoff-quote?date=2026-11-20`);
     respond({ items: [{ id: ID, name: "Caixa", active: true, balanceCents: 0 }] });
     expect((await listAccounts()).items).toHaveLength(1);
     expect(last().url).toBe("http://api.test/accounts");
+  });
+
+  it("C4 (A4, A5, E10-F11): ativar, cancelar, baixar e editar mandam exatamente a versão recebida, sem valor fixo", async () => {
+    respond(draft);
+    for (const version of [7, 12, 1]) {
+      await activateLoan(ID, version, { disbursedAt: "2026-11-20", accountId: ID });
+      expect(last().init.headers).toMatchObject({ "if-match": String(version) });
+      await cancelLoan(ID, version);
+      expect(last().init.headers).toMatchObject({ "if-match": String(version) });
+      await writeOffLoan(ID, version, { reason: "Perda" });
+      expect(last().init.headers).toMatchObject({ "if-match": String(version) });
+      await updateLoan(ID, version, { gracePeriodDays: 1 });
+      expect(last().init.headers).toMatchObject({ "if-match": String(version) });
+    }
+  });
+
+  it("C4 (A5, E10-F11): nenhum ponto de envio no web usa versão literal; todos leem loan.version", () => {
+    const root = path.resolve(__dirname, "../..");
+    const files = [
+      "app/(admin)/emprestimos/[id]/page.tsx",
+      "app/(admin)/emprestimos/[id]/baixa/page.tsx",
+      "app/(admin)/emprestimos/[id]/editar/page.tsx",
+      "components/loans/loan-draft-actions.tsx",
+      "components/loans/write-off-form.tsx",
+      "components/loans/edit-loan-form.tsx",
+      "app/(admin)/emprestimos/actions.ts",
+    ].map((file) => readFileSync(path.join(root, file), "utf8"));
+    const literal = /(?:version\s*[:=]\s*\d|Action\(\s*[\w.]+,\s*\d|ifMatch\(\s*\d)/;
+    for (const source of files) expect(source).not.toMatch(literal);
+    expect(files[0]).toContain("version={loan.version}");
+    expect(files[1]).toContain("version={loan.version}");
+    expect(files[5]).toContain("loan.version");
   });
 });
