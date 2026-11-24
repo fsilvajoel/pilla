@@ -21,3 +21,6 @@ não definido nos docs; hoje o estado foi ajustado à mão para a conta fechar. 
 
 ## Resposta
 Opção b) `skipped` não conta como done. Decidido pelo Joel em 24/11/2026.
+
+## Aplicação
+Aplicado em 24/11/2026: em E9-F01 a etapa `tests` (`skipped`) foi removida do `estado.json` e a feature ficou `outOfFlow`, com a justificativa em `outOfFlowNote`; E9-F06 já estava sem `tests`. Nenhuma outra feature usa `skipped`.
