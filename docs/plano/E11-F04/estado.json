@@ -2,8 +2,8 @@
   "feature": "E11-F04",
   "stages": {
     "plan": {
-      "status": "pending",
-      "note": "plano existente revisado contra o código em 24/11; aguardando aprovação"
+      "status": "done",
+      "note": "plano aprovado pelo Joel em 24/11/2026 (aprovação em bloco, card A); plano existente revisado contra o código em 24/11; aguardando aprovação"
     },
     "tests": {
       "status": "done",

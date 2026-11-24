@@ -2,8 +2,8 @@
   "feature": "E14-F07",
   "stages": {
     "plan": {
-      "status": "pending",
-      "note": "plano escrito; aguardando aprovação"
+      "status": "done",
+      "note": "plano aprovado pelo Joel em 24/11/2026 (aprovação em bloco, card A); plano escrito; aguardando aprovação"
     },
     "tests": {
       "status": "done",
