@@ -129,6 +129,7 @@ export function PixList({
           {pixKeys.map((pixKey) => (
             <div
               key={pixKey.id}
+              data-testid="pix-card"
               className="border rounded-lg p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
             >
               <div className="flex-1 min-w-0">

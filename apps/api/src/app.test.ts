@@ -44,7 +44,7 @@ async function freePort(): Promise<number> {
 }
 
 describe("AppModule", () => {
-  it("serve /api/v1/health, recusa fora do prefixo e fecha o banco uma vez", async () => {
+  it("C24: serve /api/v1/health, recusa fora do prefixo e fecha o banco uma vez", async () => {
     const { db } = await migratedTestDb();
     const close = vi.fn(() => Promise.resolve());
     const moduleRef = await Test.createTestingModule({ imports: [AppModule.forRoot(env)] })
@@ -72,7 +72,7 @@ describe("AppModule", () => {
     expect(close).toHaveBeenCalledTimes(1);
   });
 
-  it("sobe e fecha com DATABASE_URL válida, sem Postgres no ar", async () => {
+  it("C25: sobe e fecha com DATABASE_URL válida, sem Postgres no ar", async () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule.forRoot(env)] }).compile();
     app = moduleRef.createNestApplication();
     configureApp(app);
@@ -84,7 +84,7 @@ describe("AppModule", () => {
 });
 
 describe("createDatabase", () => {
-  it("devolve db e fecha o pool", async () => {
+  it("C25: devolve db e fecha o pool", async () => {
     const handle = createDatabase(databaseUrl);
     expect(typeof handle.db.execute).toBe("function");
     await expect(handle.close()).resolves.toBeUndefined();
@@ -92,7 +92,7 @@ describe("createDatabase", () => {
 });
 
 describe("bootstrap", () => {
-  it("escuta em 127.0.0.1 na porta pedida com o prefixo /api/v1", async () => {
+  it("C26: escuta em 127.0.0.1 na porta pedida com o prefixo /api/v1", async () => {
     const port = await freePort();
     app = await bootstrap({
       PILLA_API_PORT: String(port),
@@ -117,7 +117,7 @@ describe("bootstrap", () => {
     warn.mockRestore();
   });
 
-  it("rejeita ambiente inválido com as mensagens de env", async () => {
+  it("C27: rejeita ambiente inválido com as mensagens de env", async () => {
     await expect(
       bootstrap({ PILLA_API_PORT: "80", DATABASE_URL: databaseUrl, PILLA_ACCESS_HASH_KEY: accessHashKey }),
     ).rejects.toThrow("PILLA_API_PORT inválida: informe um inteiro de 1024 a 65535.");

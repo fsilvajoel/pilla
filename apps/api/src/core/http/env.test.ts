@@ -14,7 +14,7 @@ const urlInvalid = "DATABASE_URL inválida: informe postgres://usuario:senha@hos
 const urlMissing = "DATABASE_URL ausente: informe postgres://usuario:senha@host:porta/banco.";
 
 describe("readApiEnv: PILLA_API_PORT", () => {
-  it("lê a porta e fixa o host em 127.0.0.1", () => {
+  it("C1: lê a porta e fixa o host em 127.0.0.1", () => {
     expect(read({ PILLA_API_PORT: "3000", DATABASE_URL: databaseUrl })).toEqual({
       host: "127.0.0.1",
       port: 3000,
@@ -24,22 +24,22 @@ describe("readApiEnv: PILLA_API_PORT", () => {
     });
   });
 
-  it.each(["1024", "65535"])("aceita o limite %s", (port) => {
+  it.each(["1024", "65535"])("C1: aceita o limite %s", (port) => {
     expect(read({ PILLA_API_PORT: port, DATABASE_URL: databaseUrl }).port).toBe(Number.parseInt(port, 10));
   });
 
   it.each(["1023", "65536", "0", "-1", " 3000 ", "3000.0", "3e3", "+3000", "abc", "99999999999999999999"])(
-    "rejeita %j",
+    "C2: rejeita %j",
     (port) => {
       expect(() => read({ PILLA_API_PORT: port, DATABASE_URL: databaseUrl })).toThrow(portInvalid);
     },
   );
 
-  it.each([undefined, "", "   "])("rejeita porta ausente (%j)", (port) => {
+  it.each([undefined, "", "   "])("C3: rejeita porta ausente (%j)", (port) => {
     expect(() => read({ PILLA_API_PORT: port, DATABASE_URL: databaseUrl })).toThrow(portMissing);
   });
 
-  it("aceita todo inteiro da faixa e rejeita os de fora", () => {
+  it("C4: aceita todo inteiro da faixa e rejeita os de fora", () => {
     fc.assert(
       fc.property(fc.integer({ min: 1024, max: 65535 }), (n) => {
         expect(read({ PILLA_API_PORT: String(n), DATABASE_URL: databaseUrl }).port).toBe(n);
@@ -54,7 +54,7 @@ describe("readApiEnv: PILLA_API_PORT", () => {
 });
 
 describe("readApiEnv: DATABASE_URL", () => {
-  it.each([databaseUrl, "postgresql://u:p@db:5432/pilla"])("aceita e devolve %s igual", (url) => {
+  it.each([databaseUrl, "postgresql://u:p@db:5432/pilla"])("C5: aceita e devolve %s igual", (url) => {
     expect(read({ PILLA_API_PORT: "3000", DATABASE_URL: url }).databaseUrl).toBe(url);
   });
 
@@ -65,15 +65,15 @@ describe("readApiEnv: DATABASE_URL", () => {
     "postgres://u:p@h:5432",
     "postgres://u:p@:5432/db",
     " postgres://u:p@h:5432/db ",
-  ])("rejeita %j", (url) => {
+  ])("C6: rejeita %j", (url) => {
     expect(() => read({ PILLA_API_PORT: "3000", DATABASE_URL: url })).toThrow(urlInvalid);
   });
 
-  it.each([undefined, "", "   "])("rejeita URL ausente (%j)", (url) => {
+  it.each([undefined, "", "   "])("C6: rejeita URL ausente (%j)", (url) => {
     expect(() => read({ PILLA_API_PORT: "3000", DATABASE_URL: url })).toThrow(urlMissing);
   });
 
-  it("nunca põe a senha na mensagem de erro", () => {
+  it("C7: nunca põe a senha na mensagem de erro", () => {
     fc.assert(
       fc.property(fc.stringMatching(/^[A-Za-z0-9_-]{8,24}$/), (senha) => {
         const url = `postgres://u:${senha}@h:abc/db`;
@@ -95,19 +95,19 @@ describe("readApiEnv: PILLA_ACCESS_HASH_KEY", () => {
     PILLA_ACCESS_HASH_KEY: key,
   });
 
-  it("C22: reads the key as it is", () => {
+  it("E15 chave: reads the key as it is", () => {
     expect(readApiEnv(withKey(hashKey)).accessHashKey).toBe(hashKey);
   });
 
-  it("C22: accepts a key of exactly 32 characters", () => {
+  it("E15 chave: accepts a key of exactly 32 characters", () => {
     expect(readApiEnv(withKey("k".repeat(32))).accessHashKey).toBe("k".repeat(32));
   });
 
-  it.each([undefined, "", "   "])("C22: rejects a missing key (%j)", (key) => {
+  it.each([undefined, "", "   "])("E15 chave: rejects a missing key (%j)", (key) => {
     expect(() => readApiEnv(withKey(key))).toThrow(`PILLA_ACCESS_HASH_KEY ausente: ${keyHelp}`);
   });
 
-  it("C23: rejects a key of 31 characters without echoing it", () => {
+  it("E15 chave: rejects a key of 31 characters without echoing it", () => {
     const short = "s3gredo-curto-".padEnd(31, "x");
     expect(() => readApiEnv(withKey(short))).toThrow(`PILLA_ACCESS_HASH_KEY inválida: ${keyHelp}`);
     try {
