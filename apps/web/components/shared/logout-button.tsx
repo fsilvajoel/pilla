@@ -1,16 +1,11 @@
 import type { ReactElement } from "react";
 import { redirect } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { logoutAdmin } from "@/lib/api/auth";
-import { clearSessionToken } from "@/lib/api/session";
+import { endAdminSession } from "@/lib/api/end-session";
 
 async function logout(): Promise<void> {
   "use server";
-  try {
-    await logoutAdmin();
-  } finally {
-    await clearSessionToken();
-  }
+  await endAdminSession();
   redirect("/login");
 }
 
