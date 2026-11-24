@@ -1,5 +1,6 @@
 import { and, asc, eq, or, sql, type SQL } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
+import { escapeLike, foldText, FOLD_FROM, FOLD_TO } from "../domain/fold-text";
 import { persons } from "./schema";
 
 export type PersonSummaryRow = { id: string; fullName: string; cpf: string | null; phone: string; active: boolean };
@@ -30,24 +31,7 @@ function decodeCursor(cursor: string): CursorPosition {
   return { fullName, id };
 }
 
-function escapeLike(value: string): string {
-  return value.replace(/[\\%_]/g, "\\$&");
-}
-
-const ACCENTED = "ÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇÑáàâãäéèêëíìîïóòôõöúùûüçñ";
-const PLAIN = "AAAAAEEEEIIIIOOOOOUUUUCNaaaaaeeeeiiiiooooouuuucn";
-
-/** Minúsculas sem acento, igual ao fold que o banco aplica em full_name (funciona no PGlite e no Postgres). */
-function foldText(value: string): string {
-  return Array.from(value, (char) => {
-    const at = ACCENTED.indexOf(char);
-    return at < 0 ? char : PLAIN.charAt(at);
-  })
-    .join("")
-    .toLowerCase();
-}
-
-const foldedName = sql`lower(translate(${persons.fullName}, ${ACCENTED}, ${PLAIN}))`;
+const foldedName = sql`lower(translate(${persons.fullName}, ${FOLD_FROM}, ${FOLD_TO}))`;
 
 function searchCondition(search: string): SQL | undefined {
   const trimmed = search.trim();
