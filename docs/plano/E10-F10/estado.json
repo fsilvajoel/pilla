@@ -4,6 +4,26 @@
     "plan": {
       "status": "pending",
       "note": "rascunho do plano escrito; aguardando aprovação"
+    },
+    "implement": {
+      "status": "done",
+      "worker": "claude",
+      "commits": [
+        "dcf9e3c",
+        "06304a4",
+        "1d3ddde"
+      ],
+      "note": "E10-T18: apps/web/e2e/loans.e2e.ts; em 24/11 o C1 passou a editar o rascunho (tela da F12) e o C4 a conferir a recusa de renovar com juros em aberto; 4 testes verdes contra API e Postgres reais"
+    },
+    "review": {
+      "status": "pending",
+      "note": "E2E é a única cobertura de UI da épica; revisão visual não registrada"
     }
-  }
+  },
+  "sources": [],
+  "domainSources": [],
+  "exemptSources": [],
+  "tests": [],
+  "e2e": [],
+  "outOfFlow": true
 }

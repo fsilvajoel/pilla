@@ -4,6 +4,132 @@
     "plan": {
       "status": "pending",
       "note": "rascunho do plano escrito; aguardando aprovação"
+    },
+    "tests": {
+      "status": "done",
+      "worker": "sonnet",
+      "commits": [
+        "3f5db21"
+      ],
+      "note": "ids de critério nos títulos e testes de lógica (canRollover, rolloverPreview, texto pt-BR de RENEWAL_REQUIRES_INTEREST_PAID, validações) em 24/11; as telas são cobertas pelo E2E da F10"
+    },
+    "implement": {
+      "status": "done",
+      "worker": "claude",
+      "commits": [
+        "4454474"
+      ],
+      "note": "E10-T17: telas renovar, renegociar, baixa e quitação; já estavam na branch, não escritas neste lote"
+    },
+    "review": {
+      "status": "pending",
+      "note": "revisão visual no navegador não registrada; o E2E da F10 cobre parte das telas"
+    }
+  },
+  "sources": [
+    "apps/web/components/loans/loan-actions.ts",
+    "apps/web/components/loans/rollover-preview.ts",
+    "apps/web/lib/api/loans.ts"
+  ],
+  "domainSources": [],
+  "exemptSources": [],
+  "tests": [
+    "apps/web/components/loans/loan-actions.test.ts",
+    "apps/web/components/loans/rollover-preview.test.ts",
+    "apps/web/lib/api/loans.test.ts"
+  ],
+  "e2e": [],
+  "criteria": [
+    {
+      "id": "A1",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A2",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A3",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A4",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A5",
+      "camadas": [
+        "unit"
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "C1",
+      "criterio": "A1",
+      "camada": "unit",
+      "arquivo": "apps/web/components/loans/loan-actions.test.ts",
+      "teste": "C1 (A1, E10-F09): renovar, renegociar, baixar e cotar só em ACTIVE"
+    },
+    {
+      "id": "C2",
+      "criterio": "A2",
+      "camada": "unit",
+      "arquivo": "apps/web/components/loans/rollover-preview.test.ts",
+      "teste": "C2 (A2, E10-F09): renewal carries only the open principal"
+    },
+    {
+      "id": "C2-b",
+      "criterio": "A2",
+      "camada": "unit",
+      "arquivo": "apps/web/components/loans/rollover-preview.test.ts",
+      "teste": "C2 (A2, E10-F09): renegotiation carries the whole balance and capitalizes interest and charges"
+    },
+    {
+      "id": "C3",
+      "criterio": "A3",
+      "camada": "unit",
+      "arquivo": "apps/web/components/loans/loan-actions.test.ts",
+      "teste": "C3 (A3, E10-F09): traduz RENEWAL_REQUIRES_INTEREST_PAID para pt-BR"
+    },
+    {
+      "id": "C4",
+      "criterio": "A4",
+      "camada": "unit",
+      "arquivo": "apps/web/components/loans/loan-actions.test.ts",
+      "teste": "C4 (A4, E10-F09): valida renovação, renegociação e baixa (motivo obrigatório)"
+    },
+    {
+      "id": "C5",
+      "criterio": "A5",
+      "camada": "unit",
+      "arquivo": "apps/web/lib/api/loans.test.ts",
+      "teste": "C5 (A5, E10-F09): getPayoffQuote e listAccounts"
+    }
+  ],
+  "testShas": {
+    "apps/web/components/loans/loan-actions.test.ts": "047dd340dd22590f1aa930ba74f05cf6ab953d5d",
+    "apps/web/components/loans/rollover-preview.test.ts": "3eb49b3615c52cb1a176f909d326283f65e2f1f6",
+    "apps/web/lib/api/loans.test.ts": "b07f61859991dfde2d81f9293109b1e5230a01b0"
+  },
+  "gates": {
+    "tests-reviewed": {
+      "status": "PASS",
+      "at": "2026-11-24T17:47:58.095Z",
+      "detail": "3 teste(s) com sha assinado"
+    },
+    "coverage": {
+      "status": "PASS",
+      "at": "2026-11-24T17:47:59.894Z",
+      "detail": "100% nos arquivos da feature em apps/web (components/loans/loan-actions.ts, components/loans/rollover-preview.ts, lib/api/loans.ts)"
     }
   }
 }

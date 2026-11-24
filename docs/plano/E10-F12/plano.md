@@ -20,8 +20,11 @@ Fora: trocar a pessoa do contrato (o `updateLoanRequest` não aceita `personId`;
 - A6: a conversão do formulário para o corpo do PATCH (reais para centavos, taxa em bps) é função pura com teste (`edit-loan.test.ts`).
 
 ## Cenários
-- C1 (A6): conversão de valores do formulário em `updateLoanRequest`, com casos de borda (zero, vírgula decimal).
-- C2 a C5 (A1 a A5): conferência visual no navegador e pelo E2E da F10.
+- C1 (A6): conversão de valores do formulário em `updateLoanRequest`, com casos de borda (zero, vírgula decimal, milhar, taxa e parcelas fora do formato) (`edit-loan.test.ts`).
+- C2 (A1): `editLoanFormDefaults` preenche o formulário com os valores do DRAFT (`edit-loan.test.ts`); o E2E da F10 (C1) confere o formulário aberto com 5.000,00.
+- C3 (A2): o corpo do PATCH só tem chaves de `updateLoanRequest`, sem `personId` (`edit-loan.test.ts`), e `updateLoan` manda a versão em `If-Match` (`lib/api/loans.test.ts`); o E2E da F10 (C1) confere que o detalhe mostra o valor novo (6.000,00) depois de salvar.
+- C4 (A3, A4): `canEdit` é verdadeiro só em DRAFT, e é ele que decide o link do detalhe e o redirecionamento da rota (`loan-actions.test.ts`); o E2E da F10 (C1) confere que o link some depois de ativar.
+- C5 (A5): `toLoanActionError` traduz `VERSION_CONFLICT` e `LOAN_NOT_EDITABLE` e repassa os campos recusados, e `checkUpdateLoan` aponta o campo inválido (`loan-actions.test.ts`). Que o formulário não perde o que foi digitado (o `react-hook-form` não é reiniciado em erro) fica na revisão visual, sem teste automático.
 
 ## Contrato
 
