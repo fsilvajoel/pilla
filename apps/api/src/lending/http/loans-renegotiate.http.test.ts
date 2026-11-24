@@ -289,13 +289,13 @@ describe("POST /api/v1/loans/{id}/renegotiate: feliz (E10-F06, A5 a A7)", () => 
 
 describe("POST /api/v1/loans/{id}/renegotiate: origem e corpo (E10-F06, A8, A9)", () => {
   it.each(["DRAFT", "PAID_OFF", "RENEWED", "RENEGOTIATED", "WRITTEN_OFF", "CANCELLED"])(
-    "C13 (A8): an origin in %s answers 422 LOAN_NOT_EDITABLE and writes nothing",
+    "C13 (A8): an origin in %s answers 409 LOAN_NOT_ACTIVE and writes nothing",
     async (status) => {
       await seedLoan(status);
       await seedSchedule(PARTIAL);
       const res = await renegotiate(LOAN, { firstDueDate: FRESH });
-      expect(res.status).toBe(422);
-      expect(res.body.code).toBe("LOAN_NOT_EDITABLE");
+      expect(res.status).toBe(409);
+      expect(res.body.code).toBe("LOAN_NOT_ACTIVE");
       expect(await count("lending.loans")).toBe(1);
       expect(await trail()).toEqual(UNTOUCHED);
     },

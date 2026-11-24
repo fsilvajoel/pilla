@@ -20,9 +20,9 @@ Fora: ativar (F04), editar `default_terms` (E13, RF-41), simulação (D2).
 - A4: a criação grava uma linha de auditoria.
 - A5: o PATCH altera o DRAFT e incrementa a versão.
 - A6: versão errada dá 409 `VERSION_CONFLICT`.
-- A7: PATCH fora de DRAFT dá 409 `LOAN_NOT_EDITABLE`.
+- A7: PATCH fora de DRAFT dá 422 `LOAN_NOT_EDITABLE`.
 - A8: cancelar um DRAFT o deixa CANCELLED, com auditoria e sem linha no outbox.
-- A9: cancelar fora de DRAFT dá 409.
+- A9: cancelar fora de DRAFT dá 422 `LOAN_NOT_EDITABLE`.
 - A10: `GET /settings/default-terms` devolve a linha vigente.
 - A11: `updateLoanRequest` recusa `personId` e chaves desconhecidas.
 
@@ -40,8 +40,8 @@ Schemas (`packages/schemas/src/api/lending`): `createLoanRequest` (já existe: `
 | Rota | Entrada | Saída | Erros |
 |---|---|---|---|
 | `POST /loans` | `createLoanRequest` | 201 com o contrato DRAFT e o aviso RN-C11 | 422 `VALIDATION_FAILED` |
-| `PATCH /loans/{id}` | `updateLoanRequest`, `If-Match` | 200 com o contrato | 409 `VERSION_CONFLICT`, 409 `LOAN_NOT_EDITABLE`, 404 |
-| `POST /loans/{id}/cancel` | `If-Match` | 200 CANCELLED | 409 `VERSION_CONFLICT`, 409 `LOAN_NOT_EDITABLE` |
+| `PATCH /loans/{id}` | `updateLoanRequest`, `If-Match` | 200 com o contrato | 409 `VERSION_CONFLICT`, 422 `LOAN_NOT_EDITABLE`, 404 |
+| `POST /loans/{id}/cancel` | `If-Match` | 200 CANCELLED | 409 `VERSION_CONFLICT`, 422 `LOAN_NOT_EDITABLE` |
 | `GET /settings/default-terms` | - | `defaultTermsResponse` | - |
 
 Controller `apps/api/src/lending/http/loans.controller.ts` só valida e traduz HTTP; regras em `LoansService`.

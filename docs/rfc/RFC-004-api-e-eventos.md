@@ -164,12 +164,12 @@ Resposta `200`:
 | 403 | `FORBIDDEN` | papel sem permissão / recurso de outra pessoa |
 | 404 | `NOT_FOUND` | inexistente (portal usa 404 também para "não é seu") |
 | 409 | `VERSION_CONFLICT` | `If-Match` desatualizado |
-| 409 | `LOAN_NOT_ACTIVE` | confirmar pagamento de contrato que não está ACTIVE (ex.: DRAFT) |
+| 409 | `LOAN_NOT_ACTIVE` | operação que exige contrato ACTIVE em contrato de outro status: confirmar pagamento (ex.: DRAFT), cotar quitação, renovar, renegociar, baixar como perda, ou ativar renovação/renegociação cuja origem deixou de ser ACTIVE |
 | 409 | `PAYMENT_NOT_PENDING` | confirmar ou rejeitar pagamento que não está PENDING_REVIEW |
 | 409 | `PAYMENT_NOT_CONFIRMED` | estornar pagamento que não está CONFIRMED |
 | 409 | `IMPORT_ALREADY_DONE` | importar planilha cujo conteúdo (SHA-256) já foi importado; devolve o id do lote existente |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | mesma `Idempotency-Key` reenviada com conta, tipo, valor, data ou justificativa diferentes (inclui a corrida de duas requisições); só repetir o mesmo pedido devolve a mesma resposta |
-| 422 | `LOAN_NOT_EDITABLE` | editar contrato fora de DRAFT |
+| 422 | `LOAN_NOT_EDITABLE` | editar, ativar ou cancelar contrato fora de DRAFT |
 | 422 | `INSUFFICIENT_ACCOUNT_BALANCE` | RN-C10 |
 | 422 | `FIRST_DUE_DATE_BEFORE_DISBURSEMENT` | RN-C04 |
 | 422 | `PAYMENT_EXCEEDS_BALANCE` | RN-R03 |

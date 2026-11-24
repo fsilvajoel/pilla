@@ -99,6 +99,10 @@ describe("loan-actions", () => {
       parseProblem(422, { title: "x", status: 422, code: "LOAN_NOT_EDITABLE", detail: "d" }),
     );
     expect(notEditable.message).toBe("Só contratos em rascunho podem ser editados, ativados ou cancelados.");
+    const notActive = toLoanActionError(
+      parseProblem(409, { title: "x", status: 409, code: "LOAN_NOT_ACTIVE", detail: "d" }),
+    );
+    expect(notActive.message).toBe("Só contratos ativos aceitam esta operação.");
     const invalid = toLoanActionError(
       parseProblem(400, {
         title: "x",

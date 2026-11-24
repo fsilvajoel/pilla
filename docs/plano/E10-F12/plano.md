@@ -7,7 +7,7 @@ Plano da feature. Cartão: E10-T21 (claude), cartão de tela. Referências: PRD-
 Entra:
 - Rota `/emprestimos/[id]/editar`: formulário com os campos editáveis do DRAFT, preenchido com o contrato; envia `PATCH /loans/{id}` com `If-Match: <loan.version>` (versão da F11) e volta ao detalhe.
 - Link "Editar" no detalhe só em DRAFT; fora de DRAFT a rota redireciona para o detalhe.
-- Erros da API (409 `VERSION_CONFLICT`, 409 `LOAN_NOT_EDITABLE`, 422) em pt-BR por `toLoanActionError`.
+- Erros da API (409 `VERSION_CONFLICT`, 422 `LOAN_NOT_EDITABLE`, 409 `LOAN_NOT_ACTIVE`, 422) em pt-BR por `toLoanActionError`.
 
 Fora: trocar a pessoa do contrato (o `updateLoanRequest` não aceita `personId`; ver `E10-pendencias-pm.md`, item 2 = DEC-E10-02), editar contrato ativo (RN-C06), nova API.
 
@@ -24,7 +24,7 @@ Fora: trocar a pessoa do contrato (o `updateLoanRequest` não aceita `personId`;
 - C2 (A1): `editLoanFormDefaults` preenche o formulário com os valores do DRAFT (`edit-loan.test.ts`); o E2E da F10 (C1) confere o formulário aberto com 5.000,00.
 - C3 (A2): o corpo do PATCH só tem chaves de `updateLoanRequest`, sem `personId` (`edit-loan.test.ts`), e `updateLoan` manda a versão em `If-Match` (`lib/api/loans.test.ts`); o E2E da F10 (C1) confere que o detalhe mostra o valor novo (6.000,00) depois de salvar.
 - C4 (A3, A4): `canEdit` é verdadeiro só em DRAFT, e é ele que decide o link do detalhe e o redirecionamento da rota (`loan-actions.test.ts`); o E2E da F10 (C1) confere que o link some depois de ativar.
-- C5 (A5): `toLoanActionError` traduz `VERSION_CONFLICT` e `LOAN_NOT_EDITABLE` e repassa os campos recusados, e `checkUpdateLoan` aponta o campo inválido (`loan-actions.test.ts`). Que o formulário não perde o que foi digitado (o `react-hook-form` não é reiniciado em erro) fica na revisão visual, sem teste automático.
+- C5 (A5): `toLoanActionError` traduz `VERSION_CONFLICT`, `LOAN_NOT_EDITABLE` e `LOAN_NOT_ACTIVE` ("Só contratos ativos aceitam esta operação.") e repassa os campos recusados, e `checkUpdateLoan` aponta o campo inválido (`loan-actions.test.ts`). Que o formulário não perde o que foi digitado (o `react-hook-form` não é reiniciado em erro) fica na revisão visual, sem teste automático.
 
 ## Contrato
 

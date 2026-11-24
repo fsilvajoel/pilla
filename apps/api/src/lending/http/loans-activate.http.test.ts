@@ -346,12 +346,12 @@ describe("POST /api/v1/loans/{id}/activate: origem (A7, A8)", () => {
     expect(parsed.success).toBe(true);
   });
 
-  it("C13 (A8): an origin that is no longer ACTIVE answers 422 LOAN_NOT_EDITABLE, writing nothing", async () => {
+  it("C13 (A8): an origin that is no longer ACTIVE answers 409 LOAN_NOT_ACTIVE, writing nothing", async () => {
     await seedLoan(ORIGIN_ID, "2026-0100", "PAID_OFF");
     await seedLoan(DRAFT_ID, "2026-0101", "DRAFT", { loanId: ORIGIN_ID, type: "RENEWAL" });
     const res = await activate(DRAFT_ID, "1", goodBody);
-    expect(res.status).toBe(422);
-    expect((res.body as LoanBody).code).toBe("LOAN_NOT_EDITABLE");
+    expect(res.status).toBe(409);
+    expect((res.body as LoanBody).code).toBe("LOAN_NOT_ACTIVE");
     expect(await dbLoan(DRAFT_ID)).toMatchObject({ status: "DRAFT", version: 1 });
     expect(await dbLoan(ORIGIN_ID)).toMatchObject({ status: "PAID_OFF", version: 1 });
     expect(await outbox()).toHaveLength(0);

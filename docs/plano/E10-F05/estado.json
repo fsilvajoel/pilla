@@ -227,7 +227,7 @@
       "criterio": "A9",
       "camada": "unit",
       "arquivo": "apps/api/src/lending/http/payoff-quote.http.test.ts",
-      "teste": "C16 (A9): a loan that is not ACTIVE answers 422 LOAN_NOT_EDITABLE"
+      "teste": "C16 (A9): a loan that is not ACTIVE answers 409 LOAN_NOT_ACTIVE"
     },
     {
       "id": "C17",
@@ -274,7 +274,7 @@
   ],
   "testShas": {
     "apps/api/src/lending/http/loans-read.http.test.ts": "afe4ec9c88986a2ff99f32b4308d213299b279cf",
-    "apps/api/src/lending/http/payoff-quote.http.test.ts": "b530ac0c9e728da3c05b88040b2f79222d227e0b",
+    "apps/api/src/lending/http/payoff-quote.http.test.ts": "90c4a13579078ddb113858876744e43eab4a7f82",
     "apps/api/src/lending/application/loan-assessment.test.ts": "cec8c158ea7fa0877b1b560d1551ff207bdac750",
     "packages/schemas/src/api/lending/payoff-quote.test.ts": "2ad3673b7162a497cd006d683c8dcfe137e70499",
     "packages/schemas/src/api/lending/loan-views.test.ts": "6880b06be8cccc35d825b632b58aeab4c12bb448"

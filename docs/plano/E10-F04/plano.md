@@ -24,7 +24,7 @@ Fora:
 - A3: grava um `LoanActivated` válido no Zod de `packages/schemas/src/events`.
 - A4: conta inexistente ou inativa dá 422 em `accountId`.
 - A5: `firstDueDate` que não é posterior a `disbursedAt` dá 422 `FIRST_DUE_DATE_BEFORE_DISBURSEMENT`.
-- A6: contrato fora de DRAFT dá 409 `LOAN_NOT_EDITABLE`, e versão errada dá 409 `VERSION_CONFLICT`. Nada é gravado na recusa.
+- A6: contrato fora de DRAFT dá 422 `LOAN_NOT_EDITABLE`, e versão errada dá 409 `VERSION_CONFLICT`. Nada é gravado na recusa.
 - A7: na renovação, a origem vira RENEWED e o evento `LoanRenewed` é gravado.
 - A8: origem que não está mais ACTIVE dá 409.
 
@@ -44,7 +44,7 @@ Fora:
 | `disbursedAt` | AAAA-MM-DD, padrão hoje em Brasília | formato inválido | 422 `VALIDATION_FAILED` | D11 |
 | `accountId` | conta ativa | inexistente, inativa | 422 em `accountId` | RN-C05 |
 | `firstDueDate` gravado | depois de `disbursedAt` | igual ou anterior | 422 `FIRST_DUE_DATE_BEFORE_DISBURSEMENT` | RN-C04 |
-| `status` | DRAFT | os demais | 409 `LOAN_NOT_EDITABLE` | RN-C06 |
+| `status` | DRAFT | os demais | 422 `LOAN_NOT_EDITABLE` | RN-C06 |
 | `If-Match` | versão atual | outra | 409 `VERSION_CONFLICT` | D9 |
 
 ## Dependências

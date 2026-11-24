@@ -159,11 +159,11 @@ describe("GET /api/v1/loans/{id}/payoff-quote (E10-F05, A7 to A9)", () => {
     expect((await quote(LOAN, "?date=2026-08-20")).status).toBe(200);
   });
 
-  it("C16 (A9): a loan that is not ACTIVE answers 422 LOAN_NOT_EDITABLE", async () => {
+  it("C16 (A9): a loan that is not ACTIVE answers 409 LOAN_NOT_ACTIVE", async () => {
     await seedLoan("PAID_OFF");
     const { status, body } = await quote(LOAN, "?date=2026-11-20");
-    expect(status).toBe(422);
-    expect(body.code).toBe("LOAN_NOT_EDITABLE");
+    expect(status).toBe(409);
+    expect(body.code).toBe("LOAN_NOT_ACTIVE");
   });
 
   it("C16: answers 404 for an unknown loan and 400 for a missing or invalid date or id", async () => {

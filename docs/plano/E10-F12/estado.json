@@ -172,7 +172,7 @@
   ],
   "testShas": {
     "apps/web/components/loans/edit-loan.test.ts": "b599d34995eb8a307686b65a1cbc75291c9cdde3",
-    "apps/web/components/loans/loan-actions.test.ts": "047dd340dd22590f1aa930ba74f05cf6ab953d5d",
+    "apps/web/components/loans/loan-actions.test.ts": "285dccea97a187012eca0799996bc17456db3e66",
     "apps/web/lib/api/loans.test.ts": "b07f61859991dfde2d81f9293109b1e5230a01b0"
   },
   "gates": {

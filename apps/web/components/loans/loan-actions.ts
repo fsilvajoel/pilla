@@ -52,6 +52,7 @@ export function canRollover(status: LoanStatus): boolean {
 const MESSAGES: Readonly<Record<string, string>> = {
   VERSION_CONFLICT: "Este contrato foi alterado por outra pessoa. Recarregue a página e tente de novo.",
   LOAN_NOT_EDITABLE: "Só contratos em rascunho podem ser editados, ativados ou cancelados.",
+  LOAN_NOT_ACTIVE: "Só contratos ativos aceitam esta operação.",
   RENEWAL_REQUIRES_INTEREST_PAID:
     "Há juros ou encargos vencidos em aberto. Pague-os antes de renovar ou use a renegociação.",
   INSUFFICIENT_ACCOUNT_BALANCE: "A conta escolhida não tem saldo para este desembolso.",
