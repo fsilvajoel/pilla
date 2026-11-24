@@ -23,10 +23,9 @@ Onda de implementação do E15 no worktree `pilla-wt-e15-impl` (branch `feat/e15
   chave desabilitada) não tem E2E**: a API não cria pessoa sem CPF (`createPersonRequest` exige `cpf`, `updatePerson`
   não aceita `null`) e o import da E16 ainda não existe; criar a linha direto no banco é proibido aqui. Cobertura atual
   do A2: teste de componente da F06. Retomar quando o import da E16 existir.
-- DEF-010 (fechado, branch `fix/def-010-portal-ip`): a entrada do portal passou a repassar `x-forwarded-for`. **Rodar o e2e
-  F07A de novo** depois desta correção (não rodado aqui: portas ocupadas por outro agente). Conferido por leitura: o
-  spec não depende do limite global (o limite de 10 é provado pela API com IP próprio e as entradas pela tela, poucas,
-  sem cabeçalho de proxy, continuam contando no IP da conexão).
+- DEF-010 (fechado): a entrada do portal repassa `x-forwarded-for`. E2E rodado de novo em 24/11 sobre `docs/mvp-planning`
+  (20ba826), portas 3100/3101 e Postgres de dev: `portal.e2e.ts` 5 de 5 passaram (modo padrão) e `pnpm e2e:auth`
+  (`auth.e2e.ts` + `portal-access.e2e.ts`) 5 de 5 passaram. Sem gate registrado: o harness foi removido do projeto.
 - E15-F05A, F05B, F06: `estado.json` sem etapas de refinamento e revisão; o harness as lista em "1b refinamento
   funcional". Atualização 24/11: refinamento feito (Opus, rodada 1, veredito ajustado; ver `revisao.md` de cada uma).
   Faltam a revisão visual do Joel (F05A A8, F05B A6, F06 A5), a revisão de código e os gates. Achados baixos de código
