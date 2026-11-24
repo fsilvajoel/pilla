@@ -18,7 +18,7 @@ aviso RN-C10 que não bloqueia a ativação (`loan-draft-actions.tsx:112-117`).
 
 Bloqueantes: nenhum.
 
-Não bloqueantes (registrados em [D6](../../defeitos/D6.md)):
+Não bloqueantes (registrados em [DEF-006](../../pendencias/DEF-006.md)):
 1. A1 a A6 sem evidência de execução: dependem do E2E da F06, não rodado.
 2. `estado.json` com `tests: []` apesar de dois arquivos de teste da feature.
 

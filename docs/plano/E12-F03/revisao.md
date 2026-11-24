@@ -20,7 +20,7 @@ conta, `GET /accounts` com `balanceCents` por soma (`infra/account-repository.ts
 
 Bloqueantes: nenhum.
 
-Não bloqueantes (registrados em [D6](../../defeitos/D6.md)):
+Não bloqueantes (registrados em [DEF-006](../../pendencias/DEF-006.md)):
 1. `apps/api/src/treasury/application/account-statement.ts:44`: abertura, fechamento e página saem de três consultas
    em `Promise.all`, fora de uma transação. Um lançamento gravado entre elas pode deixar `closingBalanceCents`
    diferente do `balanceAfterCents` do último item. Raro com um admin; resolve com uma transação `REPEATABLE READ`.

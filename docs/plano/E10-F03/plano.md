@@ -52,6 +52,6 @@ F01 (transições) e F02 (`personExists`). Destrava F04, F05 e F08. O seed das c
 
 ## Riscos
 
-- `If-Match` ausente: a RFC-004 §6 só define 409 `VERSION_CONFLICT` para versão desatualizada (ver `E10-pendencias-pm.md`, item 3).
+- `If-Match` ausente: a RFC-004 §6 só define 409 `VERSION_CONFLICT` para versão desatualizada (ver `E10-pendencias-pm.md`, item 3 = DEC-E10-03).
 - O aviso RN-C11 conta contratos ACTIVE e atrasados; o atraso vem do cálculo da F05, então aqui é só contagem.
 - Número do contrato sem lacunas ou repetição: a sequência é incrementada na mesma transação do insert.

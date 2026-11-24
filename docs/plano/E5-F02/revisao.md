@@ -26,7 +26,7 @@ Contrato: imports, `NewPersonRow` e as duas assinaturas batem literalmente com `
 - RN-P01 citada no comentário (`person-repository.ts:7`): resolvido.
 - `testes.md` presente (`docs/plano/E5-F02/testes.md`): resolvido.
 - `stages.testReview`/`implement` em `done`: resolvido.
-- Mutação sem medição: aceita; registrada e fechada em `docs/defeitos/D4.md`.
+- Mutação sem medição: aceita; registrada e fechada em `docs/pendencias/DEF-004.md`.
 
 ## Coerência das demais features do E5 (estado.json x código x testes)
 Conferido: todo `scenarios[].teste` existe no `arquivo` citado; todo arquivo de `tests` existe e tem o sha assinado; `tests-reviewed`, `coverage` e `e2e` rodados de novo; os `domainSources` (ids.ts, loan-status.ts, reversal.ts) não mudaram depois da medição de mutação registrada. 64/64 testes verdes nos arquivos de teste do E5 mais `persons.test.ts`.
@@ -81,7 +81,7 @@ Contrato: imports, `NewPersonRow` e as duas assinaturas batem literalmente com o
 - nenhuma em critério de aceite. Os demais erros do banco da tabela de domínio (phone, cpf fora do padrão, fkey, auto-indicação) ficam provados em `persons.test.ts`, como o plano declara.
 
 ## Defeitos abertos
-Os achados baixos acima não foram corrigidos nesta revisão; o orquestrador registra em `docs/defeitos/D<n>.md` (próximo livre: D4), origem `revisão`, feature E5-F02, e cita aqui.
+Os achados baixos acima não foram corrigidos nesta revisão; o orquestrador registra em `docs/pendencias/DEF-<nnn>.md` (próximo livre: D4), origem `revisão`, feature E5-F02, e cita aqui.
 - pendente de registro: mutação sem medição; estágios do `estado.json`; RN-P01 sem citação no código; falta `testes.md`.
 
 ## Veredito

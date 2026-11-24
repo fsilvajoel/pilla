@@ -6,7 +6,7 @@ ADRs/RFCs/PRD referenciados e imagens. Executável pela Alice em etapas pequenas
 ## Fontes por tipo de issue
 | Seção | Feature | Defeito |
 |---|---|---|
-| Título/ID, entrega | `E*.yaml` (`delivery`, `title`) | `defeitos/D<n>.md` (h1) |
+| Título/ID, entrega | `E*.yaml` (`delivery`, `title`) | `pendencias/DEF-<nnn>.md` (h1) |
 | Resumo e escopo | `plano/<F>/plano.md` (Escopo, Contrato) | `D<n>.md` (Reprodução) |
 | Regras e critérios | PRD (RF/RN/CA citados em `refs`) | `D<n>.md` (esperado, "Qual regra deixou passar?") |
 | Cartões, DoR, DoD | cartões: `dependsOn`, `allowedPaths`, `done`, `checks` | `Correção` e `evidência` |

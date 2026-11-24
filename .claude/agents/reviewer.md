@@ -35,7 +35,7 @@ com a lista do que mudar.
    `estado.json`.
 3. `AGENTS.md` §8 (definição de pronto) e `docs/memoria/lint.md`.
 4. Lacunas: cenário do contrato sem teste, comportamento sem cenário, entrada aceita fora da tabela de domínio.
-5. Todo achado traz severidade. Achado que não for corrigido na hora vira defeito `docs/defeitos/D<n>.md`
+5. Todo achado traz severidade. Achado que não for corrigido na hora vira defeito `docs/pendencias/DEF-<nnn>.md`
    (`../harness-ada/workflow/defeito.md`); liste-o em "Defeitos abertos". "Risco aceito" não dispensa o registro.
 
 ## Saída

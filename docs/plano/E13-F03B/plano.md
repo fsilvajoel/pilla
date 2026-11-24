@@ -133,4 +133,4 @@ F02A, E10-T15, E9-T13 (`DataTable`, `EmptyState`, `StatusBadge`, `PageHeader`). 
 - `apps/web/lib/api/dashboard.test.ts` (novo; pacote `@pilla/web`; camada unit; C8)
 
 ## Pendências
-- Ordem dos itens (Q2): a tela só exibe a ordem que a API devolve. Ver `docs/plano/E13-pendencias-pm.md`; não bloqueia.
+- Ordem dos itens (Q2): a tela só exibe a ordem que a API devolve. Ver `docs/pendencias/README.md` (Q1 = DEC-E13-01, Q2 = DEC-E13-02, Q3 = DEC-E13-03); não bloqueia.

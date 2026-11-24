@@ -25,7 +25,7 @@ inalcançável: `paymentConfirmedPayload` exige soma das alocações igual a `am
 
 Bloqueantes: nenhum.
 
-Não bloqueantes (registrados em [D6](../../defeitos/D6.md)):
+Não bloqueantes (registrados em [DEF-006](../../pendencias/DEF-006.md)):
 1. `apps/api/src/treasury/application/ledger-consumer.ts:8` importa `lending/public/brasilia-today`, dependência
    treasury → lending fora da porta declarada em D8 (sem ciclo; o mesmo vale para `create-account-entry.ts:7` e
    `treasury-summary.ts:3`). Ou D8 passa a listar a porta, ou o utilitário vai para `core`.

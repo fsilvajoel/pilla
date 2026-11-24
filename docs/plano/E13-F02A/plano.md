@@ -1,6 +1,6 @@
 # Plano E13-F02A: painel de alertas, blocos de parcelas (contrato completo)
 
-Refinamento funcional (1b) em 24/11, rodada 1. Referências: PRD-001 RF-50, RN-E01 a RN-E03, ADR-0004, ADR-0005, ADR-0007, RFC-002 §3.5, RFC-004 §3, `docs/plano/E10-F05/plano.md`, `docs/plano/E10.md` D5 e D11, `docs/plano/E13.md` D1 a D4 e D7, `docs/plano/E13-pendencias-pm.md`.
+Refinamento funcional (1b) em 24/11, rodada 1. Referências: PRD-001 RF-50, RN-E01 a RN-E03, ADR-0004, ADR-0005, ADR-0007, RFC-002 §3.5, RFC-004 §3, `docs/plano/E10-F05/plano.md`, `docs/plano/E10.md` D5 e D11, `docs/plano/E13.md` D1 a D4 e D7, `docs/pendencias/README.md` (Q1 = DEC-E13-01, Q2 = DEC-E13-02, Q3 = DEC-E13-03).
 
 ## Escopo
 
@@ -271,4 +271,4 @@ E10-T10 (consulta e `assessLoan`), E10 D11 (hoje em Brasília), `payments/public
 A numeração C17 a C26 antiga do schema virou C28 a C37 para não colidir com os cenários HTTP; os títulos dos testes existentes (`it`) continuam com os números antigos e devem ser realinhados quando o `scenarios` do estado for gravado (etapa 2).
 
 ## Pendências
-- Ordem dos blocos (Q2): padrão aplicado, aguarda o ok do Joel; não bloqueia. Ver `docs/plano/E13-pendencias-pm.md`.
+- Ordem dos blocos (Q2): padrão aplicado, aguarda o ok do Joel; não bloqueia. Ver `docs/pendencias/README.md` (Q1 = DEC-E13-01, Q2 = DEC-E13-02, Q3 = DEC-E13-03).

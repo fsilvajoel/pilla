@@ -1,6 +1,6 @@
 # Plano E13-F03C: web, bloco de pagamentos pendentes em /alertas
 
-Refinamento funcional (1b) em 24/11, rodada 1. Referências: PRD-001 RF-50 e RF-20, `docs/plano/E13-F02B/plano.md`, `docs/plano/E13.md` D2 e D8, `docs/plano/E11.md`, `docs/plano/E13-pendencias-pm.md`. Sem teste de componente (ADR-0017, emenda); cobertura pelo E2E da F04B e revisão visual.
+Refinamento funcional (1b) em 24/11, rodada 1. Referências: PRD-001 RF-50 e RF-20, `docs/plano/E13-F02B/plano.md`, `docs/plano/E13.md` D2 e D8, `docs/plano/E11.md`, `docs/pendencias/README.md` (Q1 = DEC-E13-01, Q2 = DEC-E13-02, Q3 = DEC-E13-03). Sem teste de componente (ADR-0017, emenda); cobertura pelo E2E da F04B e revisão visual.
 
 ## Dependência
 Depende da F02B (bloco preenchido) e da F03B (a tela). Espera a E11-T04 pela cadeia da F02B.
@@ -116,4 +116,4 @@ F02B, F03B, E9-T13 (`DataTable`, `EmptyState`, `Badge`). Destrava F04B.
 - `apps/web/e2e/alerts-pending.e2e.ts` (camada e2e, arquivo da F04B; C1, C6 e C7 hoje; C2 a C5 pedem dados extras, ver F04B)
 
 ## Pendências
-- Q1 (aberta, bloqueia esta feature): teto de 200 itens e se a tela avisa. Ver `docs/plano/E13-pendencias-pm.md`.
+- Q1 (aberta, bloqueia esta feature): teto de 200 itens e se a tela avisa. Ver `docs/pendencias/README.md` (Q1 = DEC-E13-01, Q2 = DEC-E13-02, Q3 = DEC-E13-03).

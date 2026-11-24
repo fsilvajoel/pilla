@@ -17,7 +17,7 @@ continua nos `.md`/`.yaml` do repositório; a issue é uma vitrine derivada.
 - Conteúdo da issue de feature: resumo e objetivo; regras (RN/RF/CA) citadas pelo PRD; contrato (do `plano.md`);
   cartões com **DoR** e **DoD** (`done`, `checks`, `dependsOn`, `allowedPaths`); ADRs, RFCs e PRD referenciados
   (`refs`) com link; telas do PRD/feature; estado (etapa, progresso, bloqueio).
-- Issue de defeito: vem de `docs/defeitos/D<n>.md` (reprodução, obtido × esperado, severidade, camada, correção,
+- Issue de defeito: vem de `docs/pendencias/DEF-<nnn>.md` (reprodução, obtido × esperado, severidade, camada, correção,
   evidência) e do `revisao.md` da feature de origem; label `bug`.
 - Imagens: arquivos `.png/.jpg/.svg` referenciados nos docs entram por link absoluto do repositório público
   (`https://github.com/fsilvajoel/pilla/blob/main/<caminho>?raw=true`), pois a API do `gh` não envia anexo.

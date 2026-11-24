@@ -18,7 +18,7 @@ D7 conferida: `committedBps` e `availableBps` nulos com caixa negativo ou base m
 
 Bloqueantes: nenhum.
 
-Não bloqueantes (registrados em [D6](../../defeitos/D6.md)):
+Não bloqueantes (registrados em [DEF-006](../../pendencias/DEF-006.md)):
 1. `lossesCents`: D7 diz "principal em aberto dos WRITTEN_OFF (bruto)"; a implementação abate o principal pago pela
    recuperação (C5 em `treasury-summary.http.test.ts:263-294`: perdas caem de 3.000.000 para 2.650.000 enquanto
    `recoveredCents` sobe 500.000). É coerente com "principal em aberto", mas "bruto" sugere o contrário. Confirmar com

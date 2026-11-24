@@ -1,7 +1,7 @@
 # Plano D5: cursor da lista de pessoas e lower() do Postgres
 
 ## Escopo
-Corrige o defeito [D5](../../defeitos/D5.md). Entra: `apps/api/src/people/infra/person-list.ts` e o teste
+Corrige o defeito [DEF-005](../../pendencias/DEF-005.md). Entra: `apps/api/src/people/infra/person-list.ts` e o teste
 `person-list.d5.test.ts`. Fica de fora: busca mista letra+dígito com prefixo de CPF e cursor com id não-UUID.
 
 ## Contrato

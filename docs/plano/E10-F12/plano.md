@@ -9,7 +9,7 @@ Entra:
 - Link "Editar" no detalhe só em DRAFT; fora de DRAFT a rota redireciona para o detalhe.
 - Erros da API (409 `VERSION_CONFLICT`, 409 `LOAN_NOT_EDITABLE`, 422) em pt-BR por `toLoanActionError`.
 
-Fora: trocar a pessoa do contrato (o `updateLoanRequest` não aceita `personId`; ver `E10-pendencias-pm.md`, item 2), editar contrato ativo (RN-C06), nova API.
+Fora: trocar a pessoa do contrato (o `updateLoanRequest` não aceita `personId`; ver `E10-pendencias-pm.md`, item 2 = DEC-E10-02), editar contrato ativo (RN-C06), nova API.
 
 ## Critérios de aceite
 - A1: o formulário abre preenchido com os valores atuais do DRAFT.

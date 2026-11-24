@@ -161,4 +161,4 @@ F01 (`PUT`), E10-T15 (cliente), E9-T13 (shell, `FormField`, `PageHeader`), E9-T1
 - `apps/web/e2e/settings-alerts.e2e.ts` (camada e2e, arquivo da F04A; C10 a C13)
 
 ## Pendências
-- nenhuma de produto. O defeito do passo no teto (A10) foi confirmado pelo C9 e corrigido (regex aceita milhar com ponto); nota em `docs/defeitos/D7.md`.
+- nenhuma de produto. O defeito do passo no teto (A10) foi confirmado pelo C9 e corrigido (regex aceita milhar com ponto); nota em `docs/pendencias/DEF-007.md`.

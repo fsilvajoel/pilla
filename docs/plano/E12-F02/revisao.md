@@ -17,7 +17,7 @@ Conforme D4: sinal pelo tipo, ajuste com justificativa, 400 em data futura
 
 Bloqueantes: nenhum.
 
-Não bloqueantes (registrados em [D6](../../defeitos/D6.md)):
+Não bloqueantes (registrados em [DEF-006](../../pendencias/DEF-006.md)):
 1. `apps/api/src/treasury/application/create-account-entry.ts:72-75`: o replay da `Idempotency-Key` devolve o
    lançamento existente sem conferir `accountId` nem corpo; a mesma chave em outra conta responde 201 com o lançamento
    da primeira. Mesmo padrão de `payments`; esperado seria 409 ou 422 em chave reaproveitada com corpo diferente.

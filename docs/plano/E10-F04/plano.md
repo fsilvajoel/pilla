@@ -53,6 +53,6 @@ F01, F02 (conta ativa) e F03 (DRAFT). Destrava F05 e F06 (a renovação só fech
 
 ## Riscos
 
-- Ativação de RENEWAL/RENEGOTIATION sem dinheiro (RN-C16, RN-C18) mas com `accountId` obrigatório no schema e no check do banco: ver `E10-pendencias-pm.md`, item 1.
+- Ativação de RENEWAL/RENEGOTIATION sem dinheiro (RN-C16, RN-C18) mas com `accountId` obrigatório no schema e no check do banco: ver `E10-pendencias-pm.md`, item 1 = DEC-E10-01.
 - Duas ativações simultâneas: a versão (`If-Match`) e a transação evitam parcela duplicada.
 - Falha ao gravar no outbox deve desfazer tudo (mesma transação).

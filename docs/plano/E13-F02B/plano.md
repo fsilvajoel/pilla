@@ -1,6 +1,6 @@
 # Plano E13-F02B: painel de alertas, pagamentos pendentes de conferência
 
-Refinamento funcional (1b) em 24/11, rodada 1. Referências: PRD-001 RF-50 e RF-20, ADR-0002, ADR-0004, ADR-0005, RFC-004 §3 e §6, RFC-005 §5, `docs/plano/E13-F02A/plano.md` (contrato), `docs/plano/E10.md` D5, `docs/plano/E11.md`, `docs/plano/E13-pendencias-pm.md`.
+Refinamento funcional (1b) em 24/11, rodada 1. Referências: PRD-001 RF-50 e RF-20, ADR-0002, ADR-0004, ADR-0005, RFC-004 §3 e §6, RFC-005 §5, `docs/plano/E13-F02A/plano.md` (contrato), `docs/plano/E10.md` D5, `docs/plano/E11.md`, `docs/pendencias/README.md` (Q1 = DEC-E13-01, Q2 = DEC-E13-02, Q3 = DEC-E13-03).
 
 ## Dependência
 
@@ -29,7 +29,7 @@ Sem schema novo. `pendingReviewItem` e `block` como na F02A. `count` = número d
 | Regra | Fonte |
 |---|---|
 | Só `PENDING_REVIEW`; `CONFIRMED` e `REVERSED` ficam fora (e `REJECTED`, quando existir, E11-T16) | RF-50, RFC-005 §5 |
-| Mais antigo primeiro (`createdAt` asc, desempate por `id`) | decisão desta feature (Q2 em `E13-pendencias-pm.md`, padrão aplicado) |
+| Mais antigo primeiro (`createdAt` asc, desempate por `id`) | decisão desta feature (DEC-E13-02 em `E13-pendencias-pm.md`, padrão aplicado) |
 | O painel mostra no máximo 200 itens; `count` e `totalCents` cobrem todos | decisão desta feature (Q1, aberta) |
 | Pagamento de contrato em qualquer status (DRAFT, ACTIVE, fechado depois) aparece com o `loanStatus` | E11 20/11; Q3 |
 | `payments` não importa `lending`; `lending` lê `payments` só por `payments/public` | ADR-0002 |
@@ -169,4 +169,4 @@ F02A (contrato e blocos de parcelas), E11-F02 (tabela, porta e `POST /payments`)
 - `apps/api/src/lending/http/dashboard-today.http.test.ts` (regressão, C13)
 
 ## Pendências
-- Q1 (aberta, bloqueia o refinamento): teto de 200 itens do bloco de pendentes. Q2 e Q3: padrão aplicado, não bloqueiam. Ver `docs/plano/E13-pendencias-pm.md`.
+- Q1 (aberta, bloqueia o refinamento): teto de 200 itens do bloco de pendentes. Q2 e Q3: padrão aplicado, não bloqueiam. Ver `docs/pendencias/README.md` (Q1 = DEC-E13-01, Q2 = DEC-E13-02, Q3 = DEC-E13-03).

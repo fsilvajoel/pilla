@@ -27,4 +27,4 @@ O que foi preenchido nos `estado.json` de E12-F01 a F06 e o que não pôde ser c
 - F06: `sources` vazio (feature só de E2E; o lint estrito e o gate de cobertura recusam), `implement` pendente, A2 (sem
   espera fixa) e A3 (dados próprios) sem cenário. `testShas` de F05 e F06 não assinados: E2E não executado.
 - Percentual de E12 não sobe: `mutation_e2e` exige gates `mutation` e `e2e` em PASS, e a revisão final segue em
-  `needs_input` (D6, D7 de PM).
+  `needs_input` (DEF-006 e as decisões de PM DEC-E12-01 e DEC-E12-02, em `docs/pendencias/README.md`).
