@@ -100,5 +100,32 @@
       "arquivo": "apps/web/e2e/treasury.e2e.ts",
       "teste": "warns about low cash on activation, then disbursement, repayment and reversal reach the treasury"
     }
-  ]
+  ],
+  "gates": {
+    "expect-red": {
+      "status": "FAIL",
+      "at": "2026-11-24T15:56:13.045Z",
+      "detail": "pré-condição; estado sem `tests`: liste os arquivos de teste da feature (caminhos relativos à raiz)"
+    },
+    "tests-reviewed": {
+      "status": "FAIL",
+      "at": "2026-11-24T15:56:13.174Z",
+      "detail": "pré-condição; estado sem `tests`: liste os arquivos de teste da feature (caminhos relativos à raiz)"
+    },
+    "coverage": {
+      "status": "FAIL",
+      "at": "2026-11-24T15:56:13.298Z",
+      "detail": "pré-condição; estado sem `tests`: liste os arquivos de teste da feature (caminhos relativos à raiz)"
+    },
+    "e2e": {
+      "status": "FAIL",
+      "at": "2026-11-24T16:00:41.347Z",
+      "detail": "3 teste(s) e2e, 1 problema(s); apps/web: \"posts deposit, adjustment and withdrawal and shows signs, balance after and the statement row\" falhou (unexpected)"
+    },
+    "mutation": {
+      "status": "FAIL",
+      "at": "2026-11-24T16:04:33.716Z",
+      "detail": "pré-condição; estado sem `tests`: liste os arquivos de teste da feature (caminhos relativos à raiz)"
+    }
+  }
 }

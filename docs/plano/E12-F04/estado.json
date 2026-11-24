@@ -203,5 +203,32 @@
     "apps/api/src/treasury/http/treasury-summary.http.test.ts": "f87585e46c50d8ffe9c2a9cecc734aae5940060c",
     "apps/api/src/lending/public/portfolio-figures.test.ts": "e98552232e0e97b696723a7c90134d31b2db22d7",
     "packages/schemas/src/api/treasury/treasury-summary.test.ts": "9aed870f2a22abb2b3814978dd32d393f53ff2ff"
-  }
+  },
+  "gates": {
+    "expect-red": {
+      "status": "FAIL",
+      "at": "2026-11-24T15:56:03.655Z",
+      "detail": "testes não estão vermelhos; apps/api/src/treasury/http/treasury-summary.http.test.ts: 12 teste(s) passaram sem implementação (teste que não testa nada); apps/api/src/lending/public/portfolio-figures.test.ts: 6 teste(s) passaram sem implementação (teste que não testa nada); packages/schemas/src/api/treasury/treasury-summary.test.ts: 27 teste(s) passaram sem implementação (teste que não testa nada)"
+    },
+    "tests-reviewed": {
+      "status": "PASS",
+      "at": "2026-11-24T15:56:03.792Z",
+      "detail": "3 teste(s) com sha assinado"
+    },
+    "coverage": {
+      "status": "PASS",
+      "at": "2026-11-24T16:23:34.785Z",
+      "detail": "100% nos arquivos da feature em apps/api (src/treasury/application/treasury-summary.ts, src/treasury/application/committed-shares.ts, src/treasury/http/treasury-summary.controller.ts, src/treasury/infra/summary-queries.ts, src/lending/public/portfolio-figures.ts); packages/schemas (src/api/treasury/treasury-summary.ts)"
+    },
+    "mutation": {
+      "status": "PASS",
+      "at": "2026-11-24T16:04:33.571Z",
+      "detail": "nada a medir: `domainSources` vazio e nenhum critério mut"
+    }
+  },
+  "regressionTests": [
+    "apps/api/src/treasury/application/committed-shares.test.ts",
+    "apps/api/src/treasury/application/portfolio-figures-no-installments.test.ts",
+    "apps/api/src/treasury/http/treasury-summary-accounts.http.test.ts"
+  ]
 }

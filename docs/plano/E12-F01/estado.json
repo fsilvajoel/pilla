@@ -50,14 +50,24 @@
   "e2e": [],
   "gates": {
     "tests-reviewed": {
-      "status": "FAIL",
-      "at": "2026-11-24T00:51:49.154Z",
-      "detail": "camadas dos critérios não fecham; estado sem `criteria`: liste os critérios A<n> com as camadas (unit|prop|e2e|mut)"
+      "status": "PASS",
+      "at": "2026-11-24T15:55:18.250Z",
+      "detail": "3 teste(s) com sha assinado"
     },
     "coverage": {
+      "status": "PASS",
+      "at": "2026-11-24T16:22:32.805Z",
+      "detail": "100% nos arquivos da feature em apps/api (src/core/infra/outbox-dispatcher.ts, src/core/infra/outbox-poller.ts, src/core/infra/system-actor.ts, src/treasury/application/ledger-consumer.ts, src/treasury/public/outbox-consumers.ts)"
+    },
+    "expect-red": {
       "status": "FAIL",
-      "at": "2026-11-24T00:51:49.375Z",
-      "detail": "cobertura da feature não atendida; apps/api/src/treasury/application/**: arquivo de `sources` não existe; apps/api/src/treasury/infra/**: arquivo de `sources` não existe"
+      "at": "2026-11-24T15:55:18.114Z",
+      "detail": "testes não estão vermelhos; apps/api/src/core/infra/outbox-dispatcher.test.ts: 12 teste(s) passaram sem implementação (teste que não testa nada); apps/api/src/treasury/application/ledger-consumer.test.ts: 21 teste(s) passaram sem implementação (teste que não testa nada); apps/api/src/treasury/http/ledger-from-events.http.test.ts: 2 teste(s) passaram sem implementação (teste que não testa nada)"
+    },
+    "mutation": {
+      "status": "PASS",
+      "at": "2026-11-24T16:04:33.162Z",
+      "detail": "nada a medir: `domainSources` vazio e nenhum critério mut"
     }
   },
   "criteria": [
@@ -250,5 +260,9 @@
     "apps/api/src/core/infra/outbox-dispatcher.test.ts": "900280091615b8773c4f837a81bfe1868a3d9ea9",
     "apps/api/src/treasury/application/ledger-consumer.test.ts": "ee794b0f9872bddd5fe1779db67b2338037eaa28",
     "apps/api/src/treasury/http/ledger-from-events.http.test.ts": "db515d4998c9f46e19f66021a5850e3855d065b6"
-  }
+  },
+  "regressionTests": [
+    "apps/api/src/core/infra/outbox-error-paths.test.ts",
+    "apps/api/src/core/infra/schema.test.ts"
+  ]
 }
