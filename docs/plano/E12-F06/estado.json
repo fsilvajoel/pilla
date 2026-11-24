@@ -45,6 +45,18 @@
       "camadas": [
         "e2e"
       ]
+    },
+    {
+      "id": "A2",
+      "camadas": [
+        "e2e"
+      ]
+    },
+    {
+      "id": "A3",
+      "camadas": [
+        "e2e"
+      ]
     }
   ],
   "scenarios": [
@@ -54,6 +66,20 @@
       "camada": "e2e",
       "arquivo": "apps/web/e2e/treasury.e2e.ts",
       "teste": "warns about low cash on activation, then disbursement, repayment and reversal reach the treasury"
+    },
+    {
+      "id": "C2",
+      "criterio": "A2",
+      "camada": "e2e",
+      "arquivo": "apps/web/e2e/treasury.e2e.ts",
+      "teste": "warns about low cash on activation, then disbursement, repayment and reversal reach the treasury"
+    },
+    {
+      "id": "C3",
+      "criterio": "A3",
+      "camada": "e2e",
+      "arquivo": "apps/web/e2e/treasury.e2e.ts",
+      "teste": "posts deposit, adjustment and withdrawal and shows signs, balance after and the statement row"
     }
   ]
 }
