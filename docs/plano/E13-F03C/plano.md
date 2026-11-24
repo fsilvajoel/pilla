@@ -110,7 +110,7 @@ F02B, F03B, E9-T13 (`DataTable`, `EmptyState`, `Badge`). Destrava F04B.
 - saída: acima da tabela, o texto "Mostrando os 200 mais antigos de N"; com `count` <= 200 o aviso não aparece
 - erro: nenhum
 - fonte: DEC-E13-01 (b, Joel, 24/11); F02B A9
-- camada: unit (função `pendingReviewTruncationNotice`) e e2e (precisa de 201 pendentes; pendente)
+- camada: unit (função `pendingReviewTruncationNotice`) e e2e (201 pendentes criados pela API; feito em `alerts-pending.e2e.ts`)
 
 ## Cenários
 - C1 (A1, e2e): o pagamento registrado aparece com pessoa, valor e link.
@@ -121,11 +121,11 @@ F02B, F03B, E9-T13 (`DataTable`, `EmptyState`, `Badge`). Destrava F04B.
 - C6 (A6, e2e): link leva ao contrato; ordem do mais antigo ao mais novo.
 - C7 (A7, e2e): confirmar tira a linha do bloco.
 - C8 (A8, unit): `pendingReviewTruncationNotice` devolve "Mostrando os 200 mais antigos de N" quando `count` > itens mostrados e nada com `count` igual ou menor.
-- C9 (A8, e2e): com mais de 200 pendentes a tela mostra o aviso; com 200 ou menos, não (pendente: exige 201 pagamentos no e2e).
+- C9 (A8, e2e): com mais de 200 pendentes a tela mostra o aviso; com 200 ou menos, não.
 
 ## Arquivos de teste previstos
 - `apps/web/components/alerts/pending-review-notice.test.ts` (camada unit, C8)
 - `apps/web/e2e/alerts-pending.e2e.ts` (camada e2e, arquivo da F04B; C1, C6 e C7 hoje; C2 a C5 pedem dados extras, ver F04B)
 
 ## Pendências
-- Q1 (DEC-E13-01, decidida em 24/11, opção b): teto de 200 itens e a tela avisa (critério A8). Aviso implementado em `pending-review-notice.ts` e no bloco (24/11); falta o e2e com mais de 200 pendentes. Ver `docs/pendencias/README.md` (Q1 = DEC-E13-01, Q2 = DEC-E13-02, Q3 = DEC-E13-03).
+- Q1 (DEC-E13-01, decidida em 24/11, opção b): teto de 200 itens e a tela avisa (critério A8). Aviso implementado em `pending-review-notice.ts` e no bloco (24/11). Ver `docs/pendencias/README.md` (Q1 = DEC-E13-01, Q2 = DEC-E13-02, Q3 = DEC-E13-03).

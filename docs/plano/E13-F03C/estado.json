@@ -102,6 +102,62 @@
       "camada": "unit",
       "arquivo": "apps/web/components/alerts/pending-review-notice.test.ts",
       "teste": "não avisa com total menor que 200 nem sem pendentes"
+    },
+    {
+      "id": "C1",
+      "criterio": "A1",
+      "camada": "e2e",
+      "arquivo": "apps/web/e2e/alerts-pending.e2e.ts",
+      "teste": "E13-F03C A1, A7, A6 (E13-F04B A1 to A5): lists a registered payment in the pending review block, links to the contract and drops it once confirmed"
+    },
+    {
+      "id": "C2",
+      "criterio": "A2",
+      "camada": "e2e",
+      "arquivo": "apps/web/e2e/alerts-pending.e2e.ts",
+      "teste": "E13-F03C A2: the title carries the count and the total of the response, not the number of rows on screen"
+    },
+    {
+      "id": "C3",
+      "criterio": "A3",
+      "camada": "e2e",
+      "arquivo": "apps/web/e2e/alerts-pending.e2e.ts",
+      "teste": "E13-F03C A3: without pending payments the block shows (0), R$ 0,00 and the empty text"
+    },
+    {
+      "id": "C4",
+      "criterio": "A4",
+      "camada": "e2e",
+      "arquivo": "apps/web/e2e/alerts-pending.e2e.ts",
+      "teste": "E13-F03C A4: a pending payment of a DRAFT contract shows the badge, an ACTIVE one does not"
+    },
+    {
+      "id": "C5",
+      "criterio": "A5",
+      "camada": "e2e",
+      "arquivo": "apps/web/e2e/alerts-pending.e2e.ts",
+      "teste": "E13-F03C A5: shows the label of each payment method"
+    },
+    {
+      "id": "C6",
+      "criterio": "A6",
+      "camada": "e2e",
+      "arquivo": "apps/web/e2e/alerts-pending.e2e.ts",
+      "teste": "E13-F03C A6: several pending payments follow the order of the API, oldest first"
+    },
+    {
+      "id": "C7",
+      "criterio": "A7",
+      "camada": "e2e",
+      "arquivo": "apps/web/e2e/alerts-pending.e2e.ts",
+      "teste": "E13-F03C A1, A7, A6 (E13-F04B A1 to A5): lists a registered payment in the pending review block, links to the contract and drops it once confirmed"
+    },
+    {
+      "id": "C9",
+      "criterio": "A8",
+      "camada": "e2e",
+      "arquivo": "apps/web/e2e/alerts-pending.e2e.ts",
+      "teste": "E13-F03C A8 (C9): with 201 pending payments the block warns about the 200 oldest, and the warning goes away after cleanup"
     }
   ],
   "gates": {

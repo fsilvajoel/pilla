@@ -10,10 +10,20 @@ Onda de implementação do E15 no worktree `pilla-wt-e15-impl` (branch `feat/e15
   e `portal-access.ts` trocadas pelos de `@pilla/schemas` (commit 221c580).
 
 ## Pendente
-- E15-F07A (E2E do portal): plano existe, mas depende de E10-T18 (infra do E2E, não entregue) e esta onda não roda e2e
-  (portas 3100/3101 do agente da E14). Não escrito para não entregar E2E sem ver vermelho e verde. Próximo passo:
-  implementador (Sonnet) depois da E10-T18.
-- E15-F07B (E2E do ADMIN que habilita e desabilita): depende do login do ADMIN da E14 e do E2E de login. Aguarda a E14.
+- E15-F07A (E2E do portal): escrito em 24/11 (`apps/web/e2e/portal.e2e.ts`, modo padrão, 5 testes verdes). Divergências
+  do plano, sem mudar produção: (1) o plano fala em 30 CPFs e o 31º; os valores vigentes (`portal-policy.ts`) são 10
+  tentativas por minuto por IP, e o teste usa 10 e o 11º, pela API com `X-Forwarded-For` próprio (a tela não consegue,
+  ver DEF-010); (2) o plano manda semear o acesso direto no banco; o teste liga o acesso por `PUT /portal-access/{id}`
+  (com a autenticação desligada a API age como o admin ativo do banco); (3) sessão de 10 min de inatividade e teto de
+  40 min não têm E2E (não dá para esperar nem adiantar o relógio sem tocar no banco ou na produção); ficam nos testes HTTP
+  da F02. O cartão não tem `estado.json`, então não há `scenarios` a atualizar.
+- E15-F07B (E2E do ADMIN que habilita e desabilita): escrito em 24/11 (`apps/web/e2e/portal-access.e2e.ts`), roda só no
+  modo `PILLA_E2E_AUTH=1` (`pnpm e2e:auth`; `playwright.config.ts` passou a listar os specs do modo). Usa a sessão salva
+  do `globalSetup` (nenhum login novo) e lê a auditoria no banco só para leitura. **A2 do plano (pessoa sem CPF com a
+  chave desabilitada) não tem E2E**: a API não cria pessoa sem CPF (`createPersonRequest` exige `cpf`, `updatePerson`
+  não aceita `null`) e o import da E16 ainda não existe; criar a linha direto no banco é proibido aqui. Cobertura atual
+  do A2: teste de componente da F06. Retomar quando o import da E16 existir.
+- DEF-010 (aberto): o portal não repassa o IP do cliente, então o limite de tentativas vale para todos juntos.
 - E15-F05A, F05B, F06: `estado.json` sem etapas de refinamento e revisão; o harness as lista em "1b refinamento
   funcional". Atualização 24/11: refinamento feito (Opus, rodada 1, veredito ajustado; ver `revisao.md` de cada uma).
   Faltam a revisão visual do Joel (F05A A8, F05B A6, F06 A5), a revisão de código e os gates. Achados baixos de código

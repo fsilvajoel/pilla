@@ -9,14 +9,16 @@ const apiPort = 3101;
 const apiURL = `http://127.0.0.1:${String(apiPort)}`;
 
 // Dois modos, nunca juntos (só há as portas 3100/3101): o padrão roda os e2e antigos com a autenticação desligada;
-// com PILLA_E2E_AUTH=1 (`pnpm e2e:auth`) liga a autenticação e roda só e2e/auth.e2e.ts, com o globalSetup do ADMIN de teste.
+// com PILLA_E2E_AUTH=1 (`pnpm e2e:auth`) liga a autenticação e roda só os specs que dependem do login do ADMIN
+// (e2e/auth.e2e.ts e e2e/portal-access.e2e.ts), com o globalSetup do ADMIN de teste.
+const authSpecs = ["**/auth.e2e.ts", "**/portal-access.e2e.ts"];
 const authMode = process.env.PILLA_E2E_AUTH === "1";
 const enforced = String(authMode);
 
 export default defineConfig({
   testDir: "./e2e",
-  testMatch: authMode ? ["**/auth.e2e.ts"] : ["**/*.e2e.ts", "**/*.spec.ts"],
-  testIgnore: authMode ? [] : ["**/auth.e2e.ts"],
+  testMatch: authMode ? authSpecs : ["**/*.e2e.ts", "**/*.spec.ts"],
+  testIgnore: authMode ? [] : authSpecs,
   ...(authMode ? { globalSetup: "./e2e/global-setup.config.ts" } : {}),
   fullyParallel: false,
   workers: 1, // um `next dev` e uma API compartilhados: em paralelo a primeira compilação das rotas trava
