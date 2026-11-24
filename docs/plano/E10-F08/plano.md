@@ -9,7 +9,7 @@ Referências: ADR-0013, PRD-001 RF-11, RF-12, RF-17, RF-18 e RF-41, `docs/plano/
 ## Escopo
 
 Entra:
-- `apps/web/lib/api/lending.ts` e `treasury.ts`, sobre o wrapper da E9-T15. As respostas passam pelos schemas de `@pilla/schemas`; problem+json vira `ApiProblem`.
+- `apps/web/lib/api/loans.ts` e `treasury.ts`, sobre o wrapper da E9-T15. As respostas passam pelos schemas de `@pilla/schemas`; problem+json vira `ApiProblem`.
 - `/emprestimos/novo`:
   - taxas pré-preenchidas por `GET /settings/default-terms`;
   - Server Action que chama `POST /loans`;
