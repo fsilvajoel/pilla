@@ -1,8 +1,7 @@
 # Configuração do projeto para o harness Ada (../harness-ada). Caminhos relativos à raiz deste repositório.
 harness: ../harness-ada
-# Pasta compartilhada de skills (todos os papéis leem todas): mora no harness, não no projeto.
-skill_dir: ../harness-ada/skill
-# Caminho local que o adaptador Claude Code exige: link simbólico para skill_dir (adapter/claude-code.md).
+# Skills: o padrão ROOT/skill do harness resolve a pasta compartilhada (sem skill_dir).
+# Caminho local que o adaptador Claude Code exige: link simbólico para a pasta de skills do harness (adapter/claude-code.md).
 skill_link: .claude/skills
 
 # Idioma (policy/idioma.md do harness): texto do harness em pt-BR; código e commits em inglês.
@@ -14,36 +13,22 @@ language:
 # Papel -> definição no adaptador atual (Claude Code: subagentes em .claude/agents/). O orquestrador é qualquer agente de IA.
 roles:
   orchestrator: { agent: null }
-  # Time OpenRouter (19/11): quem faz o quê é só esta tabela. Copilot fica definido em workers, fora da escala.
-  # planner: Pepe rascunha e o planner Claude critica e assina (um revisa o outro). refiner: Pepe.
-  planner: { agent: .claude/agents/planner.md, worker: pepe }
-  refiner: { agent: .claude/agents/refiner.md, worker: pepe, second_opinion: pepe }
-  # test-writer: Bia (api-chat, laço run_card.py).
-  test-writer: { agent: .claude/agents/test-writer.md, worker: bia }
-  # reviewer: Vera só na revisão dos testes (etapa 3, stages.testReview); revisão final segue com o agent Claude.
-  reviewer: { agent: .claude/agents/reviewer.md, worker: vera, worker_stages: [testReview] }
-  # implementer: Baidu só no backend (todo allowedPath do cartão sob estes prefixos); o resto segue com o agent Claude.
-  implementer: { agent: .claude/agents/implementer.md, worker: baidu, worker_paths: [apps/api, packages/finance, packages/schemas] }
+  # Rotas (Joel, 24/11): todos os papéis nos workers claude-*; regra: haiku simples, sonnet médio, opus difícil.
+  # opus = planejar, refinar e revisar (decisão difícil); sonnet = escrever teste e implementar (feature delimitada);
+  # haiku = só o fechamento (edição pontual de docs). Sem rotas OpenRouter.
+  planner: { agent: .claude/agents/planner.md, worker: claude-opus }
+  refiner: { agent: .claude/agents/refiner.md, worker: claude-opus }
+  test-writer: { agent: .claude/agents/test-writer.md, worker: claude-sonnet }
+  reviewer: { agent: .claude/agents/reviewer.md, worker: claude-opus }
+  implementer: { agent: .claude/agents/implementer.md, worker: claude-sonnet }
   # Papéis do Ada 2.0 (feature_contract, run_feature.py), vindos de exp/portal-harness2 (21/11). Sem subagente próprio
-  # no V1: reaproveitam o molde do reviewer. Trocar os papéis acima para os workers claude-* fica para o Joel decidir.
-  test-reviewer: { agent: .claude/agents/reviewer.md, worker: claude-sonnet }
-  mutation-auditor: { agent: .claude/agents/reviewer.md, worker: claude-sonnet }
+  # no V1: reaproveitam o molde do reviewer. Revisão e auditoria = opus; closer = haiku.
+  test-reviewer: { agent: .claude/agents/reviewer.md, worker: claude-opus }
+  mutation-auditor: { agent: .claude/agents/reviewer.md, worker: claude-opus }
   closer: { agent: null, worker: claude-haiku }
 
-# Trabalhadores do harness (adapter/api-chat.md, adapter/cli-agent.md). Bia: modelo remoto na OpenRouter, por ora como implementer e test-writer.
-# A chave fica só no key_file; o executor do harness (script/api_chat.py) lê só a linha OPEN_ROUTER_API_KEY, sem exportar.
-# Cota do tier grátis: 1000 requisições/dia, reset 00:00 UTC (GET /key -> data.free_model_daily_requests).
+# Trabalhadores do harness (adapter/cli-agent.md). Só CLIs locais já autenticadas na VM; sem chaves no projeto.
 workers:
-  bia: { adapter: api-chat, base_url: "https://openrouter.ai/api/v1", model: "nvidia/nemotron-3-ultra-550b-a55b:free", key_env: OPEN_ROUTER_API_KEY, key_file: .env, quota_url: "https://openrouter.ai/api/v1/key", quota_remaining: ".data.free_model_daily_requests.remaining", quota_reserve: 20, max_attempts: 6, timeout_s: 300 }
-  # Time OpenRouter (19/11), dividido entre as chaves: KEY = Bia e Pepe; KEY2 = Baidu e Vera.
-  # api-tools (adapter/api-tools.md): mesmas ferramentas para todos (ler, listar, buscar, commands.*, escrita no escopo do papel).
-  # Pepe (Joel, 19/11): nemotron-3.5-lightning, grátis (tier free, cota compartilhada com a Bia na KEY). Antes: deepseek-v4.1-flash, pago (~US$0,013 por plano; falhou por max_steps nos refinamentos da E9).
-  # Segunda opinião do refinador (como o Copilot era): o Opus escreve, o pepe revisa (roles.refiner.second_opinion).
-  pepe: { adapter: api-tools, base_url: "https://openrouter.ai/api/v1", model: "nvidia/nemotron-3.5-lightning:free", key_env: OPEN_ROUTER_API_KEY, key_file: .env, quota_url: "https://openrouter.ai/api/v1/key", quota_remaining: ".data.free_model_daily_requests.remaining", quota_reserve: 20, max_attempts: 2, max_steps: 30, timeout_s: 300 }
-  # Vera: revisora dos testes (bake-off 19/11: 5/5 defeitos, 1 falso positivo). Modelo diferente do da Bia.
-  vera: { adapter: api-tools, base_url: "https://openrouter.ai/api/v1", model: "nvidia/nemotron-3.5-super-vl:free", key_env: OPEN_ROUTER_API_KEY2, key_file: .env, quota_url: "https://openrouter.ai/api/v1/key", quota_remaining: ".data.free_model_daily_requests.remaining", quota_reserve: 20, max_attempts: 6, max_steps: 30, timeout_s: 300 }
-  # Baidu: implementer de backend.
-  baidu: { adapter: api-tools, base_url: "https://openrouter.ai/api/v1", model: "baidu/ernie-5.5-flash-preview:free", key_env: OPEN_ROUTER_API_KEY2, key_file: .env, quota_url: "https://openrouter.ai/api/v1/key", quota_remaining: ".data.free_model_daily_requests.remaining", quota_reserve: 20, max_attempts: 6, max_steps: 40, timeout_s: 300 }
   # Copilot CLI (adapter/cli-agent.md), já autenticado na VM: refiner (refinamento funcional, escrita restrita a
   # plano, cartões da feature e pm_queue) e planner (decisão do Joel, 19/11: Claude e Copilot planejam juntos).
   # planner roda em modo leitura (padrão do dispatch.py para papéis fora de refiner/implementer): o Copilot devolve
@@ -58,10 +43,12 @@ workers:
   # Claude Code CLI (adapter/cli-agent.md) como worker 2.0, um por modelo. O briefing vai no stdin (`claude -p`).
   # Leitura: só Read/Grep/Glob. Escrita: Edit/Write no cwd (worktree da tentativa criada pelo stage_runner), sem
   # shell: quem roda gate é o stage_runner, não o worker. Sem MCP e sem sessão gravada (contexto limpo por tentativa).
+  # Bash restrito (allowedBashCommands, só no claude-sonnet e só na escrita): lint, prettier --check, vitest de arquivo, typecheck
+  # de um pacote e git read-only; o executor nega rede, rm, push, shells e interpretadores. Opus e haiku seguem sem shell.
   # Saída: objeto JSON único do `--output-format json`; o executor aplica `jq -rs`, por isso `.[0]`.
-  claude-opus: { adapter: cli-agent, executor: ../harness-ada/script/cli_agent.py, command: claude, read_args: "-p --model opus --output-format json --no-session-persistence --strict-mcp-config --allowedTools Read Grep Glob --disallowedTools Bash Edit Write NotebookEdit WebFetch WebSearch", write_args: "-p --model opus --output-format json --no-session-persistence --strict-mcp-config --permission-mode acceptEdits --allowedTools Read Grep Glob Edit Write --disallowedTools Bash NotebookEdit WebFetch WebSearch", output_jq: ".[0].result", usage_jq: "{input_tokens: (.[0].usage.input_tokens // 0), output_tokens: (.[0].usage.output_tokens // 0), cost_micro_usd: (((.[0].total_cost_usd // 0) * 1000000) | floor)}", roles: "planner reviewer", max_attempts: 1, timeout_s: 1800 }
-  claude-sonnet: { adapter: cli-agent, executor: ../harness-ada/script/cli_agent.py, command: claude, read_args: "-p --model sonnet --output-format json --no-session-persistence --strict-mcp-config --allowedTools Read Grep Glob --disallowedTools Bash Edit Write NotebookEdit WebFetch WebSearch", write_args: "-p --model sonnet --output-format json --no-session-persistence --strict-mcp-config --permission-mode acceptEdits --allowedTools Read Grep Glob Edit Write --disallowedTools Bash NotebookEdit WebFetch WebSearch", output_jq: ".[0].result", usage_jq: "{input_tokens: (.[0].usage.input_tokens // 0), output_tokens: (.[0].usage.output_tokens // 0), cost_micro_usd: (((.[0].total_cost_usd // 0) * 1000000) | floor)}", roles: "test-writer test-reviewer implementer mutation-auditor", max_attempts: 2, timeout_s: 1800 }
-  claude-haiku: { adapter: cli-agent, executor: ../harness-ada/script/cli_agent.py, command: claude, read_args: "-p --model haiku --output-format json --no-session-persistence --strict-mcp-config --allowedTools Read Grep Glob --disallowedTools Bash Edit Write NotebookEdit WebFetch WebSearch", write_args: "-p --model haiku --output-format json --no-session-persistence --strict-mcp-config --permission-mode acceptEdits --allowedTools Read Grep Glob Edit Write --disallowedTools Bash NotebookEdit WebFetch WebSearch", output_jq: ".[0].result", usage_jq: "{input_tokens: (.[0].usage.input_tokens // 0), output_tokens: (.[0].usage.output_tokens // 0), cost_micro_usd: (((.[0].total_cost_usd // 0) * 1000000) | floor)}", roles: "refiner closer", max_attempts: 2, timeout_s: 900 }
+  claude-opus: { adapter: cli-agent, executor: ../harness-ada/script/cli_agent.py, command: claude, read_args: "-p --model opus --output-format json --no-session-persistence --strict-mcp-config --allowedTools Read Grep Glob --disallowedTools Bash Edit Write NotebookEdit WebFetch WebSearch", write_args: "-p --model opus --output-format json --no-session-persistence --strict-mcp-config --permission-mode acceptEdits --allowedTools Read Grep Glob Edit Write --disallowedTools Bash NotebookEdit WebFetch WebSearch", output_jq: ".[0].result", usage_jq: "{input_tokens: (.[0].usage.input_tokens // 0), output_tokens: (.[0].usage.output_tokens // 0), cost_micro_usd: (((.[0].total_cost_usd // 0) * 1000000) | floor)}", roles: "planner refiner reviewer test-reviewer mutation-auditor", max_attempts: 1, timeout_s: 1800 }
+  claude-sonnet: { adapter: cli-agent, executor: ../harness-ada/script/cli_agent.py, command: claude, read_args: "-p --model sonnet --output-format json --no-session-persistence --strict-mcp-config --allowedTools Read Grep Glob --disallowedTools Bash Edit Write NotebookEdit WebFetch WebSearch", write_args: "-p --model sonnet --output-format json --no-session-persistence --strict-mcp-config --permission-mode acceptEdits --allowedTools Read Grep Glob Edit Write --disallowedTools Bash NotebookEdit WebFetch WebSearch", output_jq: ".[0].result", usage_jq: "{input_tokens: (.[0].usage.input_tokens // 0), output_tokens: (.[0].usage.output_tokens // 0), cost_micro_usd: (((.[0].total_cost_usd // 0) * 1000000) | floor)}", roles: "test-writer implementer", allowedBashCommands: "pnpm exec eslint *, pnpm exec prettier --check *, pnpm exec vitest run *, pnpm --filter * typecheck, git status --short, git diff --stat", max_attempts: 2, timeout_s: 1800 }
+  claude-haiku: { adapter: cli-agent, executor: ../harness-ada/script/cli_agent.py, command: claude, read_args: "-p --model haiku --output-format json --no-session-persistence --strict-mcp-config --allowedTools Read Grep Glob --disallowedTools Bash Edit Write NotebookEdit WebFetch WebSearch", write_args: "-p --model haiku --output-format json --no-session-persistence --strict-mcp-config --permission-mode acceptEdits --allowedTools Read Grep Glob Edit Write --disallowedTools Bash NotebookEdit WebFetch WebSearch", output_jq: ".[0].result", usage_jq: "{input_tokens: (.[0].usage.input_tokens // 0), output_tokens: (.[0].usage.output_tokens // 0), cost_micro_usd: (((.[0].total_cost_usd // 0) * 1000000) | floor)}", roles: "closer", max_attempts: 2, timeout_s: 900 }
 
 # Regras de tipagem e lint que entram no pedido do trabalhador, por papel.
 role_context:
@@ -75,7 +62,7 @@ role_context:
     - docs/memoria/lint.md
     - docs/plano/README.md
 
-# Skills que cada papel lê SEMPRE, antes de começar (nomes em skill_dir). Quem não tem ferramentas (Bia, Copilot) as
+# Skills que cada papel lê SEMPRE, antes de começar (nomes da pasta de skills). Quem não tem ferramentas (Copilot) as
 # recebe no pedido, injetadas pelo executor; o molde do agente Claude manda ler as mesmas (manter as duas listas iguais).
 # Skills extras por tarefa vêm do campo `skills` do cartão (harness: workflow/feature-artefatos/cartao.md).
 role_skills:
@@ -166,6 +153,15 @@ feature_contract:
     mutation_e2e: { role: mutation-auditor, gate: verify, allowedPaths: ["docs/plano/{feature}/mutation.md"], skills: [revisar-teste] }
     finalReview:  { role: reviewer, gate: verify, allowedPaths: ["docs/plano/{feature}/final-review.md"], skills: [the-judge] }
     closing:      { role: closer, gate: verify, allowedPaths: ["docs/plano/{feature}/closing.md"] }
+
+# Pré-gate local (harness: script/pregate.py): sem LLM, na worktree da tentativa, depois do worker e antes do commit e do gate.
+# Só na stage implement e só eslint (sem --fix: o lint-fix/format-write rodam depois, no commit; prettier --check aqui falharia).
+# Não vale para tests: na fase vermelha lint e tipos não passam. {files} = arquivos alterados; sem arquivos, é pulado.
+pregate:
+  implement:
+    enabled: true
+    commands:
+      - { run: "pnpm exec eslint --no-warn-ignored {files}", timeout_s: 180 }
 
 # Gate portable: textos do projeto que não podem aparecer dentro do harness.
 portable:
