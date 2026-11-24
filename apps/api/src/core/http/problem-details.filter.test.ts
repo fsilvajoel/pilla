@@ -172,7 +172,10 @@ describe("500 INTERNAL_ERROR", () => {
     expect(res.text).not.toContain("segredo-123");
     expect(res.text).not.toMatch(/\n\s+at /);
     expect(res.text).not.toContain("stack");
-    expect(logError.mock.calls.flat().map(String).join(" ")).toContain("senha=segredo-123");
+    const logged = logError.mock.calls.flat().map(String).join(" ");
+    expect(logged).toContain("Error");
+    expect(logged).toContain("INTERNAL_ERROR");
+    expect(logged).not.toContain("segredo-123");
   });
 
   it("nunca devolve a mensagem lançada", async () => {

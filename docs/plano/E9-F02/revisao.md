@@ -87,3 +87,6 @@ Sem mock que esconda comportamento: o único dublê relevante é o `Logger.error
 
 ## Para aprovar
 Corrigir B1 (teste e implementação do log), tratar I1 a I4 e rever o teste alterado; o arquivo mudou, então o sha deve ser assinado depois.
+
+## Atualização (24/11)
+- B1 resolvido: o teste (`problem-details.filter.test.ts`) agora exige no log o nome da classe e `INTERNAL_ERROR` e proíbe `segredo-123`; visto vermelho, e `problem-details.filter.ts` passou a logar só `<nome da classe> <code>` (sem `inspect`, sem mensagem nem stack). Ficam abertos I1 a I4; `testReview` segue `pending` (sem `scenarios` nem `testShas` inventados).

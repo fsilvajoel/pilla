@@ -2,7 +2,6 @@ import { Catch, HttpException, Inject, Logger } from "@nestjs/common";
 import type { ArgumentsHost, ExceptionFilter } from "@nestjs/common";
 import { HttpAdapterHost, type AbstractHttpAdapter } from "@nestjs/core";
 import { errorStatus, type ErrorCode, type Problem } from "@pilla/schemas";
-import { inspect } from "node:util";
 import { ProblemException, type ProblemFieldError } from "./problem-exception";
 
 type Descriptor = {
@@ -36,9 +35,14 @@ function describeException(exception: unknown): Descriptor {
   return { code: "INTERNAL_ERROR", detail: "Erro interno do servidor.", errors: undefined };
 }
 
+const toObject: (value: unknown) => object = Object;
+
 export function toProblem(exception: unknown): Problem {
   const { code, detail, errors, successorLoanId } = describeException(exception);
-  if (code === "INTERNAL_ERROR") Logger.error(inspect(exception));
+  if (code === "INTERNAL_ERROR") {
+    const thrown = toObject(exception); // só o nome da classe, nunca mensagem nem corpo (A6/C19)
+    Logger.error(`${thrown.constructor.name} ${code}`);
+  }
   return {
     title: titles[code] ?? code,
     status: errorStatus[code],
