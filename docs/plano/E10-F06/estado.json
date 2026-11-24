@@ -180,7 +180,7 @@
       "criterio": "A8",
       "camada": "unit",
       "arquivo": "apps/api/src/lending/http/loans-renew.http.test.ts",
-      "teste": "C13 (A8): an origin in %s answers 422 LOAN_NOT_EDITABLE and writes nothing"
+      "teste": "C13 (A8): an origin in %s answers 409 LOAN_NOT_ACTIVE and writes nothing"
     },
     {
       "id": "C8-2",
@@ -229,7 +229,7 @@
       "criterio": "A8",
       "camada": "unit",
       "arquivo": "apps/api/src/lending/http/loans-renegotiate.http.test.ts",
-      "teste": "C13 (A8): an origin in %s answers 422 LOAN_NOT_EDITABLE and writes nothing"
+      "teste": "C13 (A8): an origin in %s answers 409 LOAN_NOT_ACTIVE and writes nothing"
     },
     {
       "id": "C15",
@@ -289,8 +289,8 @@
     }
   ],
   "testShas": {
-    "apps/api/src/lending/http/loans-renew.http.test.ts": "7424e225b7903d55b7e805be658241c1ce0e8c84",
-    "apps/api/src/lending/http/loans-renegotiate.http.test.ts": "c326a7e599d5d731df3a8cae429b037944d75889",
+    "apps/api/src/lending/http/loans-renew.http.test.ts": "2f9835e85a6d107434d9c7a48434d038528b916c",
+    "apps/api/src/lending/http/loans-renegotiate.http.test.ts": "61400d393b307ca6a5d1cefab1304c3e62d9c649",
     "packages/schemas/src/api/lending/renew-loan.test.ts": "50f6c9e151940011bbc5897a2b9bab4b3c4742c3",
     "packages/schemas/src/api/lending/renegotiate-loan.test.ts": "ba9522cb64f12ee704da980b911814a7e9c13cae"
   },

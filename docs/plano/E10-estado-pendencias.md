@@ -132,3 +132,26 @@ fechadas lacunas de teste e corrigidos o e2e e os planos.
 - `tests-reviewed --sign`, `expect-red` (código já existia) e `mutation`; `domainSources` segue `[]`.
 - Aprovação dos planos (`plan` segue `pending`) e revisão visual de F09 e F12 (renegociar e o aviso da quitação não têm e2e).
 - A decisão do nome do código acima.
+
+# LOAN_NOT_ACTIVE (409), decisão do Joel em 24/11
+
+Resolve a "Decisão pendente do Joel" do lote 3 e o ponto em aberto do lote 2 (as notas acima ficam como histórico).
+O código `LOAN_NOT_ACTIVE` (409) já existia no catálogo, no `errorCodeSchema`/`errorStatus` (`packages/schemas`) e no filtro
+Problem Details (que lê `errorStatus`); o OpenAPI não lista códigos à parte. Foi ampliado o uso e a descrição na RFC-004 §6.
+
+Trocados para 409 `LOAN_NOT_ACTIVE` (operação que exige ACTIVE), no `loans-service.ts`:
+- baixa como perda (F07, C6/A4); cotação de quitação (F05, C16/A9); renovar e renegociar com origem fora de ACTIVE (F06,
+  C13/A8); ativar renovação/renegociação cuja origem deixou de ser ACTIVE (F04, C13/A8).
+
+Mantidos em 422 `LOAN_NOT_EDITABLE` (edição, ativação e cancelamento fora de DRAFT): ativar fora de DRAFT (F04 C9/A6),
+PATCH e cancelar fora de DRAFT (F03 C12, C13, C15). Pagamentos já usavam `LOAN_NOT_ACTIVE` (E11-F03) e não mudaram.
+Os `plano.md` de F03 (A7, A9, contrato) e F04 (A6, domínio), que diziam 409 `LOAN_NOT_EDITABLE`, foram alinhados ao código
+(422). F09 e F11 não citam o código. E11 só cita `LOAN_NOT_ACTIVE` de pagamento, sem mudança. Nenhum ponto ficou em dúvida.
+
+Tela: `loan-actions.ts` ganhou `LOAN_NOT_ACTIVE`: "Só contratos ativos aceitam esta operação."; o texto de
+`LOAN_NOT_EDITABLE` não mudou. `payment-actions.ts` mantém o texto próprio de pagamento.
+
+Estados: os testes de F04, F05, F06, F07, F09 e F12 mudaram (`loans-activate`, `payoff-quote`, `loans-renew`,
+`loans-renegotiate`, `loans-write-off`, `loan-actions.test.ts`), então os `testShas` foram recalculados com
+`git hash-object` (sem `--sign`) e os títulos dos cenários C13/C16/C6 atualizados. Os gates `tests-reviewed` desses estados
+ficam desatualizados em relação ao sha novo e precisam ser reassinados pelo revisor; nada foi rodado de expect-red/mutation.

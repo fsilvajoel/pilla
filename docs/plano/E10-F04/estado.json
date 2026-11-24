@@ -152,11 +152,11 @@
       "criterio": "A8",
       "camada": "unit",
       "arquivo": "apps/api/src/lending/http/loans-activate.http.test.ts",
-      "teste": "C13 (A8): an origin that is no longer ACTIVE answers 422 LOAN_NOT_EDITABLE, writing nothing"
+      "teste": "C13 (A8): an origin that is no longer ACTIVE answers 409 LOAN_NOT_ACTIVE, writing nothing"
     }
   ],
   "testShas": {
-    "apps/api/src/lending/http/loans-activate.http.test.ts": "098647885470a50c32f3444e337aa334937b40c0"
+    "apps/api/src/lending/http/loans-activate.http.test.ts": "aa29a534f973ccab4d604dc54dff37e6c62af8d0"
   },
   "gates": {
     "tests-reviewed": {

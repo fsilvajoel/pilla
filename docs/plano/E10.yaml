@@ -182,8 +182,8 @@ cards:
       - pnpm --filter @pilla/api typecheck
     done:
       - 'create (A1 to A4, C1 to C8): 201 DRAFT with loanNumber AAAA-NNNN, account_id null and the three charges, grace_period_days and rounding_step copied from default_terms (ADR-0008); unknown personId 422 VALIDATION_FAILED on personId; one audit row'
-      - 'edit (A5 to A7, C9 to C13): PATCH with If-Match changes a DRAFT; wrong version 409 VERSION_CONFLICT; non DRAFT 409 LOAN_NOT_EDITABLE'
-      - 'cancel (A8, A9, C14 to C16): DRAFT becomes CANCELLED with status_changed_at; any other status 409 LOAN_NOT_EDITABLE; no outbox row'
+      - 'edit (A5 to A7, C9 to C13): PATCH with If-Match changes a DRAFT; wrong version 409 VERSION_CONFLICT; non DRAFT 422 LOAN_NOT_EDITABLE'
+      - 'cancel (A8, A9, C14 to C16): DRAFT becomes CANCELLED with status_changed_at; any other status 422 LOAN_NOT_EDITABLE; no outbox row'
       - 'default terms (A10, C17): GET /api/v1/settings/default-terms returns the row with the greatest effective_from as defaultTermsResponse'
       - 'schema (A11, C18 to C20): updateLoanRequest accepts a partial of the create fields and rejects personId and unknown keys'
     budget: {attempts: 4, toolCalls: 25, minutes: 15}
@@ -250,8 +250,8 @@ cards:
       - pnpm --filter @pilla/api typecheck
     done:
       - 'activate (A1 to A3, C1 to C5): DRAFT becomes ACTIVE with disbursed_at and account_id; installments equal the @pilla/finance schedule of CA-01 (T-14); one LoanActivated in core.outbox in the same transaction'
-      - 'refusals (A4 to A6, C6 to C10): unknown or inactive account 422 on accountId; firstDueDate not after disbursedAt 422 FIRST_DUE_DATE_BEFORE_DISBURSEMENT; non DRAFT 409 LOAN_NOT_EDITABLE; wrong If-Match 409 VERSION_CONFLICT; nothing is written on refusal'
-      - 'origin (A7, A8, C11 to C13): activating a RENEWAL DRAFT sets the origin to RENEWED and writes LoanRenewed, without a disbursement flag; an origin that is no longer ACTIVE gives 409 LOAN_NOT_EDITABLE'
+      - 'refusals (A4 to A6, C6 to C10): unknown or inactive account 422 on accountId; firstDueDate not after disbursedAt 422 FIRST_DUE_DATE_BEFORE_DISBURSEMENT; non DRAFT 422 LOAN_NOT_EDITABLE; wrong If-Match 409 VERSION_CONFLICT; nothing is written on refusal'
+      - 'origin (A7, A8, C11 to C13): activating a RENEWAL DRAFT sets the origin to RENEWED and writes LoanRenewed, without a disbursement flag; an origin that is no longer ACTIVE gives 409 LOAN_NOT_ACTIVE'
     budget: {attempts: 4, toolCalls: 25, minutes: 15}
     readFirst:
       - docs/plano/E10-F04/plano.md
@@ -314,7 +314,7 @@ cards:
     done:
       - 'list (A1 to A3, C1 to C6): filters personId, status and standing; cursor pagination; personName from people/public; outstandingCents and nextDueDate computed'
       - 'detail (A4 to A6, C7 to C12): installments with paidCents from confirmed allocations only, lateChargesCents at today in Brasília (late charge on the open balance of the installment, not on its original amount) and status OPEN/PARTIAL/PAID/OVERDUE/OVERDUE_PARTIAL; a late-charge rule on the open balance of the installment (see docs/plano/E10-F05/plano.md); OVERDUE right after the due date, the grace period only exempts late charges (grace_period_days = 0 by default); standing OVERDUE follows the same rule'
-      - 'payoff (A7 to A9, C13 to C16): amount equals principal + interest open + charges at ?date= with no discount; date before disbursedAt 422; non ACTIVE status 409 LOAN_NOT_EDITABLE'
+      - 'payoff (A7 to A9, C13 to C16): amount equals principal + interest open + charges at ?date= with no discount; date before disbursedAt 422; non ACTIVE status 409 LOAN_NOT_ACTIVE'
       - 'schema (A10, C17, C18): payoffQuoteResponse has date, amountCents and the three components, all integers'
     budget: {attempts: 4, toolCalls: 25, minutes: 15}
     readFirst:
@@ -381,7 +381,7 @@ cards:
     done:
       - 'renew (A1 to A4, C1 to C7): ACTIVE with interest and charges due paid gives 201 DRAFT, origin_type RENEWAL, principal = open principal; open interest or charges 422 RENEWAL_REQUIRES_INTEREST_PAID; origin stays ACTIVE'
       - 'renegotiate (A5 to A7, C8 to C12): 201 DRAFT, origin_type RENEGOTIATION, principal = balance at the date, capitalized_amount_cents = balance minus open principal; origin stays ACTIVE'
-      - 'both (A8, C13, C14): non ACTIVE origin 409 LOAN_NOT_EDITABLE; no ledger, no payment, no outbox row on the DRAFT creation'
+      - 'both (A8, C13, C14): non ACTIVE origin 409 LOAN_NOT_ACTIVE; no ledger, no payment, no outbox row on the DRAFT creation'
       - 'schemas (A9, C15 to C18): renewLoanRequest and renegotiateLoanRequest require firstDueDate and accept rate, count and frequency adjustments only'
     budget: {attempts: 4, toolCalls: 25, minutes: 15}
     readFirst:
@@ -444,7 +444,7 @@ cards:
       - pnpm --filter @pilla/api typecheck
     done:
       - 'write-off (A1 to A3, C1 to C4): ACTIVE becomes WRITTEN_OFF with write_off_reason and one LoanWrittenOff whose outstandingPrincipalCents is the open principal'
-      - 'refusals (A4, C5 to C7): blank reason 400 VALIDATION_FAILED on reason; non ACTIVE 409 LOAN_NOT_EDITABLE; wrong If-Match 409 VERSION_CONFLICT'
+      - 'refusals (A4, C5 to C7): blank reason 400 VALIDATION_FAILED on reason; non ACTIVE 409 LOAN_NOT_ACTIVE; wrong If-Match 409 VERSION_CONFLICT'
     budget: {attempts: 4, toolCalls: 25, minutes: 15}
     readFirst:
       - docs/plano/E10-F07/plano.md

@@ -111,7 +111,7 @@
       "criterio": "A4",
       "camada": "unit",
       "arquivo": "apps/api/src/lending/http/loans-write-off.http.test.ts",
-      "teste": "C6 (A4): a loan that is not ACTIVE answers LOAN_NOT_EDITABLE (422 in the catalog), writing nothing"
+      "teste": "C6 (A4): a loan that is not ACTIVE answers 409 LOAN_NOT_ACTIVE, writing nothing"
     },
     {
       "id": "C7",
@@ -136,7 +136,7 @@
     }
   ],
   "testShas": {
-    "apps/api/src/lending/http/loans-write-off.http.test.ts": "46dfe3252df137803ee9ae567872fa5492ff7fee",
+    "apps/api/src/lending/http/loans-write-off.http.test.ts": "eca617c216baf1cf43e52642ee251b16f53111ae",
     "packages/schemas/src/api/lending/write-off-loan.test.ts": "e0ab4c2fe87e75d8766054d184937b2407e679c0"
   },
   "gates": {
