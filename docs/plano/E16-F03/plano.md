@@ -1,3 +1,5 @@
+> **V2: fora do MVP.** Decisão do Joel em 24/11/2026: importação e exportação de planilha saem do MVP; os lançamentos serão manuais no primeiro momento. Conteúdo mantido para o futuro; não entra nas filas nem no % do MVP.
+
 # E16-F03: portas de escrita para pessoa, contrato e pagamento importados
 
 Plano da feature. Cartões: E16-T05 (testes, opus) e E16-T06 (implementação, sonnet). Referências: PRD-001 RF-70, RN-P01 e RN-C09, RFC-004 §7, RFC-005 §4, ADR-0002, ADR-0005, ADR-0006, `docs/plano/E10.md` D10, `docs/plano/E16.md` D5 a D7, `docs/plano/pendencias-pm.md` (E16-T05, E16-T06).

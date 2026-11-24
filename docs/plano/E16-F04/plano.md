@@ -1,3 +1,5 @@
+> **V2: fora do MVP.** Decisão do Joel em 24/11/2026: importação e exportação de planilha saem do MVP; os lançamentos serão manuais no primeiro momento. Conteúdo mantido para o futuro; não entra nas filas nem no % do MVP.
+
 # E16-F04: módulo `imports` (tabelas, POST e GET)
 
 Plano da feature. Cartões: E16-T07 (testes HTTP, sonnet) e E16-T08 (implementação, sonnet). Referências: PRD-001 RF-70 e RN-P01, RFC-004 §3 e §6, RFC-005 §6, ADR-0002, ADR-0006, `docs/plano/E16.md` D1, D2, D6 a D10, `docs/plano/pendencias-pm.md` (E16-T03 a E16-T07).

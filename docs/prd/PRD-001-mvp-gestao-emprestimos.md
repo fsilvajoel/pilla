@@ -48,7 +48,7 @@ O cliente não tem como consultar a própria situação sem perguntar.
 - Pagamentos com método, comprovante, conferência e estorno.
 - Conta base (tesouraria) com extrato e indicadores.
 - Portal do cliente (somente leitura).
-- Importação do histórico da planilha.
+- ~~Importação do histórico da planilha.~~ **V2 (24/11/2026): fora do MVP**; lançamentos manuais no primeiro momento.
 
 ### Fora do MVP (futuro)
 | Item | Observação |
@@ -112,7 +112,7 @@ IDs estáveis: agentes devem citá-los em commits/PRs.
 - **RF-64** Linguagem simples e direta (ex.: "Próxima parcela: R$ 1.149,83 em 15/12/2026").
 
 ### Importação
-- **RF-70** Importar a planilha histórica: cada linha → Pessoa + Contrato (+ pagamentos consolidados). Linhas inconsistentes entram como PERSONALIZADO numa lista "a revisar".
+- **RF-70** **[V2: fora do MVP, 24/11/2026]** Importar a planilha histórica: cada linha → Pessoa + Contrato (+ pagamentos consolidados). Linhas inconsistentes entram como PERSONALIZADO numa lista "a revisar".
 
 ## 6. Regras de negócio
 
@@ -205,7 +205,7 @@ IDs estáveis: agentes devem citá-los em commits/PRs.
 
 ## 9. Métricas de sucesso
 
-- 100% dos contratos da planilha importados (consistentes ou na lista "a revisar").
+- ~~100% dos contratos da planilha importados (consistentes ou na lista "a revisar").~~ V2 (24/11/2026): fora do MVP, lançamentos manuais.
 - Zero campo financeiro digitado que pudesse ser calculado.
 - ADMIN responde "quanto tenho emprestado e quanto está atrasado" em uma tela.
 - Cliente consulta a própria situação sem precisar perguntar.

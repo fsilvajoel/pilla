@@ -111,3 +111,7 @@ Cada tarefa pode declarar `skills:` (lista de `nome` ou `nome#regra`), as skills
 ler além das obrigatórias do papel (`role_skills` em `harness.project.yaml`). Formato e resolução:
 `../harness-ada/workflow/feature-artefatos/cartao.md`. O executor injeta o conteúdo no pedido da Bia e do Copilot; o
 agente Claude lê pelo molde do papel. Exemplo, tarefa de frontend: `skills: [react-best-practices#rerender-memo]`.
+
+
+## Memória do projeto: E16 vai para a V2 (24/11/2026)
+Importação e exportação de planilha (E16, RF-70) saíram do MVP por decisão do Joel: todos os lançamentos serão manuais no primeiro momento. A E16 está na V2 (pós-MVP): `docs/plano/V2-E16.yaml` (fora do `cards_glob`), `estado.v2.json` nas features E16-F0*, DEC-E16-01..05 fechadas como adiadas. Nada foi apagado; para reativar, reverter os nomes.

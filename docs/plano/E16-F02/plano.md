@@ -1,3 +1,5 @@
+> **V2: fora do MVP.** Decisão do Joel em 24/11/2026: importação e exportação de planilha saem do MVP; os lançamentos serão manuais no primeiro momento. Conteúdo mantido para o futuro; não entra nas filas nem no % do MVP.
+
 # E16-F02: parser CSV, mapa de colunas e classificação por linha (domínio puro)
 
 Plano da feature. Cartões: E16-T03 (testes, opus) e E16-T04 (implementação, sonnet). Referências: PRD-001 RF-70 e RN-P01, RFC-002 §3, ADR-0002, ADR-0004, ADR-0005, `docs/plano/E16.md` D3, D4, D5 e D7, `docs/plano/pendencias-pm.md` (E16-T03, E16-T07).
