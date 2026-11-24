@@ -35,3 +35,6 @@ ajustado (rodada 1)
 
 ## Pendências de PM
 - nenhuma nova (o achado acima é de código, não de regra).
+
+## Correção do achado baixo (24/11, branch `fix/portal-defeitos`)
+- Pessoa sem CPF com acesso ligado no banco agora pode ser desligada pela tela: regra em `portalSwitchState` (`components/people/format.ts`, testada); ligar sem CPF segue bloqueado (chave desabilitada e 422 `PERSON_WITHOUT_CPF` da API). A API já aceitava desligar; teste de regressão C5 acrescentado em `portal-access.http.test.ts`.

@@ -245,6 +245,20 @@ describe("PUT /portal-access/{personId}: errors", () => {
     expect(await auditRows()).toEqual([]);
   });
 
+  it("C5: disabling a person with no CPF but access already on gives 200, turns it off and drops the sessions", async () => {
+    await client.query(
+      "insert into access.portal_access (person_id, enabled, enabled_at, enabled_by) values ($1, true, $2, $3)",
+      [NO_CPF, T0, ADMIN],
+    );
+    await seedSession("b".repeat(43), NO_CPF);
+    const r = await put(NO_CPF, { enabled: false });
+    expect(r.status).toBe(200);
+    expect(r.body).toEqual({ personId: NO_CPF, enabled: false, enabledAt: "2026-11-23T12:00:00.000Z" });
+    expect(await accessRows(NO_CPF)).toMatchObject([{ enabled: false }]);
+    expect(await sessionPersons()).toEqual([]);
+    expect(await auditRows()).toMatchObject([{ action: "PORTAL_ACCESS_DISABLED", entity_id: NO_CPF }]);
+  });
+
   it.each([
     ["a string", { enabled: "true" }],
     ["a missing key", {}],

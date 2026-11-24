@@ -22,3 +22,19 @@ export function formatPortalAccessDate(iso: string): string {
   const [year = "", month = "", date = ""] = day.split("-");
   return `${date}/${month}/${year}`;
 }
+
+export interface PortalSwitchInput {
+  hasCpf: boolean;
+  /** Acesso ligado no banco, como a API respondeu (falso se a leitura falhou). */
+  accessEnabled: boolean;
+  loadFailed: boolean;
+  pending: boolean;
+}
+
+/** Estado da chave "Acesso ao portal" (E15-F06 A3): sem CPF só dá para desligar; ligar exige CPF. */
+export function portalSwitchState(input: PortalSwitchInput): { checked: boolean; disabled: boolean } {
+  return {
+    checked: input.accessEnabled,
+    disabled: input.loadFailed || input.pending || (!input.hasCpf && !input.accessEnabled),
+  };
+}
