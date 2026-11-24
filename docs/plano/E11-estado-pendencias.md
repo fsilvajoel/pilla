@@ -34,7 +34,6 @@ O que foi preenchido nos `estado.json` de E11-F01 a F07 e o que não pôde ser c
   Mutação de `payments-service.ts` (confirmar, estornar, rejeitar) não foi feita: arquivo grande e compartilhado; decidir recorte.
 - **PM / Joel**: aprovação dos planos (`plan` segue `pending`, "aguardando aprovação" desde a revisão de 24/11); `plano.md` sem
   critérios numerados na F05 e na F06.
-- **F03 A20**: nenhum teste nomeado para "nenhuma recusa grava algo" na confirmação (A20); sem critério em `criteria` até haver teste.
 - **F05** (telas): sem critérios A<n> e sem teste unitário de tela (decisão "frontend sem testes nesta fase"); os testes que existem
   (`payment-form.test.tsx`, `payment-draft.test.ts`, `payments/actions.test.ts`, `payment-actions.test.ts`) não foram ligados a gates.
   Bloqueio de harness/PM: definir critérios da tela antes de qualquer gate.

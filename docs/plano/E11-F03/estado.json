@@ -31,6 +31,7 @@
   "exemptSources": [],
   "tests": [
     "apps/api/src/payments/http/payments-confirm.http.test.ts",
+    "apps/api/src/payments/http/payments-confirm-refusals.http.test.ts",
     "apps/api/src/payments/application/confirm-concurrency.test.ts"
   ],
   "e2e": [],
@@ -145,6 +146,12 @@
     },
     {
       "id": "A19",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A20",
       "camadas": [
         "unit"
       ]
@@ -347,6 +354,125 @@
       "teste": "C22 (A19): paidAt before the disbursement answers 400 VALIDATION_FAILED on paidAt"
     },
     {
+      "id": "C26",
+      "criterio": "A20",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-confirm-refusals.http.test.ts",
+      "teste": "A20: sanity check, a successful confirmation does change the snapshot"
+    },
+    {
+      "id": "C26",
+      "criterio": "A20",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-confirm-refusals.http.test.ts",
+      "teste": "A20: a CONFIRMED payment answers 409 PAYMENT_NOT_PENDING and nothing is written"
+    },
+    {
+      "id": "C26",
+      "criterio": "A20",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-confirm-refusals.http.test.ts",
+      "teste": "A20: a REVERSED payment answers 409 PAYMENT_NOT_PENDING and nothing is written"
+    },
+    {
+      "id": "C26",
+      "criterio": "A20",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-confirm-refusals.http.test.ts",
+      "teste": "A20: a REJECTED payment answers 409 PAYMENT_NOT_PENDING and nothing is written"
+    },
+    {
+      "id": "C26",
+      "criterio": "A20",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-confirm-refusals.http.test.ts",
+      "teste": "A20: If-Match 2 answers 409 VERSION_CONFLICT and nothing is written"
+    },
+    {
+      "id": "C26",
+      "criterio": "A20",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-confirm-refusals.http.test.ts",
+      "teste": "A20: If-Match abc answers 409 VERSION_CONFLICT and nothing is written"
+    },
+    {
+      "id": "C26",
+      "criterio": "A20",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-confirm-refusals.http.test.ts",
+      "teste": "A20: If-Match null answers 409 VERSION_CONFLICT and nothing is written"
+    },
+    {
+      "id": "C26",
+      "criterio": "A20",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-confirm-refusals.http.test.ts",
+      "teste": "A20: an unknown payment answers 404 NOT_FOUND and nothing is written"
+    },
+    {
+      "id": "C26",
+      "criterio": "A20",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-confirm-refusals.http.test.ts",
+      "teste": "A20: an id that is not a UUID answers 400 VALIDATION_FAILED and nothing is written"
+    },
+    {
+      "id": "C26",
+      "criterio": "A20",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-confirm-refusals.http.test.ts",
+      "teste": "A20: a body with any key answers 400 VALIDATION_FAILED and nothing is written"
+    },
+    {
+      "id": "C26",
+      "criterio": "A20",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-confirm-refusals.http.test.ts",
+      "teste": "A20: a payment of a DRAFT loan answers 409 LOAN_NOT_ACTIVE and nothing is written"
+    },
+    {
+      "id": "C26",
+      "criterio": "A20",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-confirm-refusals.http.test.ts",
+      "teste": "A20: an amount above the balance answers 422 PAYMENT_EXCEEDS_BALANCE and nothing is written"
+    },
+    {
+      "id": "C26",
+      "criterio": "A20",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-confirm-refusals.http.test.ts",
+      "teste": "A20: a PAID_OFF loan answers 422 LOAN_CLOSED_FOR_PAYMENTS and nothing is written"
+    },
+    {
+      "id": "C26",
+      "criterio": "A20",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-confirm-refusals.http.test.ts",
+      "teste": "A20: a RENEWED loan answers 422 LOAN_CLOSED_FOR_PAYMENTS and nothing is written"
+    },
+    {
+      "id": "C26",
+      "criterio": "A20",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-confirm-refusals.http.test.ts",
+      "teste": "A20: a RENEGOTIATED loan answers 422 LOAN_CLOSED_FOR_PAYMENTS and nothing is written"
+    },
+    {
+      "id": "C26",
+      "criterio": "A20",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-confirm-refusals.http.test.ts",
+      "teste": "A20: paidAt before the disbursement answers 400 VALIDATION_FAILED and nothing is written"
+    },
+    {
+      "id": "C26",
+      "criterio": "A20",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-confirm-refusals.http.test.ts",
+      "teste": "A20: a paidAt in the future answers 400 VALIDATION_FAILED and nothing is written"
+    },
+    {
       "id": "C25",
       "criterio": "A21",
       "camada": "unit",
@@ -363,7 +489,8 @@
   ],
   "testShas": {
     "apps/api/src/payments/http/payments-confirm.http.test.ts": "f97efe9441c2d98a4a19ba6d4c3f645dc0aff5ea",
-    "apps/api/src/payments/application/confirm-concurrency.test.ts": "5018bc024e842e6efaaa606d2c28acad8bc8a864"
+    "apps/api/src/payments/application/confirm-concurrency.test.ts": "5018bc024e842e6efaaa606d2c28acad8bc8a864",
+    "apps/api/src/payments/http/payments-confirm-refusals.http.test.ts": "ed674691410362495d7a0ded5c5daf7047382dd4"
   },
   "gates": {
     "expect-red": {
@@ -373,12 +500,12 @@
     },
     "tests-reviewed": {
       "status": "PASS",
-      "at": "2026-11-24T16:47:44.227Z",
-      "detail": "2 teste(s) com sha assinado"
+      "at": "2026-11-24T18:33:03.973Z",
+      "detail": "3 teste(s) com sha assinado"
     },
     "coverage": {
       "status": "PASS",
-      "at": "2026-11-24T16:37:01.786Z",
+      "at": "2026-11-24T18:33:44.917Z",
       "detail": "100% nos arquivos da feature em apps/api (src/lending/public/mark-loan-paid-off.ts, src/payments/infra/allocation-reader.ts)"
     },
     "mutation": {
