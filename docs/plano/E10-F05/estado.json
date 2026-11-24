@@ -4,6 +4,11 @@
     "plan": {
       "status": "pending",
       "note": "rascunho do plano escrito; aguardando aprovação"
+    },
+    "tests": {
+      "status": "done",
+      "worker": "sonnet",
+      "note": "loan-views.test.ts (A10) escrito em 24/11 (9c707cc); demais testes e o código da feature já existiam"
     }
   },
   "sources": [
