@@ -1,4 +1,11 @@
-import { cpfSchema, idSchema, isoDateSchema, loanNumberSchema, type PortalSessionRequest } from "@pilla/schemas";
+import {
+  cpfSchema,
+  portalLoanDetailResponse,
+  portalLoanListResponse,
+  type PortalLoanDetailResponse,
+  type PortalLoanListResponse,
+  type PortalSessionRequest,
+} from "@pilla/schemas";
 import { z } from "zod";
 import { ApiProblem, parseProblem } from "./problem";
 
@@ -12,66 +19,18 @@ export const PORTAL_COOKIE = "pilla_portal";
 /** Teto absoluto da sessão (E15 D6): 2 horas, usado quando a API não manda Max-Age. */
 const DEFAULT_MAX_AGE_SECONDS = 7200;
 
-// LACUNA: os schemas de resposta do portal (E15-T01, `portal-loans.ts`) ainda não estão em @pilla/schemas neste branch.
-// Estes espelham E15.md D2 e devem ser trocados pelos do pacote quando o E15-T01 entrar.
-export const portalSituationSchema = z.enum(["CURRENT", "OVERDUE", "PAID_OFF"]);
-export type PortalSituation = z.infer<typeof portalSituationSchema>;
-
-export const portalLoanListResponse = z.strictObject({
-  items: z.array(
-    z.strictObject({
-      id: idSchema,
-      loanNumber: loanNumberSchema,
-      principalCents: z.int().nonnegative(),
-      outstandingCents: z.int().nonnegative(),
-      situation: portalSituationSchema,
-      nextDueDate: isoDateSchema.nullable(),
-    }),
-  ),
-});
-export type PortalLoanListResponse = z.infer<typeof portalLoanListResponse>;
-
-export const portalInstallmentStatusSchema = z.enum(["OPEN", "PARTIAL", "PAID", "OVERDUE", "OVERDUE_PARTIAL"]);
-export type PortalInstallmentStatus = z.infer<typeof portalInstallmentStatusSchema>;
-
-export const portalPaymentMethodSchema = z.enum(["PIX", "BOLETO", "CASH", "BANK_TRANSFER"]);
-export type PortalPaymentMethod = z.infer<typeof portalPaymentMethodSchema>;
-
-export const portalLoanDetailResponse = z.strictObject({
-  id: idSchema,
-  loanNumber: loanNumberSchema,
-  situation: portalSituationSchema,
-  principalCents: z.int().nonnegative(),
-  totalCents: z.int().nonnegative(),
-  paidCents: z.int().nonnegative(),
-  outstandingCents: z.int().nonnegative(),
-  lateChargesCents: z.int().nonnegative(),
-  nextInstallment: z
-    .strictObject({
-      number: z.int().positive(),
-      dueDate: isoDateSchema,
-      amountCents: z.int().nonnegative(),
-    })
-    .nullable(),
-  installments: z.array(
-    z.strictObject({
-      number: z.int().positive(),
-      dueDate: isoDateSchema,
-      amountCents: z.int().nonnegative(),
-      paidCents: z.int().nonnegative(),
-      lateChargesCents: z.int().nonnegative(),
-      status: portalInstallmentStatusSchema,
-    }),
-  ),
-  payments: z.array(
-    z.strictObject({
-      paidAt: z.union([isoDateSchema, z.iso.datetime({ offset: true })]),
-      amountCents: z.int().nonnegative(),
-      method: portalPaymentMethodSchema,
-    }),
-  ),
-});
-export type PortalLoanDetailResponse = z.infer<typeof portalLoanDetailResponse>;
+export {
+  portalInstallmentStatusSchema,
+  portalLoanDetailResponse,
+  portalLoanListResponse,
+  portalPaymentMethodSchema,
+  portalSituationSchema,
+  type PortalInstallmentStatus,
+  type PortalLoanDetailResponse,
+  type PortalLoanListResponse,
+  type PortalPaymentMethod,
+  type PortalSituation,
+} from "@pilla/schemas";
 
 function baseUrl(): string {
   const url = process.env.PILLA_API_URL;
