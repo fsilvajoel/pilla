@@ -16,7 +16,6 @@ export type EntryInput = {
   /** Corpo como veio: a validação roda dentro da transação, depois do limite (E15 D3). */
   readonly body: unknown;
   readonly ip: string;
-  readonly hashKey: string;
   readonly now?: Date;
 };
 
@@ -30,9 +29,9 @@ const typedCpf = z.looseObject({ cpf: z.string() });
 
 /** Entrada por CPF (RN-A04, E15 D3, D4, D6): o mesmo trabalho em todos os casos, e o log antes de decidir. */
 export function enterPortal(db: Database, input: EntryInput): Promise<EntryOutcome> {
-  const { body, ip, hashKey, now = new Date() } = input;
+  const { body, ip, now = new Date() } = input;
   const typed = typedCpf.safeParse(body);
-  const cpfHash = hashCpf(typed.success ? typed.data.cpf : "", hashKey);
+  const cpfHash = hashCpf(typed.success ? typed.data.cpf : "");
   const log = (tx: Parameters<typeof admitAttempt>[0], result: AccessResult): Promise<void> =>
     portalRepository.insertLog(tx, { id: newId(), at: now, ip, cpfHash, result });
 

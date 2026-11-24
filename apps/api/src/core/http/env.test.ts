@@ -2,10 +2,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { readApiEnv } from "./env";
 
-const hashKey = "chave-de-teste-do-hash-com-mais-de-32-caracteres";
-const read = (env: Record<string, string | undefined>): ReturnType<typeof readApiEnv> =>
-  readApiEnv({ PILLA_ACCESS_HASH_KEY: hashKey, ...env });
-const keyHelp = "informe uma chave secreta de pelo menos 32 caracteres.";
+const read = (env: Record<string, string | undefined>): ReturnType<typeof readApiEnv> => readApiEnv(env);
 
 const databaseUrl = "postgres://u:p@127.0.0.1:5432/pilla";
 const portInvalid = "PILLA_API_PORT inválida: informe um inteiro de 1024 a 65535.";
@@ -20,7 +17,6 @@ describe("readApiEnv: PILLA_API_PORT", () => {
       port: 3000,
       databaseUrl,
       authEnforced: true,
-      accessHashKey: hashKey,
     });
   });
 
@@ -85,35 +81,5 @@ describe("readApiEnv: DATABASE_URL", () => {
         }
       }),
     );
-  });
-});
-
-describe("readApiEnv: PILLA_ACCESS_HASH_KEY", () => {
-  const withKey = (key: string | undefined): Record<string, string | undefined> => ({
-    PILLA_API_PORT: "3000",
-    DATABASE_URL: databaseUrl,
-    PILLA_ACCESS_HASH_KEY: key,
-  });
-
-  it("C22: reads the key as it is", () => {
-    expect(readApiEnv(withKey(hashKey)).accessHashKey).toBe(hashKey);
-  });
-
-  it("C22: accepts a key of exactly 32 characters", () => {
-    expect(readApiEnv(withKey("k".repeat(32))).accessHashKey).toBe("k".repeat(32));
-  });
-
-  it.each([undefined, "", "   "])("C22: rejects a missing key (%j)", (key) => {
-    expect(() => readApiEnv(withKey(key))).toThrow(`PILLA_ACCESS_HASH_KEY ausente: ${keyHelp}`);
-  });
-
-  it("C23: rejects a key of 31 characters without echoing it", () => {
-    const short = "s3gredo-curto-".padEnd(31, "x");
-    expect(() => readApiEnv(withKey(short))).toThrow(`PILLA_ACCESS_HASH_KEY inválida: ${keyHelp}`);
-    try {
-      readApiEnv(withKey(short));
-    } catch (error: unknown) {
-      expect(error instanceof Error ? error.message : "").not.toContain(short);
-    }
   });
 });

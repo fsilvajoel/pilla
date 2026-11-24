@@ -2,7 +2,6 @@ import { Body, Controller, Delete, Headers, HttpCode, Inject, Post, Req, Res } f
 import { ProblemException } from "../../core/http/problem-exception";
 import { Public } from "../../core/http/public";
 import { DATABASE, type Database } from "../../db/database";
-import { ACCESS_HASH_KEY } from "../application/access-hash-key";
 import { endPortalSession, enterPortal } from "../application/portal-session-service";
 import { clientIp, type ClientRequest } from "./client-ip";
 import { expiredPortalCookie, portalCookie, readPortalToken } from "./portal-cookie";
@@ -16,11 +15,9 @@ const TOO_MANY = "Muitas tentativas. Aguarde um minuto.";
 @Controller("portal/session")
 export class PortalSessionController {
   private readonly db: Database;
-  private readonly hashKey: string;
 
-  constructor(@Inject(DATABASE) db: Database, @Inject(ACCESS_HASH_KEY) hashKey: string) {
+  constructor(@Inject(DATABASE) db: Database) {
     this.db = db;
-    this.hashKey = hashKey;
   }
 
   @Public()
@@ -32,7 +29,7 @@ export class PortalSessionController {
     @Res({ passthrough: true }) response: HeaderSetter,
   ): Promise<void> {
     response.setHeader("Cache-Control", "no-store");
-    const outcome = await enterPortal(this.db, { body, ip: clientIp(request), hashKey: this.hashKey });
+    const outcome = await enterPortal(this.db, { body, ip: clientIp(request) });
     switch (outcome.kind) {
       case "OK":
         response.setHeader("Set-Cookie", portalCookie(outcome.token));

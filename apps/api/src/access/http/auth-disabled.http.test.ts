@@ -16,7 +16,6 @@ const base: ApiEnv = {
   host: "127.0.0.1",
   port: 3000,
   databaseUrl: "postgres://u:p@127.0.0.1:1/pilla",
-  accessHashKey: "chave-de-teste-do-hash-com-mais-de-32-caracteres",
 };
 const ADMIN = "01970000-0000-7000-8000-000000000f11";
 const PROBE = "/api/v1/probe-disabled";
