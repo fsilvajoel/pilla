@@ -481,6 +481,21 @@ describe("POST /api/v1/payments/{id}/confirm: PAID_OFF (E11-F03, A9 to A11)", ()
     expect((await loanDetail()).outstandingCents).toBe(0);
   });
 
+  it("C12 (A9): the loan.paid_off audit row carries the before and after status and version", async () => {
+    await seedLoan(LOAN, "2026-0001", "ACTIVE");
+    await seedSchedule();
+    await confirm(await seedPayment(613500));
+    const audit = await client.query<{
+      before: { status: string; version: number };
+      after: { status: string; version: number };
+    }>("select before, after from core.audit_log where entity_type = 'loan' and action = 'loan.paid_off'");
+    expect(audit.rows).toHaveLength(1);
+    const row = audit.rows[0];
+    expect(row?.before.status).toBe("ACTIVE");
+    expect(row?.after.status).toBe("PAID_OFF");
+    expect(row?.after.version).toBe((row?.before.version ?? 0) + 1);
+  });
+
   it("C12 (A9): writes one LoanPaidOff with paidOffAt = paidAt of the payment", async () => {
     await seedLoan(LOAN, "2026-0001", "ACTIVE");
     await seedSchedule();

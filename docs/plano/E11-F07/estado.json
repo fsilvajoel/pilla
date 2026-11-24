@@ -4,6 +4,324 @@
     "plan": {
       "status": "pending",
       "note": "plano existente revisado contra o código em 24/11; aguardando aprovação"
+    },
+    "tests": {
+      "status": "done",
+      "worker": "sonnet",
+      "commit": "dac2baa"
+    },
+    "implement": {
+      "status": "done",
+      "worker": "sonnet",
+      "commit": "d6a7caa"
+    },
+    "review": {
+      "status": "needs_input",
+      "worker": "opus",
+      "note": "idem; mutation PASS real em partial-charges.ts, allocation.ts e balance.ts; coverage com regressionTests; revisão Opus pendente"
     }
-  }
+  },
+  "sources": [
+    "packages/finance/src/partial-charges.ts",
+    "packages/finance/src/allocation.ts",
+    "packages/finance/src/balance.ts",
+    "apps/api/src/lending/application/loan-assessment.ts",
+    "apps/api/src/payments/public/confirmed-allocations.ts"
+  ],
+  "domainSources": [
+    "packages/finance/src/partial-charges.ts",
+    "packages/finance/src/allocation.ts",
+    "packages/finance/src/balance.ts"
+  ],
+  "exemptSources": [],
+  "tests": [
+    "packages/finance/src/partial-charges.test.ts",
+    "apps/api/src/lending/application/loan-assessment.test.ts",
+    "apps/api/src/payments/public/confirmed-allocations.test.ts"
+  ],
+  "e2e": [],
+  "criteria": [
+    {
+      "id": "A1",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A2",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A3",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A4",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A5",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A6",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A7",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A8",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A9",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A10",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A11",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A12",
+      "camadas": [
+        "unit"
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "T",
+      "criterio": "A1",
+      "camada": "unit",
+      "arquivo": "packages/finance/src/partial-charges.test.ts",
+      "teste": "CA-05 keeps its value with an empty history"
+    },
+    {
+      "id": "T",
+      "criterio": "A1",
+      "camada": "unit",
+      "arquivo": "packages/finance/src/partial-charges.test.ts",
+      "teste": "an empty history gives the same charges as no history at all"
+    },
+    {
+      "id": "C2",
+      "criterio": "A2",
+      "camada": "unit",
+      "arquivo": "packages/finance/src/partial-charges.test.ts",
+      "teste": "C2: the fine already paid is not charged again, only the new late interest"
+    },
+    {
+      "id": "C3",
+      "criterio": "A3",
+      "camada": "unit",
+      "arquivo": "packages/finance/src/partial-charges.test.ts",
+      "teste": "C3: on the payment date itself nothing more is charged"
+    },
+    {
+      "id": "C3",
+      "criterio": "A3",
+      "camada": "unit",
+      "arquivo": "packages/finance/src/partial-charges.test.ts",
+      "teste": "C3: the late interest grows with the days since the payment, not since the due date"
+    },
+    {
+      "id": "C5",
+      "criterio": "A4",
+      "camada": "unit",
+      "arquivo": "packages/finance/src/partial-charges.test.ts",
+      "teste": "C5: the unpaid charges stay owed and are not charged twice"
+    },
+    {
+      "id": "C5",
+      "criterio": "A4",
+      "camada": "unit",
+      "arquivo": "packages/finance/src/partial-charges.test.ts",
+      "teste": "C5: paid and owed together equal what would be charged in one go"
+    },
+    {
+      "id": "C6",
+      "criterio": "A4",
+      "camada": "unit",
+      "arquivo": "packages/finance/src/partial-charges.test.ts",
+      "teste": "C6: two payments smaller than the charges carry the remainder forward"
+    },
+    {
+      "id": "T",
+      "criterio": "A5",
+      "camada": "unit",
+      "arquivo": "packages/finance/src/partial-charges.test.ts",
+      "teste": "folds by paidAt when the history comes in order"
+    },
+    {
+      "id": "T",
+      "criterio": "A5",
+      "camada": "unit",
+      "arquivo": "packages/finance/src/partial-charges.test.ts",
+      "teste": "folds by paidAt when the history comes in reverse insertion order"
+    },
+    {
+      "id": "C8",
+      "criterio": "A6",
+      "camada": "unit",
+      "arquivo": "packages/finance/src/partial-charges.test.ts",
+      "teste": "C8: pays the owed charges first, then interest, then principal"
+    },
+    {
+      "id": "C8",
+      "criterio": "A6",
+      "camada": "unit",
+      "arquivo": "packages/finance/src/partial-charges.test.ts",
+      "teste": "C8: the whole balance closes the installment"
+    },
+    {
+      "id": "C9",
+      "criterio": "A6",
+      "camada": "unit",
+      "arquivo": "packages/finance/src/partial-charges.test.ts",
+      "teste": "C9: the leftover goes to the next installment and the parts sum to the amount"
+    },
+    {
+      "id": "C10",
+      "criterio": "A7",
+      "camada": "unit",
+      "arquivo": "packages/finance/src/partial-charges.test.ts",
+      "teste": "C10: one cent above the history-aware balance is refused"
+    },
+    {
+      "id": "T",
+      "criterio": "A8",
+      "camada": "unit",
+      "arquivo": "packages/finance/src/partial-charges.test.ts",
+      "teste": "leaves outstandingBalance at zero at the same date, with or without earlier partial payments"
+    },
+    {
+      "id": "C14",
+      "criterio": "A10",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/application/loan-assessment.test.ts",
+      "teste": "C14: the detail does not charge the fine again after a partial payment"
+    },
+    {
+      "id": "C14",
+      "criterio": "A10",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/application/loan-assessment.test.ts",
+      "teste": "C14: the balance is the open amount plus the charges, not counting the fine twice"
+    },
+    {
+      "id": "C14",
+      "criterio": "A10",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/application/loan-assessment.test.ts",
+      "teste": "C14: charges still owed from a payment smaller than the charges show up on the installment"
+    },
+    {
+      "id": "C15",
+      "criterio": "A11",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/application/loan-assessment.test.ts",
+      "teste": "C15: the payoff quote uses the history and equals the detail balance"
+    },
+    {
+      "id": "C15",
+      "criterio": "A11",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/application/loan-assessment.test.ts",
+      "teste": "C15: the rollover figures use the same charges"
+    },
+    {
+      "id": "C16",
+      "criterio": "A12",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/application/loan-assessment.test.ts",
+      "teste": "C16: standing is still OVERDUE when the installment has history and an open amount past due"
+    },
+    {
+      "id": "C16",
+      "criterio": "A12",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/application/loan-assessment.test.ts",
+      "teste": "C16: standing is CURRENT once the overdue installment is paid, even with history"
+    },
+    {
+      "id": "C12",
+      "criterio": "A9",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/public/confirmed-allocations.test.ts",
+      "teste": "C12: lists the confirmed payments of each installment by paidAt, whatever the order they were saved in"
+    },
+    {
+      "id": "C13",
+      "criterio": "A9",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/public/confirmed-allocations.test.ts",
+      "teste": "C13: a reversed payment and a reversed allocation leave the history of the installment"
+    }
+  ],
+  "testShas": {
+    "packages/finance/src/partial-charges.test.ts": "64088e6fab19b8beb83b1152bc142cc8edbf31ed",
+    "apps/api/src/lending/application/loan-assessment.test.ts": "cec8c158ea7fa0877b1b560d1551ff207bdac750",
+    "apps/api/src/payments/public/confirmed-allocations.test.ts": "8a5da39eba1adb5ae9b3aad096ccd60d3de4b0cf"
+  },
+  "gates": {
+    "expect-red": {
+      "status": "FAIL",
+      "at": "2026-11-24T16:36:08.091Z",
+      "detail": "testes não estão vermelhos; packages/finance/src/partial-charges.test.ts: 18 teste(s) passaram sem implementação (teste que não testa nada); apps/api/src/lending/application/loan-assessment.test.ts: 7 teste(s) passaram sem implementação (teste que não testa nada); apps/api/src/payments/public/confirmed-allocations.test.ts: 6 teste(s) passaram sem implementação (teste que não testa nada)"
+    },
+    "tests-reviewed": {
+      "status": "PASS",
+      "at": "2026-11-24T16:36:08.240Z",
+      "detail": "3 teste(s) com sha assinado"
+    },
+    "coverage": {
+      "status": "PASS",
+      "at": "2026-11-24T16:39:43.066Z",
+      "detail": "100% nos arquivos da feature em packages/finance (src/partial-charges.ts, src/allocation.ts, src/balance.ts); apps/api (src/lending/application/loan-assessment.ts, src/payments/public/confirmed-allocations.ts)"
+    },
+    "mutation": {
+      "status": "PASS",
+      "at": "2026-11-24T16:40:00.822Z",
+      "detail": "score >= 80%: packages/finance/src/partial-charges.ts 86.96% (40/46); sobreviventes: L82 ConditionalExpression, L82 LogicalOperator, L82 ConditionalExpression, L82 EqualityOperator, L82 EqualityOperator, L86 EqualityOperator; packages/finance/src/allocation.ts 92.31% (48/52); sobreviventes: L27 EqualityOperator, L46 StringLiteral, L54 ConditionalExpression, L27 ArrowFunction; packages/finance/src/balance.ts 100.00% (22/22)"
+    }
+  },
+  "regressionTests": [
+    "packages/finance/src/allocation.test.ts",
+    "packages/finance/src/balance.test.ts",
+    "apps/api/src/payments/public/confirmed-allocations-many.test.ts",
+    "apps/api/src/payments/public/loan-payments.test.ts",
+    "apps/api/src/lending/http/loans-read.http.test.ts",
+    "apps/api/src/lending/http/payoff-quote.http.test.ts",
+    "apps/api/src/lending/http/loans-renew.http.test.ts",
+    "apps/api/src/lending/http/loans-renegotiate.http.test.ts",
+    "apps/api/src/lending/http/loans-write-off.http.test.ts",
+    "apps/api/src/lending/http/portal-loans.http.test.ts",
+    "apps/api/src/payments/http/allocation-preview.http.test.ts"
+  ]
 }

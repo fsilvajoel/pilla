@@ -4,6 +4,746 @@
     "plan": {
       "status": "pending",
       "note": "plano existente revisado contra o código em 24/11; aguardando aprovação"
+    },
+    "tests": {
+      "status": "done",
+      "worker": "sonnet",
+      "commit": "8e8c46f"
+    },
+    "implement": {
+      "status": "done",
+      "worker": "sonnet",
+      "commit": "8233637"
+    },
+    "review": {
+      "status": "needs_input",
+      "worker": "opus",
+      "note": "idem F01; mutation PASS real só em payment-views.ts; service/controller/repositório compartilhados não mutados; revisão Opus pendente"
+    }
+  },
+  "sources": [
+    "apps/api/src/payments/application/payment-views.ts",
+    "apps/api/src/payments/infra/pending-reader.ts",
+    "apps/api/src/payments/public/pending-payments.ts",
+    "packages/schemas/src/api/payments/create-payment.ts",
+    "packages/schemas/src/api/payments/payment-views.ts",
+    "packages/schemas/src/api/payments/pending-payments.ts"
+  ],
+  "domainSources": [
+    "apps/api/src/payments/application/payment-views.ts"
+  ],
+  "exemptSources": [],
+  "tests": [
+    "apps/api/src/payments/http/payments-create.http.test.ts",
+    "apps/api/src/payments/http/payments-list.http.test.ts",
+    "apps/api/src/payments/public/pending-payments.test.ts",
+    "apps/api/src/payments/application/payment-views.test.ts",
+    "apps/api/src/payments/infra/payment-repository.test.ts",
+    "packages/schemas/src/api/payments/create-payment.test.ts",
+    "packages/schemas/src/api/payments/payment-views.test.ts",
+    "packages/schemas/src/api/payments/pending-payments.test.ts"
+  ],
+  "e2e": [],
+  "criteria": [
+    {
+      "id": "A1",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A2",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A3",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A4",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A5",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A6",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A7",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A8",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A9",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A10",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A11",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A12",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A13",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A14",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A15",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A16",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A17",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A18",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A19",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A20",
+      "camadas": [
+        "unit"
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "C1",
+      "criterio": "A1",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-create.http.test.ts",
+      "teste": "C1 (A1): answers 201 PENDING_REVIEW, version 1, with the person copied from the loan"
+    },
+    {
+      "id": "C2",
+      "criterio": "A2",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-create.http.test.ts",
+      "teste": "C2 (A2): writes one audit row for the registration, in the same transaction"
+    },
+    {
+      "id": "C3",
+      "criterio": "A3",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-create.http.test.ts",
+      "teste": "C3 (A3): writes no allocation and no outbox event (RN-R01)"
+    },
+    {
+      "id": "C4",
+      "criterio": "A4",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-create.http.test.ts",
+      "teste": "C4 (A4): the loan balance and status do not change"
+    },
+    {
+      "id": "C5",
+      "criterio": "A5",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-create.http.test.ts",
+      "teste": "C5 (A5): the response has no allocation and carries the loan status"
+    },
+    {
+      "id": "C6",
+      "criterio": "A1",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-create.http.test.ts",
+      "teste": "C6 (A1): the method %s is accepted with no receipt"
+    },
+    {
+      "id": "C6",
+      "criterio": "A1",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-create.http.test.ts",
+      "teste": "C6 (A1): the amount equal to the balance at paidAt and the disbursement day are accepted"
+    },
+    {
+      "id": "C7",
+      "criterio": "A6",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-create.http.test.ts",
+      "teste": "C7 (A6): a DRAFT loan accepts the payment as PENDING_REVIEW with no ceiling and allocates nothing"
+    },
+    {
+      "id": "C8",
+      "criterio": "A7",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-create.http.test.ts",
+      "teste": "C8 (A7): a WRITTEN_OFF loan accepts the payment as recovery and keeps the status (RN-C20)"
+    },
+    {
+      "id": "C9",
+      "criterio": "A8",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-create.http.test.ts",
+      "teste": "C9 (A8): an unknown loan answers 404 NOT_FOUND and writes nothing"
+    },
+    {
+      "id": "C10",
+      "criterio": "A9",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-create.http.test.ts",
+      "teste": "C10 (A9): a DRAFT loan also checks the account"
+    },
+    {
+      "id": "C11",
+      "criterio": "A10",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-create.http.test.ts",
+      "teste": "C11 (A10): an amount above the balance at paidAt answers 422 PAYMENT_EXCEEDS_BALANCE and writes nothing"
+    },
+    {
+      "id": "C12",
+      "criterio": "A11",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-create.http.test.ts",
+      "teste": "C12 (A11): a %s loan answers 422 LOAN_CLOSED_FOR_PAYMENTS and writes nothing"
+    },
+    {
+      "id": "C12",
+      "criterio": "A11",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-create.http.test.ts",
+      "teste": "C12 (A11): a %s loan with a successor carries successorLoanId"
+    },
+    {
+      "id": "C13",
+      "criterio": "A12",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-create.http.test.ts",
+      "teste": "C13 (A12): paidAt %s answers 400 VALIDATION_FAILED on paidAt and writes nothing"
+    },
+    {
+      "id": "C14",
+      "criterio": "A13",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-create.http.test.ts",
+      "teste": "C14 (A13): unknown keys, destinationKey and receiptAttachmentId answer 400 VALIDATION_FAILED"
+    },
+    {
+      "id": "C15",
+      "criterio": "A13",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-create.http.test.ts",
+      "teste": "C15 (A13): a malformed body answers 400 VALIDATION_FAILED and writes nothing"
+    },
+    {
+      "id": "C16",
+      "criterio": "A13",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-create.http.test.ts",
+      "teste": "C16 (A13): a refused request leaves the four tables as they were, whatever the reason"
+    },
+    {
+      "id": "C17",
+      "criterio": "A14",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-create.http.test.ts",
+      "teste": "C17 (A14): the same key returns the same payment and creates one row and one audit row"
+    },
+    {
+      "id": "C17",
+      "criterio": "A14",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-create.http.test.ts",
+      "teste": "C17 (A14): a replay returns the stored payment even if the loan is closed meanwhile"
+    },
+    {
+      "id": "C17",
+      "criterio": "A14",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-create.http.test.ts",
+      "teste": "C17 (A14): a lost race on the key returns the stored payment, with no second row and no second audit"
+    },
+    {
+      "id": "C17",
+      "criterio": "A14",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-create.http.test.ts",
+      "teste": "C17 (A14): different keys create different payments"
+    },
+    {
+      "id": "C18",
+      "criterio": "A14",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-create.http.test.ts",
+      "teste": "C18 (A14): with no key every request creates a new payment"
+    },
+    {
+      "id": "C18",
+      "criterio": "A14",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-create.http.test.ts",
+      "teste": "C18 (A14): an empty key or one over 100 characters answers 400 VALIDATION_FAILED and writes nothing"
+    },
+    {
+      "id": "C19",
+      "criterio": "A15",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-list.http.test.ts",
+      "teste": "C19 (A15): lists every payment as a valid page when there is no filter"
+    },
+    {
+      "id": "C19",
+      "criterio": "A15",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-list.http.test.ts",
+      "teste": "C19 (A15): an empty list is 200 with no items and no cursor"
+    },
+    {
+      "id": "C19",
+      "criterio": "A15",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-list.http.test.ts",
+      "teste": "C19 (A15): status=%s keeps only that status"
+    },
+    {
+      "id": "C19",
+      "criterio": "A15",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-list.http.test.ts",
+      "teste": "C19 (A15): loanId keeps only the payments of that loan; with status it narrows both"
+    },
+    {
+      "id": "C22",
+      "criterio": "A15",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-list.http.test.ts",
+      "teste": "C22 (A15): each item carries the loan number and the person name besides the payment fields"
+    },
+    {
+      "id": "C22",
+      "criterio": "A15",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-list.http.test.ts",
+      "teste": "C22 (A15): confirmed and reversed items carry their instants"
+    },
+    {
+      "id": "C19",
+      "criterio": "A15",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-list.http.test.ts",
+      "teste": "C19 (A15): rejects an invalid status, loanId, limit, cursor and an unknown parameter with 400"
+    },
+    {
+      "id": "C20",
+      "criterio": "A16",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-list.http.test.ts",
+      "teste": "C20 (A16): PENDING_REVIEW goes from the oldest to the newest, ties by id"
+    },
+    {
+      "id": "C20",
+      "criterio": "A16",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-list.http.test.ts",
+      "teste": "C20 (A16): the other statuses go from the newest to the oldest, ties by id descending"
+    },
+    {
+      "id": "C20",
+      "criterio": "A16",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-list.http.test.ts",
+      "teste": "C20 (A16): with no status filter the pending queue comes first, then the rest, newest first"
+    },
+    {
+      "id": "C21",
+      "criterio": "A15",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-list.http.test.ts",
+      "teste": "C21 (A15): the cursor pages through the mixed list without repeating or skipping an item"
+    },
+    {
+      "id": "C21",
+      "criterio": "A15",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-list.http.test.ts",
+      "teste": "C21 (A15): a page of one item at a time visits every payment once, in the same order"
+    },
+    {
+      "id": "C21",
+      "criterio": "A15",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-list.http.test.ts",
+      "teste": "C21 (A15): the cursor also works inside a status filter and with the loan filter"
+    },
+    {
+      "id": "C21",
+      "criterio": "A15",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/http/payments-list.http.test.ts",
+      "teste": "C21 (A15): the limit defaults to 20 and accepts up to 100"
+    },
+    {
+      "id": "C23",
+      "criterio": "A17",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/public/pending-payments.test.ts",
+      "teste": "C23 (A17): returns only PENDING_REVIEW rows, whatever the loan"
+    },
+    {
+      "id": "C23",
+      "criterio": "A17",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/public/pending-payments.test.ts",
+      "teste": "C23 (A17): an empty queue is count 0, total 0 and no items"
+    },
+    {
+      "id": "C24",
+      "criterio": "A17",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/public/pending-payments.test.ts",
+      "teste": "C24 (A17): goes from the oldest to the newest, ties by id"
+    },
+    {
+      "id": "C27",
+      "criterio": "A19",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/public/pending-payments.test.ts",
+      "teste": "C27 (A19): each item is the contract of the E13: ids, values and registeredAt, nothing else"
+    },
+    {
+      "id": "C27",
+      "criterio": "A19",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/public/pending-payments.test.ts",
+      "teste": "C27 (A19): returns plain objects, not Drizzle rows"
+    },
+    {
+      "id": "C25",
+      "criterio": "A18",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/public/pending-payments.test.ts",
+      "teste": "C25 (A18): count and totalCents cover every pending row, not only the page"
+    },
+    {
+      "id": "C26",
+      "criterio": "A19",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/public/pending-payments.test.ts",
+      "teste": "C26 (A19): the default limit is 50 and the largest is 200"
+    },
+    {
+      "id": "C27",
+      "criterio": "A19",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/public/pending-payments.test.ts",
+      "teste": "C27 (A19): is a pure read: nothing is written"
+    },
+    {
+      "id": "C28",
+      "criterio": "A20",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/payments/create-payment.test.ts",
+      "teste": "C28 (A20): accepts exactly loanId, accountId, paidAt, amountCents and method"
+    },
+    {
+      "id": "C28",
+      "criterio": "A20",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/payments/create-payment.test.ts",
+      "teste": "C28 (A20): accepts the method %s with no receipt"
+    },
+    {
+      "id": "C30",
+      "criterio": "A20",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/payments/create-payment.test.ts",
+      "teste": "C30 (A20): rejects %s = %j"
+    },
+    {
+      "id": "C31",
+      "criterio": "A13",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/payments/create-payment.test.ts",
+      "teste": "C31 (A13, A20): is strict and refuses the key %s"
+    },
+    {
+      "id": "C31",
+      "criterio": "A20",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/payments/create-payment.test.ts",
+      "teste": "C31 (A13, A20): is strict and refuses the key %s"
+    },
+    {
+      "id": "C31",
+      "criterio": "A20",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/payments/create-payment.test.ts",
+      "teste": "C31 (A20): has the same five fields as the request, with accountId instead of destinationKey"
+    },
+    {
+      "id": "C28",
+      "criterio": "A20",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/payments/payment-views.test.ts",
+      "teste": "C28 (A20): accepts %s"
+    },
+    {
+      "id": "C30",
+      "criterio": "A20",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/payments/payment-views.test.ts",
+      "teste": "C30 (A20): rejects %j"
+    },
+    {
+      "id": "C28",
+      "criterio": "A15",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/payments/payment-views.test.ts",
+      "teste": "C28 (A15): accepts a list item with the loan number and the person name"
+    },
+    {
+      "id": "C28",
+      "criterio": "A15",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/payments/payment-views.test.ts",
+      "teste": "C28 (A15): confirmedAt and reversedAt accept instants"
+    },
+    {
+      "id": "C30",
+      "criterio": "A15",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/payments/payment-views.test.ts",
+      "teste": "C30 (A15): rejects %s = %j"
+    },
+    {
+      "id": "C31",
+      "criterio": "A15",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/payments/payment-views.test.ts",
+      "teste": "C31 (A15): is strict"
+    },
+    {
+      "id": "C28",
+      "criterio": "A5",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/payments/payment-views.test.ts",
+      "teste": "C28 (A5): accepts the item plus version, reversalReason, loanStatus and no allocation"
+    },
+    {
+      "id": "C28",
+      "criterio": "A5",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/payments/payment-views.test.ts",
+      "teste": "C28 (A5): accepts allocations of a confirmed payment"
+    },
+    {
+      "id": "C28",
+      "criterio": "A5",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/payments/payment-views.test.ts",
+      "teste": "C28 (A5): accepts a reversal reason"
+    },
+    {
+      "id": "C29",
+      "criterio": "A5",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/payments/payment-views.test.ts",
+      "teste": "C29 (A5): rejects a body without %s"
+    },
+    {
+      "id": "C30",
+      "criterio": "A5",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/payments/payment-views.test.ts",
+      "teste": "C30 (A5): rejects %s = %j"
+    },
+    {
+      "id": "C31",
+      "criterio": "A5",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/payments/payment-views.test.ts",
+      "teste": "C31 (A5): is strict, also inside an allocation"
+    },
+    {
+      "id": "C28",
+      "criterio": "A15",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/payments/payment-views.test.ts",
+      "teste": "C28 (A15): every filter is optional and the limit defaults to 20"
+    },
+    {
+      "id": "C28",
+      "criterio": "A15",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/payments/payment-views.test.ts",
+      "teste": "C28 (A15): reads status, loanId, cursor and the limit as text from the URL"
+    },
+    {
+      "id": "C30",
+      "criterio": "A15",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/payments/payment-views.test.ts",
+      "teste": "C30 (A15): rejects %j"
+    },
+    {
+      "id": "C28",
+      "criterio": "A15",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/payments/payment-views.test.ts",
+      "teste": "C28 (A15): accepts a page with and without a next cursor"
+    },
+    {
+      "id": "C29",
+      "criterio": "A15",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/payments/payment-views.test.ts",
+      "teste": "C29 (A15): rejects a page without nextCursor or items, and an unknown key"
+    },
+    {
+      "id": "C28",
+      "criterio": "A20",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/payments/pending-payments.test.ts",
+      "teste": "C28 (A20): accepts the eight fields of the contract"
+    },
+    {
+      "id": "C28",
+      "criterio": "A20",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/payments/pending-payments.test.ts",
+      "teste": "C28 (A20): registeredAt also accepts the UTC form"
+    },
+    {
+      "id": "C30",
+      "criterio": "A20",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/payments/pending-payments.test.ts",
+      "teste": "C30 (A20): rejects %s = %j"
+    },
+    {
+      "id": "C31",
+      "criterio": "A20",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/payments/pending-payments.test.ts",
+      "teste": "C31 (A20): is strict, so no person name, loan number or recovery flag leaks in"
+    },
+    {
+      "id": "C28",
+      "criterio": "A20",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/payments/pending-payments.test.ts",
+      "teste": "C28 (A20): accepts count, totalCents and items; count may exceed the page"
+    },
+    {
+      "id": "C28",
+      "criterio": "A20",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/payments/pending-payments.test.ts",
+      "teste": "C28 (A20): accepts the empty queue"
+    },
+    {
+      "id": "C29",
+      "criterio": "A20",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/payments/pending-payments.test.ts",
+      "teste": "C29 (A20): rejects a summary without %s"
+    },
+    {
+      "id": "C30",
+      "criterio": "A20",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/payments/pending-payments.test.ts",
+      "teste": "C30 (A20): rejects %s = %j"
+    },
+    {
+      "id": "C31",
+      "criterio": "A20",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/payments/pending-payments.test.ts",
+      "teste": "C31 (A20): is strict"
+    }
+  ],
+  "testShas": {
+    "apps/api/src/payments/http/payments-create.http.test.ts": "1be0e7b0337c56118eccaee966c4b783f2ad73f2",
+    "apps/api/src/payments/http/payments-list.http.test.ts": "0fd69cfa56f9542a62d9c94325b9236a3522ffc0",
+    "apps/api/src/payments/public/pending-payments.test.ts": "7e14c5d092748ed7d72ed7fc2aa404a684d42667",
+    "apps/api/src/payments/application/payment-views.test.ts": "de4aa9037f190ec64d3532abbe02cd9a225cee8f",
+    "apps/api/src/payments/infra/payment-repository.test.ts": "c71373d4c43c2fbab6f1576d794327c4fae8216c",
+    "packages/schemas/src/api/payments/create-payment.test.ts": "ea79a6026beffe2d34d6a8bfaa827dc213456151",
+    "packages/schemas/src/api/payments/payment-views.test.ts": "7761e9695ac4c9b9b3e56ba2aa9b2cde08dc0c75",
+    "packages/schemas/src/api/payments/pending-payments.test.ts": "4682555491640b7f5f1b540095f60ed02b2c279f"
+  },
+  "gates": {
+    "expect-red": {
+      "status": "FAIL",
+      "at": "2026-11-24T16:35:02.529Z",
+      "detail": "testes não estão vermelhos; apps/api/src/payments/http/payments-create.http.test.ts: 34 teste(s) passaram sem implementação (teste que não testa nada); apps/api/src/payments/http/payments-list.http.test.ts: 16 teste(s) passaram sem implementação (teste que não testa nada); apps/api/src/payments/public/pending-payments.test.ts: 8 teste(s) passaram sem implementação (teste que não testa nada); apps/api/src/payments/application/payment-views.test.ts: 2 teste(s) passaram sem implementação (teste que não testa nada); apps/api/src/payments/infra/payment-repository.test.ts: 4 teste(s) passaram sem implementação (teste que não testa nada); packages/schemas/src/api/payments/create-payment.test.ts: 27 teste(s) passaram sem implementação (teste que não testa nada); packages/schemas/src/api/payments/payment-views.test.ts: 62 teste(s) passaram sem implementação (teste que não testa nada); packages/schemas/src/api/payments/pending-payments.test.ts: 33 teste(s) passaram sem implementação (teste que não testa nada)"
+    },
+    "tests-reviewed": {
+      "status": "PASS",
+      "at": "2026-11-24T16:35:02.669Z",
+      "detail": "8 teste(s) com sha assinado"
+    },
+    "coverage": {
+      "status": "PASS",
+      "at": "2026-11-24T16:35:18.856Z",
+      "detail": "100% nos arquivos da feature em apps/api (src/payments/application/payment-views.ts, src/payments/infra/pending-reader.ts, src/payments/public/pending-payments.ts); packages/schemas (src/api/payments/create-payment.ts, src/api/payments/payment-views.ts, src/api/payments/pending-payments.ts)"
+    },
+    "mutation": {
+      "status": "PASS",
+      "at": "2026-11-24T16:44:48.974Z",
+      "detail": "score >= 80%: apps/api/src/payments/application/payment-views.ts 89.47% (17/19); sobreviventes: L58 ArrayDeclaration, L19 ArrowFunction"
     }
   }
 }
