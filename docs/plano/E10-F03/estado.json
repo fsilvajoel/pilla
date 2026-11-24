@@ -5,5 +5,206 @@
       "status": "pending",
       "note": "rascunho do plano escrito; aguardando aprovação"
     }
+  },
+  "sources": [
+    "apps/api/src/lending/http/loans.controller.ts",
+    "apps/api/src/lending/application/loans-service.ts",
+    "apps/api/src/lending/http/default-terms.controller.ts",
+    "apps/api/src/lending/infra/default-terms-repository.ts",
+    "apps/api/src/lending/infra/loan-repository.ts",
+    "packages/schemas/src/api/lending/update-loan.ts"
+  ],
+  "domainSources": [],
+  "exemptSources": [],
+  "tests": [
+    "apps/api/src/lending/http/loans-draft.http.test.ts",
+    "apps/api/src/lending/http/default-terms.http.test.ts",
+    "packages/schemas/src/api/lending/update-loan.test.ts"
+  ],
+  "e2e": [],
+  "regressionTests": [
+    "apps/api/src/lending/http/loans-activate.http.test.ts",
+    "apps/api/src/lending/http/loans-read.http.test.ts",
+    "apps/api/src/lending/http/loans-renew.http.test.ts",
+    "apps/api/src/lending/http/loans-renegotiate.http.test.ts",
+    "apps/api/src/lending/http/loans-write-off.http.test.ts",
+    "apps/api/src/lending/http/loans-actor.http.test.ts",
+    "apps/api/src/lending/http/payoff-quote.http.test.ts",
+    "apps/api/src/lending/http/default-terms-update.http.test.ts",
+    "apps/api/src/lending/http/default-terms-actor.http.test.ts",
+    "apps/api/src/lending/http/portal-loans.http.test.ts",
+    "apps/api/src/lending/application/loan-assessment.test.ts",
+    "apps/api/src/lending/infra/loan-repository.test.ts"
+  ],
+  "criteria": [
+    {
+      "id": "A1",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A2",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A3",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A4",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A5",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A6",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A7",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A8",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A9",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A10",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A11",
+      "camadas": [
+        "unit"
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "C1",
+      "criterio": "A1",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/loans-draft.http.test.ts",
+      "teste": "C1 (A1): answers 201 DRAFT with number AAAA-NNNN, no account and the three charges"
+    },
+    {
+      "id": "C2",
+      "criterio": "A2",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/loans-draft.http.test.ts",
+      "teste": "C2 (A2): copies grace_period_days and rounding_step from default_terms (ADR-0008)"
+    },
+    {
+      "id": "C3",
+      "criterio": "A3",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/loans-draft.http.test.ts",
+      "teste": "C3 (A3): unknown personId answers 400 VALIDATION_FAILED (catalog status) on personId, writing nothing"
+    },
+    {
+      "id": "A4",
+      "criterio": "A4",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/loans-draft.http.test.ts",
+      "teste": "A4: writes exactly one audit row for the creation"
+    },
+    {
+      "id": "C9",
+      "criterio": "A5",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/loans-draft.http.test.ts",
+      "teste": "C9 (A5): changes a DRAFT with If-Match and bumps the version"
+    },
+    {
+      "id": "C11",
+      "criterio": "A6",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/loans-draft.http.test.ts",
+      "teste": "C11 (A6): wrong version answers 409 VERSION_CONFLICT"
+    },
+    {
+      "id": "C12",
+      "criterio": "A7",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/loans-draft.http.test.ts",
+      "teste": "C12 (A7): an ACTIVE loan answers LOAN_NOT_EDITABLE"
+    },
+    {
+      "id": "C14",
+      "criterio": "A8",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/loans-draft.http.test.ts",
+      "teste": "C14 (A8): a DRAFT becomes CANCELLED with status_changed_at and no outbox row"
+    },
+    {
+      "id": "C15",
+      "criterio": "A9",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/loans-draft.http.test.ts",
+      "teste": "C15 (A9): an ACTIVE loan answers LOAN_NOT_EDITABLE and stays ACTIVE"
+    },
+    {
+      "id": "C17",
+      "criterio": "A10",
+      "camada": "unit",
+      "arquivo": "apps/api/src/lending/http/default-terms.http.test.ts",
+      "teste": "C17: answers the row with the greatest effective_from in the defaultTermsResponse schema"
+    },
+    {
+      "id": "C19",
+      "criterio": "A11",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/lending/update-loan.test.ts",
+      "teste": "C19: rejects personId"
+    },
+    {
+      "id": "C19b",
+      "criterio": "A11",
+      "camada": "unit",
+      "arquivo": "packages/schemas/src/api/lending/update-loan.test.ts",
+      "teste": "C19: rejects unknown keys"
+    }
+  ],
+  "testShas": {
+    "apps/api/src/lending/http/loans-draft.http.test.ts": "57850073d5a57c04df47dd3e4d1c0d4ceb2ce2d5",
+    "apps/api/src/lending/http/default-terms.http.test.ts": "ea57b4b03a3c9baa2f9a93dd70a4a03e929cfb10",
+    "packages/schemas/src/api/lending/update-loan.test.ts": "bcedf1f8fad94698ee86a26ba2e8da2eaa0f813c"
+  },
+  "gates": {
+    "tests-reviewed": {
+      "status": "PASS",
+      "at": "2026-11-24T16:41:16.573Z",
+      "detail": "3 teste(s) com sha assinado"
+    },
+    "coverage": {
+      "status": "PASS",
+      "at": "2026-11-24T16:43:02.420Z",
+      "detail": "100% nos arquivos da feature em apps/api (src/lending/http/loans.controller.ts, src/lending/application/loans-service.ts, src/lending/http/default-terms.controller.ts, src/lending/infra/default-terms-repository.ts, src/lending/infra/loan-repository.ts); packages/schemas (src/api/lending/update-loan.ts)"
+    }
   }
 }

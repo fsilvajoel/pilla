@@ -5,5 +5,160 @@
       "status": "pending",
       "note": "rascunho do plano escrito; aguardando aprovação"
     }
-  }
+  },
+  "sources": [
+    "apps/api/src/people/public/person-lookup.ts",
+    "apps/api/src/treasury/public/account-lookup.ts",
+    "apps/api/src/payments/public/confirmed-allocations.ts",
+    "apps/api/src/payments/infra/allocation-reader.ts",
+    "apps/api/src/treasury/application/list-accounts.ts",
+    "apps/api/src/treasury/http/accounts.controller.ts"
+  ],
+  "domainSources": [],
+  "exemptSources": [],
+  "tests": [
+    "apps/api/src/people/public/person-lookup.test.ts",
+    "apps/api/src/treasury/public/account-lookup.test.ts",
+    "apps/api/src/treasury/http/accounts.http.test.ts",
+    "apps/api/src/payments/public/confirmed-allocations.test.ts"
+  ],
+  "e2e": [],
+  "criteria": [
+    {
+      "id": "A1",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A2",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A3",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A4",
+      "camadas": [
+        "unit"
+      ]
+    },
+    {
+      "id": "A5",
+      "camadas": [
+        "unit"
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "C1",
+      "criterio": "A1",
+      "camada": "unit",
+      "arquivo": "apps/api/src/people/public/person-lookup.test.ts",
+      "teste": "C1: returns the name of each existing id"
+    },
+    {
+      "id": "C2",
+      "criterio": "A1",
+      "camada": "unit",
+      "arquivo": "apps/api/src/people/public/person-lookup.test.ts",
+      "teste": "C2: omits an unknown id"
+    },
+    {
+      "id": "C3",
+      "criterio": "A2",
+      "camada": "unit",
+      "arquivo": "apps/api/src/treasury/public/account-lookup.test.ts",
+      "teste": "C3: is true for an existing active account"
+    },
+    {
+      "id": "C4",
+      "criterio": "A2",
+      "camada": "unit",
+      "arquivo": "apps/api/src/treasury/public/account-lookup.test.ts",
+      "teste": "C4: is false for an inactive account"
+    },
+    {
+      "id": "C5",
+      "criterio": "A2",
+      "camada": "unit",
+      "arquivo": "apps/api/src/treasury/public/account-lookup.test.ts",
+      "teste": "C5: is false for an unknown account"
+    },
+    {
+      "id": "C6",
+      "criterio": "A3",
+      "camada": "unit",
+      "arquivo": "apps/api/src/treasury/http/accounts.http.test.ts",
+      "teste": "C6: answers 200 in the accountListResponse schema with the active accounts first"
+    },
+    {
+      "id": "C7",
+      "criterio": "A4",
+      "camada": "unit",
+      "arquivo": "apps/api/src/treasury/http/accounts.http.test.ts",
+      "teste": "C7: the base account seed is idempotent"
+    },
+    {
+      "id": "C8",
+      "criterio": "A5",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/public/confirmed-allocations.test.ts",
+      "teste": "C8: sums the allocations of a CONFIRMED payment by component"
+    },
+    {
+      "id": "C9",
+      "criterio": "A5",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/public/confirmed-allocations.test.ts",
+      "teste": "C9: ignores a PENDING_REVIEW payment"
+    },
+    {
+      "id": "C10",
+      "criterio": "A5",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/public/confirmed-allocations.test.ts",
+      "teste": "C10: ignores a REVERSED payment and an allocation with reversed_at"
+    },
+    {
+      "id": "C11",
+      "criterio": "A5",
+      "camada": "unit",
+      "arquivo": "apps/api/src/payments/public/confirmed-allocations.test.ts",
+      "teste": "C11: groups two installments and adds two payments on the same installment"
+    }
+  ],
+  "testShas": {
+    "apps/api/src/people/public/person-lookup.test.ts": "4d10b17518dc3482d84b11114048eb56892e1abc",
+    "apps/api/src/treasury/public/account-lookup.test.ts": "4c34a911104a80d7ab23b7fb6620335b3e20e5cd",
+    "apps/api/src/treasury/http/accounts.http.test.ts": "10255d851e501e9607551cd30a362668d1e68a2e",
+    "apps/api/src/payments/public/confirmed-allocations.test.ts": "8a5da39eba1adb5ae9b3aad096ccd60d3de4b0cf"
+  },
+  "gates": {
+    "tests-reviewed": {
+      "status": "PASS",
+      "at": "2026-11-24T16:39:55.861Z",
+      "detail": "4 teste(s) com sha assinado"
+    },
+    "coverage": {
+      "status": "PASS",
+      "at": "2026-11-24T16:41:13.708Z",
+      "detail": "100% nos arquivos da feature em apps/api (src/people/public/person-lookup.ts, src/treasury/public/account-lookup.ts, src/payments/public/confirmed-allocations.ts, src/payments/infra/allocation-reader.ts, src/treasury/application/list-accounts.ts, src/treasury/http/accounts.controller.ts)"
+    }
+  },
+  "regressionTests": [
+    "apps/api/src/payments/public/confirmed-allocations-many.test.ts",
+    "apps/api/src/treasury/http/account-entries.http.test.ts",
+    "apps/api/src/treasury/http/account-statement.http.test.ts",
+    "apps/api/src/treasury/http/treasury-summary-accounts.http.test.ts",
+    "apps/api/src/access/http/portal-access.http.test.ts",
+    "apps/api/src/payments/http/allocation-preview.http.test.ts",
+    "apps/api/src/payments/http/payments-confirm.http.test.ts"
+  ]
 }
