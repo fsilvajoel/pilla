@@ -39,13 +39,13 @@ describe("people public: findPersonNames", () => {
     expect(names.has(UNKNOWN_ID)).toBe(false);
   });
 
-  it("returns an empty map for no ids", async () => {
+  it("C1: returns an empty map for no ids", async () => {
     expect((await findPersonNames(handle.db, [])).size).toBe(0);
   });
 });
 
 describe("people public: personExists", () => {
-  it("is true for an existing person and false for an unknown one", async () => {
+  it("C2: personExists is true for an existing person and false for an unknown one", async () => {
     expect(await personExists(handle.db, ANA_ID)).toBe(true);
     expect(await personExists(handle.db, UNKNOWN_ID)).toBe(false);
   });
