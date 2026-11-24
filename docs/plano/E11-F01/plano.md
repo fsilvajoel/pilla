@@ -58,3 +58,10 @@ Fora: gravar pagamento (F02), qualquer escrita em `lending` (F03/F04), históric
 ## Riscos
 - Dependência circular entre `lending` e `payments`: `payments` só importa `lending/public`; o depcruise é o teste.
 - A prévia e a confirmação divergirem: a F03 reusa `previewAllocation`; o teste da F03 compara os dois.
+
+## Estado do código (revisão de 24/11)
+
+Os cartões desta feature já foram implementados e mesclados (E11.yaml, campo `done`); este plano passou a documentar o que existe.
+
+- Pronto: `POST /payments/allocation-preview` (`payments.controller.ts`, `application/preview-allocation.ts`), schema `allocation-preview.ts` com teste, porta `lending/public/loan-for-payment.ts` (+ `open-installments.ts`, `brasilia-today.ts`) e testes HTTP (`allocation-preview.http.test.ts`). Commits de E11-T01/T02 mesclados.
+- Falta: nada de código. Só o fechamento do harness (gates `tests-reviewed`, `coverage`, mutação) que nunca rodou para esta feature, pois o código nasceu antes do `estado.json`.

@@ -80,3 +80,10 @@ Casos de teste (E11-T16): C1 a C8 rejeição e ausência de efeito; C9 fila e co
 
 ## Dependências
 - F03 (confirmar), `lending/domain/reversal.ts` (E5). E11-T16 depende só de E11-T04; E11-T17 espera E11-T16 e E11-T06 (mesmo controller e mesma pasta de aplicação).
+
+## Estado do código (revisão de 24/11)
+
+Os cartões desta feature já foram implementados e mesclados (E11.yaml, campo `done`); este plano passou a documentar o que existe.
+
+- Pronto: `POST /payments/{id}/reverse` (PAID_OFF volta a ACTIVE com `LoanReopened`, bloqueio RN-R11) e `POST /payments/{id}/reject` (REJECTED, migração do status), `lending/public/reopen-loan.ts`; testes `payments-reverse.http.test.ts`, `payments-reject.http.test.ts`, `payments-status.test.ts`, schemas `reverse-payment` e `reject-payment`.
+- Falta: nada de código. Fechamento do harness (gates e mutação) pendente.

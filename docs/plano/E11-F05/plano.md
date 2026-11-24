@@ -39,3 +39,10 @@ Fora: comprovante e sua tela (v1.1); portal do cliente; tela de alertas (E13).
 
 ## Dependências
 - F04 (API completa, incluindo rejeitar), E10-T15 e E10-T16 (cliente e telas de lending), `GET /accounts` (E10-T04).
+
+## Estado do código (revisão de 24/11)
+
+Os cartões desta feature já foram implementados e mesclados (E11.yaml, campo `done`); este plano passou a documentar o que existe.
+
+- Pronto: `apps/web/lib/api/payments.ts` (+ teste), `/emprestimos/[id]/pagamento` ligada à API com prévia (`components/payment-form`, `payments/allocation-preview-view.tsx`), `/pagamentos` (fila com confirmar, rejeitar e estornar, diálogo de motivo, filtros, cursor), entrada "Pagamentos" no menu e links no detalhe do contrato.
+- Falta: nada bloqueante. Débito menor: `components/payment-form.test.tsx` e outros testes antigos ainda importam `lib/mock-data`; o fechamento do harness (revisão visual do Joel e gates) segue pendente.

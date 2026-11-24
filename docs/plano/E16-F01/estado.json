@@ -1,0 +1,9 @@
+{
+  "feature": "E16-F01",
+  "stages": {
+    "plan": {
+      "status": "pending",
+      "note": "rascunho do plano; aguardando aprovação (nada implementado: não há módulo imports nem tela /importacao)"
+    }
+  }
+}
