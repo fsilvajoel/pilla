@@ -160,6 +160,23 @@ async function openPrincipalAndInterest(tx: PgDatabase<PgQueryResultHKT>, loan: 
   return BigInt(scheduled - paid);
 }
 
+/** A chave só repete o mesmo pedido: contrato, conta, data, valor e forma iguais aos do pagamento já gravado. */
+function sameRequest(row: PaymentRow, request: CreatePaymentRequest): boolean {
+  return (
+    row.loanId === request.loanId &&
+    row.accountId === request.accountId &&
+    row.paidAt === request.paidAt &&
+    row.amountCents === request.amountCents &&
+    row.method === request.method
+  );
+}
+
+function assertSameRequest(row: PaymentRow, request: CreatePaymentRequest): void {
+  if (!sameRequest(row, request)) {
+    throw new ProblemException("IDEMPOTENCY_KEY_REUSED", "Idempotency-Key já usada em outro pedido.");
+  }
+}
+
 @Injectable()
 export class PaymentsService {
   private readonly db: Database;
@@ -176,7 +193,7 @@ export class PaymentsService {
   /**
    * Registra o pagamento em PENDING_REVIEW (RF-20, RN-R01): grava só o pagamento e a auditoria, sem alocação, evento
    * nem efeito no saldo. Valor, data e situação do contrato seguem a mesma regra da prévia. A mesma Idempotency-Key
-   * devolve o pagamento já criado (E11 D8).
+   * devolve o pagamento já criado se o pedido for o mesmo e recusa com 409 IDEMPOTENCY_KEY_REUSED se for outro (E11 D8).
    */
   async create(
     request: CreatePaymentRequest,
@@ -185,7 +202,10 @@ export class PaymentsService {
   ): Promise<PaymentResponse> {
     if (idempotencyKey !== undefined) {
       const existing = await findPaymentByIdempotencyKey(this.db, idempotencyKey);
-      if (existing !== null) return this.respond(existing, []);
+      if (existing !== null) {
+        assertSameRequest(existing, request);
+        return this.respond(existing, []);
+      }
     }
     const loan = await this.loanOf(request.loanId);
     if (!(await isActiveAccount(this.db, request.accountId))) {
@@ -193,10 +213,11 @@ export class PaymentsService {
     }
     const now = new Date();
     await previewAllocation(this.db, request, todayInBrasilia(now));
+    const id = newId();
     const stored = await insertPaymentWithAudit(
       this.db,
       {
-        id: newId(),
+        id,
         loanId: loan.id,
         personId: loan.personId,
         accountId: request.accountId,
@@ -211,6 +232,7 @@ export class PaymentsService {
       },
       (row) => auditOf(actor, row, now, "payment.registered", null),
     );
+    if (stored.id !== id) assertSameRequest(stored, request);
     return this.respond(stored, []);
   }
 

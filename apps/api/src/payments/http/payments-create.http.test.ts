@@ -115,7 +115,7 @@ async function seedPaymentWithKey(key: string): Promise<string> {
   await client.query(
     `insert into payments.payments
        (id, loan_id, person_id, account_id, paid_at, amount_cents, method, channel, status, created_by, idempotency_key)
-     values ($1, $2, $3, $4, '2026-11-20', 1000, 'PIX', 'ADMIN', 'PENDING_REVIEW', $5, $6)`,
+     values ($1, $2, $3, $4, '2026-11-20', 100000, 'PIX', 'ADMIN', 'PENDING_REVIEW', $5, $6)`,
     [id, LOAN, PERSON, ACCOUNT, USER, key],
   );
   return id;
