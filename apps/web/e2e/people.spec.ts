@@ -1,4 +1,5 @@
 import { expect, request as playwrightRequest, test, type APIRequestContext, type Page } from "@playwright/test";
+import { apiBase, cpfFrom } from "./support/people";
 
 // E9-T22: fluxo de pessoas ponta a ponta contra a API real e o Postgres do compose (migrate + seed aplicados).
 // Os testes rodam em série porque compartilham a pessoa criada no primeiro.
@@ -6,21 +7,6 @@ import { expect, request as playwrightRequest, test, type APIRequestContext, typ
 // Limpeza: endereços e chaves PIX da pessoa criada são apagados pela API; a API não tem exclusão de pessoa,
 // então as pessoas "Teste E2E <seed>" e "Indicador E2E <seed>" permanecem no banco de dev (nome único, CPF único).
 test.describe.configure({ mode: "serial" });
-
-/** CPF válido (dígitos verificadores) a partir de 9 dígitos; único por execução para não colidir com dados antigos. */
-function cpfFrom(base: string): string {
-  const digits = base.split("").map(Number);
-  const check = (len: number): number => {
-    const sum = digits.slice(0, len).reduce((acc, d, i) => acc + d * (len + 1 - i), 0);
-    const rest = (sum * 10) % 11;
-    return rest === 10 ? 0 : rest;
-  };
-  digits.push(check(9));
-  digits.push(check(10));
-  return digits.join("");
-}
-
-const apiBase = "http://127.0.0.1:3101/api/v1"; // mesma porta do webServer da API em playwright.config.ts
 
 /** CPF com máscara, como a ficha exibe. */
 function maskCpf(digits: string): string {
@@ -40,8 +26,8 @@ let personUrl = "";
 let api: APIRequestContext;
 
 test.beforeAll(async () => {
-  api = await playwrightRequest.newContext({ baseURL: apiBase });
-  const created = await api.post("/people", {
+  api = await playwrightRequest.newContext();
+  const created = await api.post(`${apiBase}/people`, {
     data: { fullName: referrerName, cpf: referrerCpf, phone: "+5511987654321" },
   });
   expect(created.status()).toBe(201);
@@ -50,12 +36,12 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   if (personUrl !== "") {
     const id = personUrl.split("/").pop() ?? "";
-    const sheet = (await (await api.get(`/people/${id}`)).json()) as {
+    const sheet = (await (await api.get(`${apiBase}/people/${id}`)).json()) as {
       addresses?: { id: string }[];
       pixKeys?: { id: string }[];
     };
-    for (const address of sheet.addresses ?? []) await api.delete(`/addresses/${address.id}`);
-    for (const pixKey of sheet.pixKeys ?? []) await api.delete(`/pix-keys/${pixKey.id}`);
+    for (const address of sheet.addresses ?? []) await api.delete(`${apiBase}/addresses/${address.id}`);
+    for (const pixKey of sheet.pixKeys ?? []) await api.delete(`${apiBase}/pix-keys/${pixKey.id}`);
   }
   await api.dispose();
 });
