@@ -9,6 +9,9 @@ import {
   parsePortalSetCookie,
 } from "./portal";
 
+const incoming = vi.hoisted(() => ({ value: new Headers() }));
+vi.mock("next/headers", () => ({ headers: () => Promise.resolve(incoming.value) }));
+
 const ID = "01890a5d-ac96-774b-bcce-b302099a8057";
 const fetchMock = vi.fn<(url: string, init: RequestInit) => Promise<Response>>();
 
@@ -27,6 +30,7 @@ function last(): { url: string; init: RequestInit } {
 }
 
 beforeEach(() => {
+  incoming.value = new Headers();
   vi.stubEnv("PILLA_API_URL", "http://api.test/");
   vi.stubGlobal("fetch", fetchMock);
 });
@@ -61,6 +65,21 @@ describe("createPortalSession", () => {
     expect(init.method).toBe("POST");
     expect(init.body).toBe('{"cpf":"52998224725"}');
     expect(init.headers).toMatchObject({ "content-type": "application/json" });
+  });
+
+  it("DEF-010: repassa o x-forwarded-for do cliente na entrada (limite por IP, RN-A04)", async () => {
+    incoming.value = new Headers({ "x-forwarded-for": "203.0.113.9" });
+    const headers = new Headers({ "set-cookie": "pilla_portal=tok; Max-Age=900; Path=/api/v1/portal; HttpOnly" });
+    fetchMock.mockImplementation(() => Promise.resolve(new Response(null, { status: 204, headers })));
+    await createPortalSession("52998224725");
+    expect(new Headers(last().init.headers).get("x-forwarded-for")).toBe("203.0.113.9");
+  });
+
+  it("DEF-010: sem cabeçalho do proxy não envia x-forwarded-for (nada forjado)", async () => {
+    const headers = new Headers({ "set-cookie": "pilla_portal=tok; Max-Age=900; Path=/api/v1/portal; HttpOnly" });
+    fetchMock.mockImplementation(() => Promise.resolve(new Response(null, { status: 204, headers })));
+    await createPortalSession("52998224725");
+    expect(new Headers(last().init.headers).has("x-forwarded-for")).toBe(false);
   });
 
   it("sem Set-Cookie do portal vira erro 500", async () => {

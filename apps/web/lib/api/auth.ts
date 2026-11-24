@@ -1,6 +1,6 @@
 import { adminMeResponse, type AdminLoginRequest, type AdminMeResponse } from "@pilla/schemas";
-import { headers } from "next/headers";
 import { apiFetch, apiUrl } from "./client";
+import { forwardedForHeader } from "./forwarded-for";
 import { parseProblem } from "./problem";
 import { SESSION_COOKIE, readSessionToken } from "./session";
 
@@ -19,14 +19,12 @@ function tokenFromSetCookie(values: readonly string[]): string | null {
 
 /** POST /auth/admin/login: repassa o IP do cliente e devolve o token do `Set-Cookie` da API. */
 export async function loginAdmin(body: AdminLoginRequest): Promise<LoginResult> {
-  const incoming = await headers();
-  const forwarded = incoming.get("x-forwarded-for") ?? incoming.get("x-real-ip");
   const res = await fetch(apiUrl("/auth/admin/login"), {
     method: "POST",
     headers: {
       accept: "application/json, application/problem+json",
       "content-type": "application/json",
-      ...(forwarded === null ? {} : { "x-forwarded-for": forwarded }),
+      ...(await forwardedForHeader()),
     },
     body: JSON.stringify(body),
     cache: "no-store",

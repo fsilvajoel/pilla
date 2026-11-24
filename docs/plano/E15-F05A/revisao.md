@@ -41,3 +41,6 @@ ajustado (rodada 1)
 ## Correção dos achados baixos (24/11, branch `fix/portal-defeitos`)
 - Fallback de `Max-Age` passou de 7200 para 2400 s (constante única `PORTAL_SESSION_ABSOLUTE_SECONDS` em `@pilla/schemas`, usada pela API e pela web; teste em `portal.test.ts`).
 - "Sair" com cookie vencido: o 401 redireciona por `/portal/sessao-vencida` (route handler que apaga o cookie), então o cabeçalho não mostra mais o botão; teste em `sessao-vencida/route.test.ts`. A conferência visual segue no e2e F07A.
+
+## Nota 24/11 (DEF-010)
+- A entrada por CPF não repassava o IP do cliente (limite de 10/min virava global); corrigido em `fix/def-010-portal-ip` (`forwardedForHeader`). Ver `docs/pendencias/DEF-010.md`.
