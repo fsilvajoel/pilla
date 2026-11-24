@@ -15,8 +15,8 @@ O que foi preenchido nos `estado.json` de E12-F01 a F06 e o que não pôde ser c
 | Feature | expect-red | tests-reviewed | coverage | mutation | e2e |
 |---|---|---|---|---|---|
 | F01 | FAIL | PASS | PASS (com `regressionTests`) | PASS vazio | n/a |
-| F02 | FAIL | PASS | FAIL | PASS vazio | n/a |
-| F03 | FAIL | PASS | FAIL | PASS vazio | n/a |
+| F02 | FAIL | PASS | PASS (com `regressionTests`) | PASS vazio | n/a |
+| F03 | FAIL | PASS | PASS | PASS vazio | n/a |
 | F04 | FAIL | PASS | PASS (com `regressionTests`) | PASS vazio | n/a |
 | F05 | FAIL (sem `tests`) | FAIL | FAIL | FAIL | FAIL |
 | F06 | FAIL (sem `tests`) | FAIL | FAIL | FAIL | FAIL |
@@ -50,3 +50,12 @@ O que foi preenchido nos `estado.json` de E12-F01 a F06 e o que não pôde ser c
 - DEC-E12-02 (E2E da E12-F06): decidida, opção b (rodar o E2E antes de fechar; já numa varredura de e2e).
 - A revisão final segue em `needs_input` porque ainda depende dos gates (tests-reviewed, coverage, mutation, e2e) e dos
   demais achados do DEF-006; as decisões saíram, mas nenhum status de gate foi alterado aqui.
+
+## Lacunas de cobertura fechadas (24/11, branch chore/lacunas-e12-e10)
+- F03: `account-statement.test.ts` ganhou o bloco `accountStatementQuery (A8)` (9 testes: padrão 50, limit texto para número,
+  bordas 1 e 200, recusas de limit/cursor/datas/chave desconhecida, `from > to` com mensagem e `path`). Cenário C21 (A8) e `testSha`
+  atualizados. `pnpm gate coverage E12-F03`: PASS (100%).
+- F02: novo `apps/api/src/treasury/infra/schema.test.ts` (3 testes, em `regressionTests`, sem critério A<n> próprio): lê os
+  índices e a FK que o drizzle declara (`getTableConfig`) e confere com o `pg_indexes`/`pg_constraint` do banco migrado
+  (PGlite), ou seja, é teste de deriva entre `schema.ts` e a migração, não cobertura artificial. `exemptSources` não foi
+  necessário. `pnpm gate coverage E12-F02`: PASS (100%).
