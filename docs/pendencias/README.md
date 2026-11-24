@@ -24,10 +24,10 @@ para cá.
 | DEF-003 | defeito | E6 / E6-F01 | Taxa fora do formato sem teste de rejeição (A4) | fechado | orquestrador | correção (severidade baixa) | [DEF-003.md](DEF-003.md) |
 | DEF-004 | defeito | E5 / E5-F02 | Achados baixos da revisão final da E5-F02 | fechado | orquestrador | correção (severidade baixa) | [DEF-004.md](DEF-004.md) |
 | DEF-005 | defeito | E5 / E5-F05 | Cursor da lista de pessoas usa toLowerCase() do JS, mas o banco ordena por lower() do Postgres | fechado | orquestrador | correção (severidade média) | [DEF-005.md](DEF-005.md) |
-| DEF-006 | defeito | E12 / E12-F01..F05 | Achados baixos da revisão final da E12 | aberto | orquestrador; PM em DEC-E12-01/02 | correção (severidade baixa) | [DEF-006.md](DEF-006.md) |
+| DEF-006 | defeito | E12 / E12-F01..F05 | Achados baixos da revisão final da E12 | fechado | orquestrador; PM em DEC-E12-01/02 | correção (severidade baixa) | [DEF-006.md](DEF-006.md) |
 | DEF-007 | defeito | E13 / E13-F03A | Configurações recusa valor de milhar ao reabrir | fechado | orquestrador | correção (severidade baixa) | [DEF-007.md](DEF-007.md) |
 | DEF-008 | defeito | E9 / E9-F08..F10 | Telas de pessoas sem estado de erro (falta error.tsx) | fechado | orquestrador | correção (severidade média) | [DEF-008.md](DEF-008.md) |
-| DEF-009 | defeito | E14 / E14-F06 | "Sair" com a API fora do ar mostra a tela de erro | aberto | orquestrador | correção (severidade baixa) | [DEF-009.md](DEF-009.md) |
+| DEF-009 | defeito | E14 / E14-F06 | "Sair" com a API fora do ar mostra a tela de erro | fechado | orquestrador | correção (severidade baixa) | [DEF-009.md](DEF-009.md) |
 | DEF-010 | defeito | E15 / E15-F02, E15-F05A | Portal não repassa o IP do cliente; limite de tentativas vira global | fechado | orquestrador | correção (severidade média) | [DEF-010.md](DEF-010.md) |
 | DEF-011 | defeito | E10 / E10-F04 | Ativação de renovação/renegociação não herda a conta da origem | fechado | orquestrador | correção (severidade média) | [DEF-011.md](DEF-011.md) |
 | DEF-012 | defeito | E10 / E10-F08 | Telas de empréstimos sem estado de erro (falta error.tsx) | fechado | orquestrador | correção (severidade média) | [DEF-012.md](DEF-012.md) |
