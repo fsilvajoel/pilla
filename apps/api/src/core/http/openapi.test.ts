@@ -23,7 +23,7 @@ function refsOf(node: unknown): string[] {
 }
 
 describe("OpenAPI gerado do zod", () => {
-  it("monta o documento do contrato", () => {
+  it("C28: monta o documento do contrato", () => {
     const doc = buildOpenApiDocument();
     expect(doc).toMatchObject({
       openapi: "3.1.0",
@@ -47,7 +47,7 @@ describe("OpenAPI gerado do zod", () => {
     });
   });
 
-  it("gera os schemas com z.toJSONSchema e todo $ref resolve", () => {
+  it("C28: gera os schemas com z.toJSONSchema e todo $ref resolve", () => {
     const doc = buildOpenApiDocument();
     const schemas = z.object({ components: z.object({ schemas: z.record(z.string(), z.unknown()) }) }).parse(doc)
       .components.schemas;
@@ -58,7 +58,7 @@ describe("OpenAPI gerado do zod", () => {
     expect(refs.every((ref) => ref.startsWith("#/components/schemas/") && ref.slice(21) in schemas)).toBe(true);
   });
 
-  it("serve o mesmo documento em GET /api/v1/openapi.json", async () => {
+  it("C28: serve o mesmo documento em GET /api/v1/openapi.json", async () => {
     const res = await request(await app.getUrl()).get("/api/v1/openapi.json");
     const body: unknown = res.body;
     expect(res.status).toBe(200);

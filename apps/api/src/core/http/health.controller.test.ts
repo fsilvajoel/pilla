@@ -15,7 +15,7 @@ afterEach(async () => {
 });
 
 describe("GET /api/v1/health", () => {
-  it("responde ok/up com o banco disponível", async () => {
+  it("C22: responde ok/up com o banco disponível", async () => {
     const { db } = await migratedTestDb();
     app = await createTestApp([HealthController], [{ provide: DATABASE, useValue: db }]);
     const res = await request(await app.getUrl()).get("/api/v1/health");
@@ -26,7 +26,24 @@ describe("GET /api/v1/health", () => {
     expect(healthResponseSchema.safeParse(body).success).toBe(true);
   });
 
-  it("responde 200 degraded/down com o banco fechado, sem detalhe do erro", async () => {
+  it.each([
+    ["get", "/health"],
+    ["post", "/api/v1/health"],
+  ] as const)("C18: %s %s responde 404 NOT_FOUND", async (method, path) => {
+    const { db } = await migratedTestDb();
+    app = await createTestApp([HealthController], [{ provide: DATABASE, useValue: db }]);
+    const res = await request(await app.getUrl())[method](path);
+    expect(res.status).toBe(404);
+    expect(res.headers["content-type"]).toMatch(/^application\/problem\+json/);
+    expect(res.body).toEqual({
+      title: "Não encontrado",
+      status: 404,
+      detail: "Recurso não encontrado.",
+      code: "NOT_FOUND",
+    });
+  });
+
+  it("C23: responde 200 degraded/down com o banco fechado, sem detalhe do erro", async () => {
     const { db, client } = await migratedTestDb();
     await client.close();
     app = await createTestApp([HealthController], [{ provide: DATABASE, useValue: db }]);
