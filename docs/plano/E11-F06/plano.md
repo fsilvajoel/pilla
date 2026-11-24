@@ -28,3 +28,10 @@ Fora:
 
 ## Dependências
 - F05; seed com pessoas e a conta base.
+
+## Estado do código (revisão de 24/11)
+
+Os cartões desta feature já foram implementados e mesclados (E11.yaml, campo `done`); este plano passou a documentar o que existe.
+
+- Pronto: `apps/web/e2e/payments.e2e.ts` com 4 testes (registrar, confirmar e estornar; quitar pela cotação e reabrir; valor acima do saldo; DRAFT recusado até ativar).
+- Falta: rodar o E2E na máquina com o compose (não rodado nesta revisão de planos); RN-R11 e recuperação ficam só na API, como previsto.

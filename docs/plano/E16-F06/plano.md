@@ -25,3 +25,7 @@ Saldo atrasado em até ~2 s (poller, E12 D2): reler a tela.
 ## Dependências
 
 F05 e E12 (ledger) para a conferência do caixa.
+
+## Estado do código (revisão de 24/11)
+
+Nada implementado: não há `imports.e2e.ts`. Depende de F05 (e da F04) e do ledger da E12, que já existe.

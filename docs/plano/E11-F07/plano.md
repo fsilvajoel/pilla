@@ -48,3 +48,10 @@ Fora: mudar a regra de carência (só isenta encargos de mora, E10 F05); gravar 
 
 ## Dependências
 - E10-T10 (leituras). Bloqueia a F03.
+
+## Estado do código (revisão de 24/11)
+
+Os cartões desta feature já foram implementados e mesclados (E11.yaml, campo `done`); este plano passou a documentar o que existe.
+
+- Pronto: `packages/finance/src/partial-charges.ts` (`lateChargesWithHistory`, exportado no `index.ts`), `balance.ts` usando o histórico, leituras da E10 e a prévia alimentadas com o histórico de pagamentos (E11-T15).
+- Falta: nada de código. Fechamento do harness (gates e mutação) pendente.

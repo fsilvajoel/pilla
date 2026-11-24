@@ -114,3 +114,10 @@ Garantias:
 - Mudar o contrato da E13 depois: os campos estão fixos acima; qualquer mudança passa pela E13.
 - Duas requisições com a mesma chave ao mesmo tempo: a violação de `payments_idempotency_key_key` relê a linha e responde igual.
 - Soma dos pendentes maior que o saldo: tratada na confirmação (D7).
+
+## Estado do código (revisão de 24/11)
+
+Os cartões desta feature já foram implementados e mesclados (E11.yaml, campo `done`); este plano passou a documentar o que existe.
+
+- Pronto: `POST /payments` (com `Idempotency-Key`), `GET /payments` (filtros e cursor), porta `payments/public/pending-payments.ts` e `loan-payments.ts`, schemas `create-payment`, `payment-views`, `pending-payments` com testes, repositório e leitor de pendentes em `payments/infra`. A E13 já consome a porta (bloco de pendentes em `/alertas`).
+- Falta: nada de código. Fechamento do harness (gates e mutação) pendente.

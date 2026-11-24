@@ -65,3 +65,10 @@ Fora: lançamento no ledger (consumidor da tesouraria, E12); estorno (F04); desc
 
 ## Dependências
 - F02 (registro), F07 (encargos com histórico), E10-T08 (cronograma) e E10-T10 (leituras).
+
+## Estado do código (revisão de 24/11)
+
+Os cartões desta feature já foram implementados e mesclados (E11.yaml, campo `done`); este plano passou a documentar o que existe.
+
+- Pronto: `POST /payments/{id}/confirm` em transação com `FOR UPDATE` (`application/payments-service.ts`), alocações, `PaymentConfirmed`, `InstallmentPaid`, `LoanPaidOff` via `lending/public/mark-loan-paid-off.ts`, auditoria e outbox; testes HTTP (`payments-confirm.http.test.ts`) e de concorrência (`confirm-concurrency.test.ts`). O consumidor de outbox da E12 lança o REPAYMENT no caixa.
+- Falta: nada de código. Fechamento do harness (gates e mutação) pendente.

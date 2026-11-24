@@ -43,3 +43,7 @@ Lista de motivos crescer na F02; o schema é a fonte única, a F02 só importa d
 ## Dependências
 
 Nenhuma. Destrava F02 e F03.
+
+## Estado do código (revisão de 24/11)
+
+Nada implementado: o diretório `packages/schemas/src/api/imports` não existe e o catálogo de erros não tem `IMPORT_ALREADY_DONE`. Independe de PM (só schema).

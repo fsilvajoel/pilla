@@ -21,3 +21,7 @@ Fora: corrigir linha na tela; histórico de importações (só o relatório da �
 ## Dependências
 
 F04. Destrava F06.
+
+## Estado do código (revisão de 24/11)
+
+Nada implementado: não há `apps/web/lib/api/imports.ts`, nem `/importacao`, nem item de menu. Depende da F04, que está bloqueada por pendência de PM (E16-T03 e outras); por isso só inicia depois dela. O cliente e a tela podem ser rascunhados contra o schema da F01.
