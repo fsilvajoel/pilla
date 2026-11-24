@@ -6,8 +6,11 @@
       "note": "cartão detalhado em docs/plano/E9.yaml e E9.md; sem plano.md por feature"
     },
     "refinement": {
-      "status": "pending",
-      "note": "sem refinamento funcional formal; frontend sem teste (ADR-0017, emenda de 19/11)"
+      "status": "done",
+      "verdict": "ajustado",
+      "round": 1,
+      "worker": "opus",
+      "note": "plano.md criado (E9-T24, commits ed96f50 402a142 5acf404); 8 ações via runMutation/toActionError, cobertas em actions.test.ts; visual pendente (Joel). Ver revisao.md."
     },
     "implement": {
       "status": "done",

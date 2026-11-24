@@ -6,8 +6,11 @@
       "note": "cartão detalhado em docs/plano/E9.yaml e E9.md; sem plano.md por feature"
     },
     "refinement": {
-      "status": "pending",
-      "note": "sem refinamento funcional formal; frontend sem teste (ADR-0017, emenda de 19/11)"
+      "status": "done",
+      "verdict": "ajustado",
+      "round": 1,
+      "worker": "opus",
+      "note": "plano.md criado a partir do E9-T15 e do código (commit 0328b49); A1-A5 atendidos; sem tela. Ver revisao.md."
     },
     "implement": {
       "status": "done",
