@@ -2,6 +2,7 @@ import type { ReactElement, ReactNode } from "react";
 import { authEnforced } from "@/lib/auth-enforced";
 import { AdminShell } from "@/components/shared/admin-shell";
 import { getMe } from "@/lib/api/auth";
+import { getDashboardToday } from "@/lib/api/dashboard";
 import { ApiProblem } from "@/lib/api/problem";
 import { currentPath, redirectToLogin } from "@/lib/api/session";
 
@@ -17,5 +18,12 @@ export default async function AdminLayout({ children }: { children: ReactNode })
     }
     throw error;
   });
-  return <AdminShell username={admin.username}>{children}</AdminShell>;
+  // Contadores do menu: se a consulta falhar, o menu segue sem eles.
+  const today = await getDashboardToday().catch(() => null);
+  const counts = today === null ? null : { overdue: today.overdue.count, pendingReview: today.pendingReview.count };
+  return (
+    <AdminShell username={admin.username} counts={counts}>
+      {children}
+    </AdminShell>
+  );
 }
