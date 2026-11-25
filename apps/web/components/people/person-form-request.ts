@@ -4,8 +4,9 @@ import {
   type CreatePersonRequest,
   type UpdatePersonRequest,
 } from "@pilla/schemas";
+import { phoneToE164 } from "./masks";
 
-/** Campos como o ADMIN digita; texto vazio = campo opcional ausente. Máscaras de CPF e telefone são só de exibição. */
+/** Campos como o ADMIN digita; texto vazio = campo opcional ausente. Máscaras de CPF e telefone são de digitação: o corpo leva CPF só com dígitos e telefone em E.164 (+55…). */
 export interface PersonFormValues {
   readonly fullName: string;
   readonly cpf: string;
@@ -40,9 +41,17 @@ function fieldErrorsOf(issues: readonly { path: readonly PropertyKey[]; message:
   return result;
 }
 
+function digitsOf(value: string): string {
+  return value.replace(/\D/g, "");
+}
+
 /** Corpo bruto de POST /people: opcionais vazios ficam de fora. */
 export function toCreateBody(values: PersonFormValues): Record<string, string> {
-  const body: Record<string, string> = { fullName: values.fullName, cpf: values.cpf, phone: values.phone };
+  const body: Record<string, string> = {
+    fullName: values.fullName,
+    cpf: digitsOf(values.cpf),
+    phone: phoneToE164(values.phone),
+  };
   if (values.email !== "") body.email = values.email;
   if (values.birthDate !== "") body.birthDate = values.birthDate;
   if (values.referredById !== "") body.referredById = values.referredById;
@@ -54,8 +63,8 @@ export function toCreateBody(values: PersonFormValues): Record<string, string> {
 export function toUpdateBody(values: PersonFormValues, version: number): Record<string, string | number | null> {
   return {
     fullName: values.fullName,
-    cpf: values.cpf,
-    phone: values.phone,
+    cpf: digitsOf(values.cpf),
+    phone: phoneToE164(values.phone),
     email: values.email === "" ? null : values.email,
     birthDate: values.birthDate === "" ? null : values.birthDate,
     notes: values.notes === "" ? null : values.notes,

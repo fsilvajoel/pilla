@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { FormField } from "@/components/shared/form-field";
+import { maskPixKey, pixKeyError, pixKeyToSend } from "./masks";
 import type { CreatePixKeyRequest, PixKey, PixKeyType } from "@pilla/schemas";
 
 type FieldErrors = Partial<Record<keyof CreatePixKeyRequest, string>>;
@@ -29,6 +30,18 @@ const pixKeyTypes: readonly { value: PixKeyType; label: string }[] = [
   { value: "RANDOM", label: "Chave aleatória" },
 ];
 
+const pixKeyPlaceholder: Record<PixKeyType, string> = {
+  CPF: "000.000.000-00",
+  CNPJ: "00.000.000/0000-00",
+  EMAIL: "nome@exemplo.com",
+  PHONE: "(00) 00000-0000",
+  RANDOM: "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+};
+
+function valueError(message: string | null): FieldErrors {
+  return message === null ? {} : { value: message };
+}
+
 function isPixKeyType(value: string): value is PixKeyType {
   return pixKeyTypes.some((t) => t.value === value);
 }
@@ -45,7 +58,7 @@ export function PixDialog({
   serverError,
 }: PixDialogProps): ReactElement {
   const [type, setType] = useState<PixKeyType>(initialData?.type ?? "CPF");
-  const [value, setValue] = useState(initialData?.value ?? "");
+  const [value, setValue] = useState(maskPixKey(initialData?.type ?? "CPF", initialData?.value ?? ""));
   const [isPrimary, setIsPrimary] = useState(initialData?.isPrimary ?? false);
   const [errors, setErrors] = useState<FieldErrors>({});
 
@@ -53,6 +66,10 @@ export function PixDialog({
     const next: FieldErrors = {};
     if (!value.trim()) next.value = "Valor é obrigatório";
     else if (value.trim().length > 140) next.value = "Valor deve ter no máximo 140 caracteres";
+    else {
+      const problem = pixKeyError(type, value);
+      if (problem !== null) next.value = problem;
+    }
     setErrors(next);
     return Object.keys(next).length === 0;
   };
@@ -64,7 +81,7 @@ export function PixDialog({
   const handleSubmit = (e: SyntheticEvent): void => {
     e.preventDefault();
     if (!validate()) return;
-    onSubmit({ type, value: value.trim(), isPrimary });
+    onSubmit({ type, value: pixKeyToSend(type, value), isPrimary });
   };
 
   return (
@@ -78,7 +95,11 @@ export function PixDialog({
             <Select
               value={type}
               onValueChange={(v) => {
-                if (isPixKeyType(v)) setType(v);
+                if (isPixKeyType(v)) {
+                  setType(v);
+                  setValue(maskPixKey(v, value));
+                  setErrors({});
+                }
               }}
             >
               <SelectTrigger>
@@ -96,15 +117,23 @@ export function PixDialog({
           <FormField
             id="value"
             label="Valor"
-            description="CPF/CNPJ apenas números; e-mail ou telefone no formato padrão; chave aleatória gerada pelo banco."
+            description="Digite a chave do tipo escolhido; a máscara é aplicada sozinha. Aleatória: o código (UUID) gerado pelo banco."
             {...errorProps(shown.value)}
           >
             <Input
               value={value}
               onChange={(e) => {
-                setValue(e.target.value);
+                const masked = maskPixKey(type, e.target.value);
+                setValue(masked);
+                // Erro na hora quando a chave fixa já está completa; os demais tipos validam ao sair do campo e no envio.
+                const fixedLength = type === "CPF" ? 11 : type === "CNPJ" ? 14 : 0;
+                const complete = fixedLength > 0 && masked.replace(/\D/g, "").length === fixedLength;
+                setErrors(complete ? valueError(pixKeyError(type, masked)) : {});
               }}
-              placeholder="Valor da chave"
+              onBlur={() => {
+                if (value.trim() !== "") setErrors(valueError(pixKeyError(type, value)));
+              }}
+              placeholder={pixKeyPlaceholder[type]}
               maxLength={140}
             />
           </FormField>

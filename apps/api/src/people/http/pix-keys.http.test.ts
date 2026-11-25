@@ -158,21 +158,33 @@ describe("POST /api/v1/people/{id}/pix-keys", () => {
     expect((await dbKeys())[0]).toMatchObject({ owner_person_id: P1, value: "ana@example.com" });
   });
 
-  it.each(["CPF", "CNPJ", "EMAIL", "PHONE", "RANDOM"])("C14 (A8): aceita type %s com value aparado", async (type) => {
+  it.each([
+    ["CPF", " 529.982.247-25 ", "52998224725"],
+    ["CNPJ", " 11.222.333/0001-81 ", "11222333000181"],
+    ["EMAIL", " ana@example.com ", "ana@example.com"],
+    ["PHONE", " (11) 98765-4321 ", "+5511987654321"],
+    ["RANDOM", " 123E4567-E89B-42D3-A456-426614174000 ", "123e4567-e89b-42d3-a456-426614174000"],
+  ])("C14 (A8, DEF-018): aceita type %s e grava o valor canônico", async (type, value, canonical) => {
     idQueue.ids.push(K1);
-    const res = await send("post", `/api/v1/people/${P1}/pix-keys`, { type, value: " 6 " });
+    const res = await send("post", `/api/v1/people/${P1}/pix-keys`, { type, value });
 
     expect(res.status).toBe(201);
-    expect(res.body).toEqual({ id: K1, type, value: "6", isPrimary: true });
+    expect(res.body).toEqual({ id: K1, type, value: canonical, isPrimary: true });
   });
 
-  it("aceita value de 140 caracteres sem validar formato por tipo", async () => {
+  it.each([
+    ["CPF curto", "CPF", "1234567"],
+    ["CPF com DV errado", "CPF", "52998224726"],
+    ["CNPJ com DV errado", "CNPJ", "11222333000182"],
+    ["telefone sem DDD", "PHONE", "987654321"],
+    ["e-mail sem domínio", "EMAIL", "ana@"],
+    ["aleatória que não é UUID", "RANDOM", "abc"],
+  ])("DEF-018: %s dá 400 apontando value e não grava", async (_name, type, value) => {
     idQueue.ids.push(K1);
-    const value = "x".repeat(140);
-    const res = await send("post", `/api/v1/people/${P1}/pix-keys`, { type: "CPF", value });
+    const res = await send("post", `/api/v1/people/${P1}/pix-keys`, { type, value });
 
-    expect(res.status).toBe(201);
-    expect(res.body).toMatchObject({ type: "CPF", value });
+    expectValidationFailed(res, ["value"]);
+    expect(await dbKeys()).toHaveLength(0);
   });
 
   it("C15 (A7): a primeira chave nasce principal com isPrimary false; a segunda não toma o principal", async () => {
@@ -212,7 +224,10 @@ describe("POST /api/v1/people/{id}/pix-keys", () => {
 
   it("C21 (A5): pessoa inexistente dá 404 e não cria", async () => {
     idQueue.ids.push(K1);
-    const res = await send("post", `/api/v1/people/${UNKNOWN_PERSON}/pix-keys`, { type: "EMAIL", value: "a@b.c" });
+    const res = await send("post", `/api/v1/people/${UNKNOWN_PERSON}/pix-keys`, {
+      type: "EMAIL",
+      value: "a@example.com",
+    });
 
     expectNotFound(res);
     expect(await dbKeys()).toHaveLength(0);
@@ -222,7 +237,7 @@ describe("POST /api/v1/people/{id}/pix-keys", () => {
     ["malformado", "abc"],
     ["UUID v4", V4_ID],
   ])("C21 (A5): id de pessoa %s dá 400 no parâmetro", async (_name, id) => {
-    const res1 = await send("post", `/api/v1/people/${id}/pix-keys`, { type: "EMAIL", value: "a@b.c" });
+    const res1 = await send("post", `/api/v1/people/${id}/pix-keys`, { type: "EMAIL", value: "a@example.com" });
     expectValidationFailed(res1, ["param"]);
     expect(res1.status).toBe(400);
   });
@@ -276,7 +291,11 @@ describe("POST pix-keys: validação (C20)", () => {
 
   it.each(invalid)("%s dá 400 VALIDATION_FAILED", async (_name, override, field) => {
     idQueue.ids.push(K1);
-    const res = await send("post", `/api/v1/people/${P1}/pix-keys`, { type: "EMAIL", value: "a@b.c", ...override });
+    const res = await send("post", `/api/v1/people/${P1}/pix-keys`, {
+      type: "EMAIL",
+      value: "a@example.com",
+      ...override,
+    });
 
     expectValidationFailed(res, [field]);
     expect(await dbKeys()).toHaveLength(0);
@@ -310,6 +329,29 @@ describe("PATCH /api/v1/pix-keys/{id}", () => {
 
     expect(res.body).toEqual({ id: K1, type: "PHONE", value: "+5511999990000", isPrimary: true });
     expect((await dbKeys())[0]).toMatchObject({ type: "PHONE", value: "+5511999990000" });
+  });
+
+  it("DEF-018: mudar só o type para um que o valor gravado não satisfaz dá 400 e não altera", async () => {
+    await create(K1);
+    const res = await send("patch", `/api/v1/pix-keys/${K1}`, { type: "CPF" });
+
+    expectValidationFailed(res, ["value"]);
+    expect((await dbKeys())[0]).toMatchObject({ type: "EMAIL", value: "ana@example.com" });
+  });
+
+  it("DEF-018: mudar só o value valida contra o type gravado", async () => {
+    await create(K1);
+    const bad = await send("patch", `/api/v1/pix-keys/${K1}`, { value: "123" });
+    expectValidationFailed(bad, ["value"]);
+    const ok = await send("patch", `/api/v1/pix-keys/${K1}`, { value: "nova@example.com" });
+    expect(ok.body).toMatchObject({ value: "nova@example.com" });
+  });
+
+  it("DEF-018: type e value juntos inválidos dão 400 no schema", async () => {
+    await create(K1);
+    const res = await send("patch", `/api/v1/pix-keys/${K1}`, { type: "CPF", value: "123" });
+    expectValidationFailed(res, ["value"]);
+    expect(res.status).toBe(400);
   });
 
   it("C18 (A7): {} é no-op e devolve a mesma representação", async () => {
@@ -359,7 +401,7 @@ describe("PATCH /api/v1/pix-keys/{id}", () => {
   });
 
   it("C21 (A5): chave inexistente dá 404", async () => {
-    const res4 = await send("patch", `/api/v1/pix-keys/${UNKNOWN_KEY}`, { value: "x" });
+    const res4 = await send("patch", `/api/v1/pix-keys/${UNKNOWN_KEY}`, { value: "x@example.com" });
     expectNotFound(res4);
     expect(res4.status).toBe(404);
     const res5 = await send("patch", `/api/v1/pix-keys/${UNKNOWN_KEY}`, {});
@@ -371,7 +413,7 @@ describe("PATCH /api/v1/pix-keys/{id}", () => {
     ["malformado", "abc"],
     ["UUID v4", V4_ID],
   ])("C21 (A5): id %s dá 400 no parâmetro", async (_name, id) => {
-    const res6 = await send("patch", `/api/v1/pix-keys/${id}`, { value: "x" });
+    const res6 = await send("patch", `/api/v1/pix-keys/${id}`, { value: "x@example.com" });
     expectValidationFailed(res6, ["param"]);
     expect(res6.status).toBe(400);
   });

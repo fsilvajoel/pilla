@@ -35,8 +35,8 @@ para cá.
 | DEF-014 | defeito | E10 / novo contrato | Campo cliente não aceita digitação | aberto | orquestrador | correção (severidade baixa) | [DEF-014.md](DEF-014.md) |
 | DEF-015 | defeito | E13 / caixa | Valor 1000 recusado no lançamento; erro não revalida no blur | aberto | orquestrador | correção (severidade alta) | [DEF-015.md](DEF-015.md) |
 | DEF-016 | defeito | Geral | Calendário fora do padrão da UI; nascimento fora do DD/MM/AAAA | aberto | orquestrador | correção (severidade alta) | [DEF-016.md](DEF-016.md) |
-| DEF-017 | defeito | E9 / pessoa nova | Máscaras e verificação de CPF, telefone e CEP | aberto | orquestrador | correção (severidade média) | [DEF-017.md](DEF-017.md) |
-| DEF-018 | defeito | E9 / pessoas | Chave PIX sem validação por tipo | aberto | orquestrador | correção (severidade média) | [DEF-018.md](DEF-018.md) |
+| DEF-017 | defeito | E9 / pessoa nova | Máscaras e verificação de CPF, telefone e CEP | fechado | orquestrador | correção (severidade média) | [DEF-017.md](DEF-017.md) |
+| DEF-018 | defeito | E9 / pessoas | Chave PIX sem validação por tipo | fechado | orquestrador | correção (severidade média) | [DEF-018.md](DEF-018.md) |
 | DEF-019 | defeito | Geral | Menus sem contraste com a área útil | aberto | orquestrador | correção (severidade baixa) | [DEF-019.md](DEF-019.md) |
 | DEF-020 | defeito | E10 / novo contrato | Atalho D+30 no 1º vencimento (dia útil) | aberto | orquestrador | correção (severidade baixa) | [DEF-020.md](DEF-020.md) |
 | DEC-E10-01 | decisão | E10 / E10-F04 | Conta na ativação de renovação e renegociação | fechado | Joel (PM) | b) herdar a conta do contrato de origem | [DEC-E10-01.md](DEC-E10-01.md) |
