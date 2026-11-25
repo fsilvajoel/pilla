@@ -2,7 +2,7 @@
 
 import { useState, useTransition, type ReactElement } from "react";
 import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import type { DefaultTermsResponse, PersonSummary } from "@pilla/schemas";
 import { PersonCombobox } from "./person-combobox";
@@ -10,6 +10,8 @@ import { FormField } from "@/components/shared/form-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { firstDueDateSuggestion } from "@/lib/business-days";
+import { todayInBrt } from "@/lib/today";
 import { describeNewLoanError, newLoanFormDefaults, toCreateLoanRequest, type NewLoanFormValues } from "@/lib/new-loan";
 import type { LoanActionResult } from "./loan-actions";
 import { DateField } from "@/components/shared/date-field";
@@ -41,7 +43,10 @@ export function NewLoanForm({ people, defaults, onCreate, onSearch }: NewLoanFor
   const [formError, setFormError] = useState<string | null>(null);
   const [person, setPerson] = useState<PersonSummary | null>(null);
   const [personError, setPersonError] = useState<string | undefined>(undefined);
-  const { register, handleSubmit } = useForm<NewLoanFormValues>({ defaultValues: newLoanFormDefaults(defaults) });
+  const { register, handleSubmit, setValue, control } = useForm<NewLoanFormValues>({
+    defaultValues: newLoanFormDefaults(defaults),
+  });
+  const firstDueDate = useWatch({ control, name: "firstDueDate" });
 
   function onValid(values: NewLoanFormValues): void {
     setFormError(null);
@@ -105,7 +110,19 @@ export function NewLoanForm({ people, defaults, onCreate, onSearch }: NewLoanFor
         </select>
       </FormField>
       <FormField id="firstDueDate" label="1º vencimento">
-        <DateField {...register("firstDueDate")} />
+        <div className="flex items-center gap-2">
+          <DateField {...register("firstDueDate")} value={firstDueDate} />
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setValue("firstDueDate", firstDueDateSuggestion(todayInBrt(new Date())));
+            }}
+          >
+            D+30
+          </Button>
+        </div>
       </FormField>
       <FormField id="lateFee" label="Multa (%)">
         <Input type="text" inputMode="decimal" {...register("lateFee")} />

@@ -38,7 +38,7 @@ para cá.
 | DEF-017 | defeito | E9 / pessoa nova | Máscaras e verificação de CPF, telefone e CEP | fechado | orquestrador | correção (severidade média) | [DEF-017.md](DEF-017.md) |
 | DEF-018 | defeito | E9 / pessoas | Chave PIX sem validação por tipo | fechado | orquestrador | correção (severidade média) | [DEF-018.md](DEF-018.md) |
 | DEF-019 | defeito | Geral | Menus sem contraste com a área útil | fechado | orquestrador | correção (severidade baixa) | [DEF-019.md](DEF-019.md) |
-| DEF-020 | defeito | E10 / novo contrato | Atalho D+30 no 1º vencimento (dia útil) | aberto | orquestrador | correção (severidade baixa) | [DEF-020.md](DEF-020.md) |
+| DEF-020 | defeito | E10 / novo contrato | Atalho D+30 no 1º vencimento (dia útil) | fechado | orquestrador | correção (severidade baixa) | [DEF-020.md](DEF-020.md) |
 | DEC-E10-01 | decisão | E10 / E10-F04 | Conta na ativação de renovação e renegociação | fechado | Joel (PM) | b) herdar a conta do contrato de origem | [DEC-E10-01.md](DEC-E10-01.md) |
 | DEC-E10-02 | decisão | E10 / E10-F03, E10-F12 | Trocar a pessoa de um rascunho | fechado | Joel (PM) | a) não trocar (cancela e cria outro) | [DEC-E10-02.md](DEC-E10-02.md) |
 | DEC-E10-03 | decisão | E10 / E10-F03 | PATCH sem `If-Match` | fechado | Joel (PM) | b) 409 `VERSION_CONFLICT` | [DEC-E10-03.md](DEC-E10-03.md) |
