@@ -3,6 +3,7 @@ import { NewLoanForm } from "@/components/loans/new-loan-form";
 import { PageHeader } from "@/components/shared/page-header";
 import { listPeople } from "@/lib/api/people";
 import { getDefaultTerms } from "@/lib/api/settings";
+import { searchPeopleAction } from "../../pessoas/actions";
 import { createLoanAction } from "../actions";
 
 /** Parâmetros padrão e pessoas vêm da API: nunca pré-renderizar no build. */
@@ -14,7 +15,7 @@ export default async function NovoContratoPage(): Promise<ReactElement> {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Novo contrato" />
-      <NewLoanForm people={people} defaults={defaults} onCreate={createLoanAction} />
+      <NewLoanForm people={people} defaults={defaults} onCreate={createLoanAction} onSearch={searchPeopleAction} />
     </div>
   );
 }

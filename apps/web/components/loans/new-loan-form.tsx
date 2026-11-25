@@ -5,17 +5,19 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import type { DefaultTermsResponse, PersonSummary } from "@pilla/schemas";
+import { PersonCombobox } from "./person-combobox";
 import { FormField } from "@/components/shared/form-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { newLoanFormDefaults, toCreateLoanRequest, type NewLoanFormValues } from "@/lib/new-loan";
+import { describeNewLoanError, newLoanFormDefaults, toCreateLoanRequest, type NewLoanFormValues } from "@/lib/new-loan";
 import type { LoanActionResult } from "./loan-actions";
 
 export type NewLoanFormProps = {
   readonly people: readonly PersonSummary[];
   readonly defaults: DefaultTermsResponse;
   readonly onCreate: (input: unknown) => Promise<LoanActionResult>;
+  readonly onSearch: (term: string) => Promise<readonly PersonSummary[]>;
 };
 
 const FREQUENCIES: readonly { readonly value: NewLoanFormValues["frequency"]; readonly label: string }[] = [
@@ -32,23 +34,26 @@ function errorProp(message: string | undefined): { error?: string } {
 }
 
 /** Novo contrato (RF-11, RF-41): encargos vêm do padrão da API; grava por Server Action e abre o detalhe. */
-export function NewLoanForm({ people, defaults, onCreate }: NewLoanFormProps): ReactElement {
+export function NewLoanForm({ people, defaults, onCreate, onSearch }: NewLoanFormProps): ReactElement {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [formError, setFormError] = useState<string | null>(null);
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-  } = useForm<NewLoanFormValues>({ defaultValues: newLoanFormDefaults(defaults) });
+  const [person, setPerson] = useState<PersonSummary | null>(null);
+  const [personError, setPersonError] = useState<string | undefined>(undefined);
+  const { register, handleSubmit } = useForm<NewLoanFormValues>({ defaultValues: newLoanFormDefaults(defaults) });
 
   function onValid(values: NewLoanFormValues): void {
     setFormError(null);
+    if (person === null) {
+      setPersonError("Escolha o cliente.");
+      return;
+    }
+    setPersonError(undefined);
     let request: unknown;
     try {
-      request = toCreateLoanRequest(values);
-    } catch {
-      setFormError("Confira os campos do contrato.");
+      request = toCreateLoanRequest({ ...values, personId: person.id });
+    } catch (error) {
+      setFormError(describeNewLoanError(error));
       return;
     }
     startTransition(async () => {
@@ -73,16 +78,13 @@ export function NewLoanForm({ people, defaults, onCreate }: NewLoanFormProps): R
         void handleSubmit(onValid)(event);
       }}
     >
-      <FormField id="personId" label="Cliente" {...errorProp(errors.personId?.message)}>
-        <select className={selectClass} {...register("personId")}>
-          <option value="">Selecione</option>
-          {people.map((person) => (
-            <option key={person.id} value={person.id}>
-              {person.fullName}
-            </option>
-          ))}
-        </select>
-      </FormField>
+      <PersonCombobox
+        people={people}
+        selected={person}
+        onSelect={setPerson}
+        search={onSearch}
+        {...errorProp(personError)}
+      />
       <FormField id="amount" label="Valor emprestado">
         <Input type="text" inputMode="decimal" {...register("amount")} />
       </FormField>

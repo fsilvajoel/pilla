@@ -1,8 +1,9 @@
-import { cents, formatReais, parseReais } from "@pilla/finance";
+import { cents, formatReais, MoneyError, parseReais } from "@pilla/finance";
 import { createLoanRequest } from "@pilla/schemas";
 import type { CreateLoanRequest, DefaultTermsResponse } from "@pilla/schemas";
-import { toSimulateRequest } from "./simulation-form";
+import { FormInputError, toSimulateRequest } from "./simulation-form";
 import type { SimulationFormValues } from "./simulation-form";
+import { ZodError } from "zod";
 
 /** Campos do novo contrato como o ADMIN digita: os da simulação mais cliente, encargos e observações (RF-11, RF-41). */
 export interface NewLoanFormValues extends SimulationFormValues {
@@ -43,6 +44,27 @@ export function newLoanFormDefaults(defaults: DefaultTermsResponse): NewLoanForm
   };
 }
 
+const WHOLE = /^\d+$/;
+const WHOLE_THOUSANDS = /^\d{1,3}(?:\.\d{3})+$/;
+const ONE_DECIMAL = /^\d+,\d$/;
+const DOT_DECIMAL = /^\d+\.\d{1,2}$/;
+
+/**
+ * Põe o texto de valor ou taxa no formato que `parseReais` exige (duas casas, vírgula) quando o ADMIN digita de
+ * forma natural (DEF-013): "5000" e "5.000" viram "5000,00" e "5.000,00", "6,5" vira "6,50" e "6.5" (ponto com até
+ * duas casas) vira "6,50". Qualquer outro texto passa como veio e continua sujeito às mesmas validações.
+ */
+export function normalizeDecimalText(text: string): string {
+  const t = text.trim();
+  if (WHOLE.test(t) || WHOLE_THOUSANDS.test(t)) return `${t},00`;
+  if (ONE_DECIMAL.test(t)) return `${t}0`;
+  if (DOT_DECIMAL.test(t)) {
+    const [whole = "", frac = ""] = t.split(".");
+    return `${whole},${frac.padEnd(2, "0")}`;
+  }
+  return t;
+}
+
 /**
  * Converte os campos no corpo de POST /loans (RF-11, decisões do Joel de 17/11). A parte da simulação vem de
  * `toSimulateRequest` de `./simulation-form`; `lateFee` e `lateInterest` passam por `parseReais` ("2,00" vira
@@ -52,11 +74,46 @@ export function newLoanFormDefaults(defaults: DefaultTermsResponse): NewLoanForm
  */
 export function toCreateLoanRequest(values: NewLoanFormValues): CreateLoanRequest {
   return createLoanRequest.parse({
-    ...toSimulateRequest(values),
+    ...toSimulateRequest({
+      ...values,
+      amount: normalizeDecimalText(values.amount),
+      monthlyRate: normalizeDecimalText(values.monthlyRate),
+      installmentCount: values.installmentCount.trim(),
+    }),
     personId: values.personId,
-    lateFeeBps: Number(parseReais(values.lateFee)),
-    lateInterestMonthlyBps: Number(parseReais(values.lateInterest)),
-    gracePeriodDays: Number(values.gracePeriodDays),
+    lateFeeBps: Number(parseReais(normalizeDecimalText(values.lateFee))),
+    lateInterestMonthlyBps: Number(parseReais(normalizeDecimalText(values.lateInterest))),
+    gracePeriodDays: Number(values.gracePeriodDays.trim()),
     ...(values.internalNotes === "" ? {} : { internalNotes: values.internalNotes }),
   });
+}
+
+/** Texto do formulário para cada campo que a validação pode recusar. */
+const FIELD_LABELS: Readonly<Record<string, string>> = {
+  personId: "o cliente",
+  principalCents: "o valor emprestado",
+  monthlyInterestRateBps: "a taxa ao mês",
+  installmentCount: "o número de parcelas",
+  frequency: "a periodicidade",
+  firstDueDate: "o 1º vencimento",
+  lateFeeBps: "a multa",
+  lateInterestMonthlyBps: "a mora",
+  gracePeriodDays: "a carência",
+  internalNotes: "as observações",
+};
+
+/**
+ * Mensagem para o ADMIN quando `toCreateLoanRequest` lança (DEF-013): diz qual campo conferir em vez do aviso
+ * genérico. Erro de formato de valor/taxa traz a regra do campo; erro desconhecido cai no aviso genérico.
+ */
+export function describeNewLoanError(error: unknown): string {
+  if (error instanceof FormInputError) return error.message;
+  if (error instanceof MoneyError) return "Valor ou taxa em formato inválido. Use números, como 5.000,00.";
+  if (error instanceof ZodError) {
+    const fields = [...new Set(error.issues.map((issue) => FIELD_LABELS[String(issue.path[0])]))].filter(
+      (label): label is string => label !== undefined,
+    );
+    if (fields.length > 0) return `Confira ${fields.join(", ")}.`;
+  }
+  return "Confira os campos do contrato.";
 }
