@@ -52,3 +52,4 @@ export * from "./api/treasury/account-statement";
 export * from "./api/treasury/account-summary";
 export * from "./api/treasury/treasury-summary";
 export * from "./api/core/health";
+export * from "./api/core/search";
