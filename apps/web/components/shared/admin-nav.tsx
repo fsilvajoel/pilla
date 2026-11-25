@@ -2,7 +2,17 @@
 
 import type { ReactElement } from "react";
 import type { LucideIcon } from "lucide-react";
-import { Bell, Calculator, FileText, Landmark, LayoutDashboard, Settings, Users, Wallet } from "lucide-react";
+import {
+  Bell,
+  Calculator,
+  FileText,
+  Landmark,
+  LayoutDashboard,
+  ScrollText,
+  Settings,
+  Users,
+  Wallet,
+} from "lucide-react";
 import { usePathname } from "next/navigation";
 import {
   Sidebar,
@@ -31,6 +41,7 @@ export const ADMIN_NAV_ITEMS: readonly NavItem[] = [
 export const ADMIN_TOOL_ITEMS: readonly NavItem[] = [
   { label: "Simular", href: "/emprestimos/simular", icon: Calculator },
   { label: "Configurações", href: "/configuracoes", icon: Settings },
+  { label: "Meus empréstimos", href: "/portal", icon: ScrollText },
 ];
 
 /** Contadores do menu (RF-50): parcelas atrasadas em Alertas e pagamentos a conferir em Pagamentos. */
