@@ -1,6 +1,7 @@
 import type { ReactElement } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DateField } from "@/components/shared/date-field";
 
 export type StatementFiltersProps = {
   readonly month: string;
@@ -19,11 +20,11 @@ export function StatementFilters({ month, from, to, error }: StatementFiltersPro
       </label>
       <label className="flex flex-col gap-1 text-sm">
         Extrato de
-        <Input type="date" name="from" defaultValue={from} className="w-40" />
+        <DateField name="from" defaultValue={from} className="w-52" />
       </label>
       <label className="flex flex-col gap-1 text-sm">
         até
-        <Input type="date" name="to" defaultValue={to} className="w-40" />
+        <DateField name="to" defaultValue={to} className="w-52" />
       </label>
       <Button type="submit" variant="outline">
         Filtrar

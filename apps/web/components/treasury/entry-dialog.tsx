@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ledgerEntryTypeLabel } from "@/lib/labels";
 import type { EntryActionResult } from "./entry-actions";
+import { DateField } from "@/components/shared/date-field";
 
 export type EntryDialogProps = {
   readonly accountId: string;
@@ -184,8 +185,7 @@ export function EntryDialog({ accountId, today, onSubmit }: EntryDialogProps): R
               />
             </FormField>
             <FormField id="entry-date" label="Data" {...(errors.entryDate ? { error: errors.entryDate } : {})}>
-              <Input
-                type="date"
+              <DateField
                 max={today}
                 value={entryDate}
                 onChange={(event) => {

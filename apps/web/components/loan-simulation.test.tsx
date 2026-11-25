@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { isoDate } from "@pilla/finance";
+import { isoToBr } from "@/lib/date-input";
 import { LoanSimulation } from "./loan-simulation";
 
 // Contrato e valores: docs/plano/E6-F02/plano.md (A1 a A3, C1 a C9).
@@ -39,7 +40,7 @@ function fillAndSubmit(input: SimulationInput): void {
   fireEvent.change(screen.getByLabelText("Taxa ao mês (%)"), { target: { value: input.monthlyRate } });
   fireEvent.change(screen.getByLabelText("Nº de parcelas"), { target: { value: input.installmentCount } });
   fireEvent.change(screen.getByLabelText("Periodicidade"), { target: { value: input.frequency } });
-  fireEvent.change(screen.getByLabelText("1º vencimento"), { target: { value: input.firstDueDate } });
+  fireEvent.change(screen.getByLabelText("1º vencimento"), { target: { value: isoToBr(input.firstDueDate) } });
   fireEvent.click(screen.getByRole("button", { name: "Simular" }));
 }
 
@@ -89,7 +90,7 @@ describe("LoanSimulation", () => {
     expect(screen.getByLabelText("Valor emprestado")).toBeInTheDocument();
     expect(screen.getByLabelText("Taxa ao mês (%)")).toBeInTheDocument();
     expect(screen.getByLabelText("Nº de parcelas")).toBeInTheDocument();
-    expect(screen.getByLabelText("1º vencimento")).toHaveAttribute("type", "date");
+    expect(screen.getByLabelText("1º vencimento")).toHaveAttribute("placeholder", "DD/MM/AAAA");
 
     const frequency = screen.getByLabelText("Periodicidade");
     expect(frequency.tagName).toBe("SELECT");

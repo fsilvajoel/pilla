@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { LoanActionResult } from "./loan-actions";
 import { rolloverPreview, type RolloverKind } from "./rollover-preview";
+import { DateField } from "@/components/shared/date-field";
 
 export type RolloverFormProps = {
   readonly kind: RolloverKind;
@@ -84,8 +85,7 @@ export function RolloverForm(props: RolloverFormProps): ReactElement {
         label="1º vencimento"
         {...(fieldErrors.firstDueDate ? { error: fieldErrors.firstDueDate } : {})}
       >
-        <Input
-          type="date"
+        <DateField
           value={firstDueDate}
           onChange={(event) => {
             setFirstDueDate(event.target.value);

@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { editLoanFormDefaults, toUpdateLoanRequest, type EditLoanFormValues } from "./edit-loan";
 import type { LoanActionResult } from "./loan-actions";
+import { DateField } from "@/components/shared/date-field";
 
 export type EditLoanFormProps = {
   readonly loan: LoanDetailResponse;
@@ -92,7 +93,7 @@ export function EditLoanForm({ loan, onUpdate }: EditLoanFormProps): ReactElemen
         </select>
       </FormField>
       <FormField id="firstDueDate" label="1º vencimento" {...err("firstDueDate")}>
-        <Input type="date" {...register("firstDueDate")} />
+        <DateField {...register("firstDueDate")} />
       </FormField>
       <FormField id="lateFee" label="Multa (%)" {...err("lateFeeBps")}>
         <Input type="text" inputMode="decimal" {...register("lateFee")} />

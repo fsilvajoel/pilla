@@ -4,11 +4,11 @@ import { canRollover } from "@/components/loans/loan-actions";
 import { PayoffQuoteView } from "@/components/loans/payoff-quote-view";
 import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { getLoan, getPayoffQuote } from "@/lib/api/loans";
 import { ApiProblem } from "@/lib/api/problem";
 import { todayInBrt } from "@/lib/today";
+import { DateField } from "@/components/shared/date-field";
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -39,7 +39,7 @@ export default async function QuitacaoPage({
       <form method="get" className="flex max-w-xl items-end gap-2">
         <div className="space-y-1.5">
           <Label htmlFor="date">Data</Label>
-          <Input id="date" name="date" type="date" defaultValue={date} />
+          <DateField id="date" name="date" defaultValue={date} />
         </div>
         <Button type="submit">Cotar</Button>
       </form>
