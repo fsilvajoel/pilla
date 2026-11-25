@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/sidebar";
 import { Toaster } from "@/components/ui/sonner";
 import { AdminNav, type NavCounts } from "./admin-nav";
+import { GlobalSearch } from "./global-search";
 import { LogoutButton } from "./logout-button";
 
 export type AdminShellProps = { username: string; counts?: NavCounts | null; children: ReactNode };
@@ -34,6 +35,7 @@ export function AdminShell({ username, counts, children }: AdminShellProps): Rea
       <SidebarInset>
         <header className="flex h-16 items-center gap-4 border-b px-4">
           <SidebarTrigger className="-ml-4" />
+          <GlobalSearch />
           <div className="ml-auto flex items-center gap-3">
             <span className="text-sm text-muted-foreground">{username}</span>
             <LogoutButton />
