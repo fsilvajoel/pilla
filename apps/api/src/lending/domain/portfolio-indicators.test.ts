@@ -73,4 +73,16 @@ describe("portfolioIndicators", () => {
     );
     expect(result.endingSoonCount).toBe(2);
   });
+
+  it("treats an installment without payments as not partial", () => {
+    const bare: OpenInstallment = {
+      number: 1,
+      dueDate: isoDate("2026-12-20"),
+      openPrincipal: cents(1000n),
+      openInterest: cents(0n),
+    };
+    const result = portfolioIndicators([loan(bare)], TODAY);
+    expect(result.standing.current.count).toBe(1);
+    expect(result.standing.partial.count).toBe(0);
+  });
 });

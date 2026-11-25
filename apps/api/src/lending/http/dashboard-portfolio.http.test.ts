@@ -194,6 +194,14 @@ describe("GET /api/v1/dashboard/portfolio (E17-F02)", () => {
     expect(body.endingSoon).toEqual({ count: 0, days: 30 });
   });
 
+  it("A1: an ACTIVE loan without installments counts as current with zero balance", async () => {
+    await seedLoan({ id: nextId(), number: "2026-0099" });
+    const { status, body } = await portfolio();
+    expect(status).toBe(200);
+    expect(body.standing.current).toEqual({ count: 1, outstandingCents: 0 });
+    expect(body.delinquencyBps).toBe(0);
+  });
+
   it("A3: averageDaysOverdue averages overdue installments, rounded down; none overdue is 0", async () => {
     await seedLoan({ id: B, number: "2026-0002" });
     await seedInstallment(B, 1, "2026-12-10");
