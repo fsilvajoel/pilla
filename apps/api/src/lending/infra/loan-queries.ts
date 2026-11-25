@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, lt } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, lt } from "drizzle-orm";
 import type { Database } from "../../db/database";
 import { installments, loans, type InstallmentRow, type LoanRow } from "./schema";
 
@@ -80,4 +80,12 @@ export async function selectPortalLoan(db: Database, personId: string, id: strin
     .from(loans)
     .where(and(eq(loans.id, id), eq(loans.personId, personId), inArray(loans.status, [...PORTAL_STATUSES])));
   return rows[0] ?? null;
+}
+
+/** Contratos PAID_OFF cujo status mudou a partir de `since` (o mês exato em Brasília é conferido no serviço). */
+export async function selectPaidOffSince(db: Database, since: Date): Promise<LoanRow[]> {
+  return db
+    .select()
+    .from(loans)
+    .where(and(eq(loans.status, "PAID_OFF"), gte(loans.statusChangedAt, since)));
 }

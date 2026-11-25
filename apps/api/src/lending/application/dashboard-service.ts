@@ -1,14 +1,32 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { addDays, isoDate } from "@pilla/finance";
-import { dashboardTodayResponse, type DashboardTodayResponse } from "@pilla/schemas";
+import {
+  dashboardPortfolioResponse,
+  dashboardTodayResponse,
+  ENDING_SOON_DAYS,
+  type DashboardPortfolioResponse,
+  type DashboardTodayResponse,
+} from "@pilla/schemas";
 import { DATABASE, type Database } from "../../db/database";
-import { confirmedAllocationsByLoan } from "../../payments/public/confirmed-allocations";
+import { confirmedAllocationsByLoan, confirmedAllocationsByLoans } from "../../payments/public/confirmed-allocations";
 import { listPendingReviewPayments } from "../../payments/public/pending-payments";
 import { findPersonNames } from "../../people/public/person-lookup";
-import { selectActiveLoans, selectInstallmentsByLoan, selectLoansByIds } from "../infra/loan-queries";
+import { portfolioIndicators, type PortfolioLoan, type StandingBucket } from "../domain/portfolio-indicators";
+import {
+  selectActiveLoans,
+  selectInstallmentsByLoan,
+  selectLoansByIds,
+  selectPaidOffSince,
+} from "../infra/loan-queries";
+import { lateTermsOf, openInstallments } from "./loan-assessment";
 import { groupDashboardInstallments, pendingReviewBlock, WEEK_DAYS, type DashboardLoan } from "./dashboard-today";
 import { personNameOf } from "./loans-service";
 import { todayInBrasilia } from "./today";
+
+/** Bucket do domínio (bigint) para a resposta (number, exato até 2^53 centavos). */
+function bucketOf(bucket: StandingBucket): { count: number; outstandingCents: number } {
+  return { count: bucket.count, outstandingCents: Number(bucket.outstandingCents) };
+}
 
 /** Teto de itens da porta (padrão dela é 50): o painel mostra até 200 pendentes; count e total cobrem todos. */
 const PENDING_REVIEW_LIMIT = 200;
@@ -47,6 +65,40 @@ export class DashboardService {
       weekEndDate: addDays(referenceDate, WEEK_DAYS),
       ...groupDashboardInstallments(entries, referenceDate),
       pendingReview: pendingReviewBlock(pending, pendingLoans, pendingNames),
+    });
+  }
+
+  // Indicadores da carteira (E17-F02): mesma carga de contratos e parcelas de `today`; nada é gravado (ADR-0005).
+  async portfolio(): Promise<DashboardPortfolioResponse> {
+    const now = new Date();
+    const referenceDate = isoDate(todayInBrasilia(now));
+    const loans = await selectActiveLoans(this.db);
+    const loanIds = loans.map((loan) => loan.id);
+    const installmentsByLoan = await selectInstallmentsByLoan(this.db, loanIds);
+    const allocationsByLoan = await confirmedAllocationsByLoans(this.db, loanIds);
+    const entries: PortfolioLoan[] = loans.map((loan) => ({
+      terms: lateTermsOf(loan),
+      opens: openInstallments(installmentsByLoan.get(loan.id) ?? [], allocationsByLoan.get(loan.id) ?? []).map(
+        (item) => item.open,
+      ),
+    }));
+    const indicators = portfolioIndicators(entries, referenceDate);
+    // Piso com 1 dia de folga (fuso); o mês exato em Brasília é conferido abaixo (A4).
+    const month = referenceDate.slice(0, 7);
+    const floor = new Date(`${month}-01T00:00:00Z`);
+    floor.setUTCDate(floor.getUTCDate() - 1);
+    const paidOff = await selectPaidOffSince(this.db, floor);
+    const paidOffCount = paidOff.filter((loan) => todayInBrasilia(loan.statusChangedAt).startsWith(month)).length;
+    return dashboardPortfolioResponse.parse({
+      standing: {
+        current: bucketOf(indicators.standing.current),
+        partial: bucketOf(indicators.standing.partial),
+        overdue: bucketOf(indicators.standing.overdue),
+      },
+      delinquencyBps: Number(indicators.delinquencyBps),
+      averageDaysOverdue: indicators.averageDaysOverdue,
+      paidOffThisMonth: { count: paidOffCount },
+      endingSoon: { count: indicators.endingSoonCount, days: ENDING_SOON_DAYS },
     });
   }
 }
