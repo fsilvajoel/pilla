@@ -10,10 +10,12 @@ import {
   SidebarFooter,
 } from "@/components/ui/sidebar";
 import { Toaster } from "@/components/ui/sonner";
-import { AdminNav } from "./admin-nav";
+import { AdminNav, type NavCounts } from "./admin-nav";
 import { LogoutButton } from "./logout-button";
 
-export function AdminShell({ username, children }: { username: string; children: ReactNode }): ReactElement {
+export type AdminShellProps = { username: string; counts?: NavCounts | null; children: ReactNode };
+
+export function AdminShell({ username, counts, children }: AdminShellProps): ReactElement {
   return (
     <SidebarProvider>
       <Sidebar>
@@ -23,7 +25,7 @@ export function AdminShell({ username, children }: { username: string; children:
           </div>
         </SidebarHeader>
         <SidebarContent>
-          <AdminNav />
+          <AdminNav counts={counts ?? null} />
         </SidebarContent>
         <SidebarFooter>
           <SidebarRail />
