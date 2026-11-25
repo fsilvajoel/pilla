@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { describeNewLoanError, newLoanFormDefaults, toCreateLoanRequest, type NewLoanFormValues } from "@/lib/new-loan";
 import type { LoanActionResult } from "./loan-actions";
+import { DateField } from "@/components/shared/date-field";
 
 export type NewLoanFormProps = {
   readonly people: readonly PersonSummary[];
@@ -104,7 +105,7 @@ export function NewLoanForm({ people, defaults, onCreate, onSearch }: NewLoanFor
         </select>
       </FormField>
       <FormField id="firstDueDate" label="1º vencimento">
-        <Input type="date" {...register("firstDueDate")} />
+        <DateField {...register("firstDueDate")} />
       </FormField>
       <FormField id="lateFee" label="Multa (%)">
         <Input type="text" inputMode="decimal" {...register("lateFee")} />

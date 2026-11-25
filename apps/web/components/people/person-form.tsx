@@ -19,6 +19,7 @@ import {
   type PersonFormValues,
 } from "./person-form-request";
 import { ReferrerPicker } from "./referrer-picker";
+import { DateField } from "@/components/shared/date-field";
 
 const FIELDS = Object.keys(emptyPersonFormValues).filter(isField);
 
@@ -115,8 +116,8 @@ export function PersonForm(props: PersonFormProps): ReactElement {
       <FormField id="email" label="E-mail" {...errorProp(errors.email?.message)}>
         <Input type="email" {...register("email")} />
       </FormField>
-      <FormField id="birthDate" label="Nascimento" {...errorProp(errors.birthDate?.message)} description="AAAA-MM-DD">
-        <Input type="text" placeholder="1990-01-31" {...register("birthDate")} />
+      <FormField id="birthDate" label="Nascimento" {...errorProp(errors.birthDate?.message)}>
+        <DateField {...register("birthDate")} />
       </FormField>
       {mode === "create" ? (
         <ReferrerPicker selected={referrer} onSelect={setReferrer} search={props.onSearch} />

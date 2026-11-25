@@ -7,9 +7,9 @@ import type { AccountSummary } from "@pilla/schemas";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { FormField } from "@/components/shared/form-field";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { formatMoney } from "@/components/treasury/treasury-format";
 import type { LoanActionResult } from "./loan-actions";
+import { DateField } from "@/components/shared/date-field";
 
 export type LoanDraftActionsProps = {
   readonly loanId: string;
@@ -84,8 +84,7 @@ export function LoanDraftActions(props: LoanDraftActionsProps): ReactElement {
           label="Data do desembolso"
           {...(fieldErrors.disbursedAt ? { error: fieldErrors.disbursedAt } : {})}
         >
-          <Input
-            type="date"
+          <DateField
             value={disbursedAt}
             onChange={(event) => {
               setDisbursedAt(event.target.value);

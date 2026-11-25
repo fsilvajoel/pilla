@@ -9,6 +9,7 @@ import { simulate } from "@/lib/simulation";
 import type { FrequencyPreset, SimulationResult } from "@/lib/simulation";
 import { toSimulateRequest } from "@/lib/simulation-form";
 import type { SimulationFormValues } from "@/lib/simulation-form";
+import { DateField } from "@/components/shared/date-field";
 
 export interface LoanSimulationProps {
   /** data do desembolso usada no cálculo (RFC-002: o relógio vem de fora) */
@@ -84,7 +85,7 @@ export function LoanSimulation({ disbursementDate }: LoanSimulationProps): JSX.E
         </select>
 
         <label htmlFor="simulation-first-due-date">1º vencimento</label>
-        <input id="simulation-first-due-date" type="date" {...register("firstDueDate")} />
+        <DateField id="simulation-first-due-date" {...register("firstDueDate")} />
 
         <button type="submit">Simular</button>
       </form>

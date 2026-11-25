@@ -63,7 +63,7 @@ function fillExample(): void {
   fireEvent.change(screen.getByLabelText("Conta de destino"), {
     target: { value: "01936f8e-7b2c-7cde-8f00-000000000003" },
   });
-  fireEvent.change(screen.getByLabelText("Data do pagamento"), { target: { value: "2026-12-13" } });
+  fireEvent.change(screen.getByLabelText("Data do pagamento"), { target: { value: "13/12/2026" } });
   fireEvent.change(screen.getByLabelText("Valor"), { target: { value: "1.150,00" } });
 }
 

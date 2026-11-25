@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { paymentMethodLabel } from "@/lib/labels";
 import { toPaymentDraft } from "@/lib/payment-draft";
+import { DateField } from "@/components/shared/date-field";
 
 export interface PaymentFormProps {
   readonly loan: LoanDetailResponse;
@@ -198,7 +199,7 @@ export function PaymentForm({
           </select>
         </FormField>
         <FormField id="paidAt" label="Data do pagamento" {...(fieldErrors.paidAt ? { error: fieldErrors.paidAt } : {})}>
-          <Input type="date" {...register("paidAt")} />
+          <DateField {...register("paidAt")} />
         </FormField>
         <FormField
           id="amount"
