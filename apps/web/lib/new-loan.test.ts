@@ -3,7 +3,7 @@ import { MoneyError } from "@pilla/finance";
 import { ZodError } from "zod";
 import type { DefaultTermsResponse } from "@pilla/schemas";
 import type { NewLoanFormValues } from "./new-loan";
-import { newLoanFormDefaults, toCreateLoanRequest } from "./new-loan";
+import { describeNewLoanError, newLoanFormDefaults, normalizeDecimalText, toCreateLoanRequest } from "./new-loan";
 
 const mockDefaultTerms: DefaultTermsResponse = {
   lateFeeBps: 200,
@@ -68,6 +68,46 @@ describe("new loan form", () => {
 
   it("rejects bad input", () => {
     expect(() => toCreateLoanRequest({ ...example, personId: "" })).toThrow(ZodError);
-    expect(() => toCreateLoanRequest({ ...example, lateFee: "2" })).toThrow(MoneyError);
+    expect(() => toCreateLoanRequest({ ...example, lateFee: "abc" })).toThrow(MoneyError);
+    expect(() => toCreateLoanRequest({ ...example, lateFee: "1,234.56" })).toThrow(MoneyError);
+    expect(() => toCreateLoanRequest({ ...example, installmentCount: "" })).toThrow();
+  });
+
+  it("accepts values typed without decimals (DEF-013)", () => {
+    const typed: NewLoanFormValues = {
+      ...example,
+      amount: "5000",
+      monthlyRate: "6",
+      lateFee: "2",
+      lateInterest: "1",
+      installmentCount: " 6 ",
+    };
+    expect(toCreateLoanRequest(typed)).toStrictEqual({ ...request, monthlyInterestRateBps: 600 });
+    expect(toCreateLoanRequest({ ...example, amount: "5.000", monthlyRate: "6,5" })).toStrictEqual({
+      ...request,
+      monthlyInterestRateBps: 650,
+    });
+  });
+
+  it("normalizes decimal text without loosening the format", () => {
+    expect(normalizeDecimalText("5000")).toBe("5000,00");
+    expect(normalizeDecimalText("5.000")).toBe("5.000,00");
+    expect(normalizeDecimalText("6,5")).toBe("6,50");
+    expect(normalizeDecimalText("6.5")).toBe("6,50");
+    expect(normalizeDecimalText("1.234,56")).toBe("1.234,56");
+    expect(normalizeDecimalText("1,234.56")).toBe("1,234.56");
+    expect(normalizeDecimalText("abc")).toBe("abc");
+  });
+
+  it("tells which field to check", () => {
+    let personError: unknown;
+    try {
+      toCreateLoanRequest({ ...example, personId: "" });
+    } catch (error) {
+      personError = error;
+    }
+    expect(describeNewLoanError(personError)).toBe("Confira o cliente.");
+    expect(describeNewLoanError(new MoneyError("x"))).toMatch(/formato inválido/);
+    expect(describeNewLoanError(new Error("x"))).toBe("Confira os campos do contrato.");
   });
 });
