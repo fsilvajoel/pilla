@@ -30,6 +30,9 @@ export async function loginAction(_previous: LoginState, data: FormData): Promis
       if (error.status === 401) return { error: INVALID };
       if (error.status === 429) return { error: THROTTLED };
     }
+    // Só a causa (nome e mensagem do erro): nunca usuário, senha ou token.
+    const cause = error instanceof Error ? `${error.name}: ${error.message}` : "erro não-Error";
+    process.stderr.write(`[login] falha inesperada: ${cause}\n`);
     return { error: UNAVAILABLE };
   }
   redirect(safeNextPath(text(data, "next")));
