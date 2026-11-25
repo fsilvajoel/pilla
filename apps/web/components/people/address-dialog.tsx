@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { FormField } from "@/components/shared/form-field";
+import { cepDigits, cepError, maskCep } from "./masks";
 import { brazilianStates, type BrazilianStateCode } from "./brazilian-states";
 import type { Address, CreateAddressRequest } from "@pilla/schemas";
 
@@ -43,7 +44,7 @@ export function AddressDialog({
   const [district, setDistrict] = useState(initialData?.district ?? "");
   const [city, setCity] = useState(initialData?.city ?? "");
   const [state, setState] = useState(initialData?.state ?? "SP");
-  const [postalCode, setPostalCode] = useState(initialData?.postalCode ?? "");
+  const [postalCode, setPostalCode] = useState(maskCep(initialData?.postalCode ?? ""));
   const [isPrimary, setIsPrimary] = useState(initialData?.isPrimary ?? false);
   const [errors, setErrors] = useState<FieldErrors>({});
 
@@ -54,7 +55,9 @@ export function AddressDialog({
     if (!district.trim()) next.district = "Bairro é obrigatório";
     if (!city.trim()) next.city = "Cidade é obrigatória";
     if (!isStateCode(state)) next.state = "Estado é obrigatório";
-    if (!/^\d{8}$/.test(postalCode)) next.postalCode = "CEP deve ter 8 dígitos";
+    const cepProblem = cepError(postalCode);
+    if (postalCode === "") next.postalCode = "CEP é obrigatório";
+    else if (cepProblem !== null) next.postalCode = cepProblem;
     setErrors(next);
     return Object.keys(next).length === 0;
   };
@@ -74,7 +77,7 @@ export function AddressDialog({
       district: district.trim(),
       city: city.trim(),
       state,
-      postalCode,
+      postalCode: cepDigits(postalCode),
       isPrimary,
     });
   };
@@ -153,11 +156,16 @@ export function AddressDialog({
             <Input
               value={postalCode}
               onChange={(e) => {
-                setPostalCode(e.target.value.replace(/\D/g, "").slice(0, 8));
+                const masked = maskCep(e.target.value);
+                setPostalCode(masked);
+                const problem = cepError(masked);
+                setErrors(({ postalCode: _old, ...rest }) =>
+                  problem === null ? rest : { ...rest, postalCode: problem },
+                );
               }}
-              placeholder="00000000"
+              placeholder="00000-000"
               inputMode="numeric"
-              maxLength={8}
+              maxLength={9}
             />
           </FormField>
           <div className="flex items-center gap-2">

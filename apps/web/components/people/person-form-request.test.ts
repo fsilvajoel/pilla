@@ -10,11 +10,17 @@ import {
 const valid = { ...emptyPersonFormValues, fullName: "Ana Costa", cpf: "529.982.247-25", phone: "+5511987654321" };
 
 describe("person-form-request", () => {
-  it("criação deixa de fora os opcionais vazios e aceita CPF com máscara", () => {
+  it("criação deixa de fora os opcionais vazios e envia CPF só com dígitos", () => {
     const body = toCreateBody(valid);
-    expect(body).toEqual({ fullName: "Ana Costa", cpf: "529.982.247-25", phone: "+5511987654321" });
+    expect(body).toEqual({ fullName: "Ana Costa", cpf: "52998224725", phone: "+5511987654321" });
     const check = checkCreateRequest(body);
     expect(check.ok && check.data.cpf).toBe("52998224725");
+  });
+
+  it("telefone mascarado vai em E.164", () => {
+    const body = toCreateBody({ ...valid, phone: "(11) 98765-4321" });
+    expect(body.phone).toBe("+5511987654321");
+    expect(toUpdateBody({ ...valid, phone: "(11) 3456-7890" }, 1).phone).toBe("+551134567890");
   });
 
   it("criação inclui os opcionais preenchidos", () => {

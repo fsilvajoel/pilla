@@ -1,4 +1,12 @@
-import { pixKeyTypeSchema, type CreatePixKeyRequest, type PixKey, type UpdatePixKeyRequest } from "@pilla/schemas";
+import {
+  canonicalPixKey,
+  PIX_KEY_ERROR,
+  pixKeyTypeSchema,
+  type CreatePixKeyRequest,
+  type PixKey,
+  type UpdatePixKeyRequest,
+} from "@pilla/schemas";
+import { ProblemException } from "../../core/http/problem-exception";
 import type { PixKeyChanges, PixKeyRepository } from "../infra/pix-key-repository";
 import type { PixKeyRow } from "../infra/schema";
 
@@ -42,6 +50,17 @@ export async function updatePixKey(
     const current = await store.find(pixKeyId);
     if (current === null) return null;
     const changes = changesOf(input);
+    if (input.type !== undefined || input.value !== undefined) {
+      // DEF-018: o valor final precisa valer para o tipo final, mesmo quando o PATCH muda só um dos dois.
+      const type = input.type ?? pixKeyType(current.type);
+      const value = canonicalPixKey(type, input.value ?? current.value);
+      if (value === null) {
+        throw new ProblemException("VALIDATION_FAILED", "Dados inválidos.", [
+          { field: "value", message: PIX_KEY_ERROR[type] },
+        ]);
+      }
+      changes.value = value;
+    }
     if (Object.keys(changes).length === 0) return toPixKey(current);
     if (input.isPrimary === true) await store.clearPrimary(current.ownerPersonId, pixKeyId);
     const updated = await store.update(pixKeyId, changes);

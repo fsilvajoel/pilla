@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, type ReactElement } from "react";
+import { useState, useTransition, type ChangeEvent, type ReactElement } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -18,6 +18,7 @@ import {
   toUpdateBody,
   type PersonFormValues,
 } from "./person-form-request";
+import { cpfError, maskCpf, maskPhone, phoneError } from "./masks";
 import { ReferrerPicker } from "./referrer-picker";
 import { DateField } from "@/components/shared/date-field";
 
@@ -25,6 +26,10 @@ const FIELDS = Object.keys(emptyPersonFormValues).filter(isField);
 
 function isField(name: string): name is keyof PersonFormValues {
   return name in emptyPersonFormValues;
+}
+
+function maskedDefaults(values: PersonFormValues): PersonFormValues {
+  return { ...values, cpf: maskCpf(values.cpf), phone: maskPhone(values.phone) };
 }
 
 function errorProp(message: string | undefined): { error?: string } {
@@ -56,8 +61,15 @@ export function PersonForm(props: PersonFormProps): ReactElement {
     register,
     handleSubmit,
     setError,
+    clearErrors,
     formState: { errors },
-  } = useForm<PersonFormValues>({ defaultValues: props.initialValues ?? emptyPersonFormValues });
+  } = useForm<PersonFormValues>({ defaultValues: maskedDefaults(props.initialValues ?? emptyPersonFormValues) });
+
+  /** Aplica a máscara ao que foi digitado e mostra o erro na hora (CPF ao completar 11 dígitos). */
+  function liveCheck(field: "cpf" | "phone", error: string | null): void {
+    if (error === null) clearErrors(field);
+    else setError(field, { message: error });
+  }
 
   function showFieldErrors(fieldErrors: Readonly<Record<string, string>>): void {
     for (const [field, message] of Object.entries(fieldErrors)) {
@@ -108,10 +120,32 @@ export function PersonForm(props: PersonFormProps): ReactElement {
         <Input type="text" autoComplete="off" {...register("fullName")} />
       </FormField>
       <FormField id="cpf" label="CPF" {...errorProp(errors.cpf?.message)}>
-        <Input type="text" inputMode="numeric" placeholder="000.000.000-00" {...register("cpf")} />
+        <Input
+          type="text"
+          inputMode="numeric"
+          placeholder="000.000.000-00"
+          {...register("cpf", {
+            onChange: (event: ChangeEvent<HTMLInputElement>) => {
+              event.target.value = maskCpf(event.target.value);
+              const complete = event.target.value.replace(/\D/g, "").length === 11;
+              liveCheck("cpf", complete ? cpfError(event.target.value) : null);
+            },
+          })}
+        />
       </FormField>
-      <FormField id="phone" label="Telefone" {...errorProp(errors.phone?.message)} description="Ex.: +5511987654321">
-        <Input type="tel" {...register("phone")} />
+      <FormField id="phone" label="Telefone" {...errorProp(errors.phone?.message)} description="DDD e número">
+        <Input
+          type="tel"
+          inputMode="numeric"
+          placeholder="(00) 00000-0000"
+          {...register("phone", {
+            onChange: (event: ChangeEvent<HTMLInputElement>) => {
+              event.target.value = maskPhone(event.target.value);
+              const digits = event.target.value.replace(/\D/g, "");
+              liveCheck("phone", digits.length >= 10 ? phoneError(event.target.value) : null);
+            },
+          })}
+        />
       </FormField>
       <FormField id="email" label="E-mail" {...errorProp(errors.email?.message)}>
         <Input type="email" {...register("email")} />
