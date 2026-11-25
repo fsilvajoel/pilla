@@ -34,14 +34,20 @@ export function bps(value: bigint): Bps {
   return value;
 }
 
-const REAIS = /^(-)?(\d{1,3}(?:\.\d{3})*|\d+),(\d{2})$/;
+// Aceita "1000", "1000,5", "1.000,00", "1000.00" (ponto decimal só sem vírgula e com 1 ou 2 casas) e "-1.500".
+const REAIS = /^(-)?(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?$/;
+const REAIS_DOT = /^(-)?(\d+)\.(\d{1,2})$/;
 
-/** "1.234,56" → 123456n. Exige exatamente duas casas decimais. */
+/**
+ * "1.234,56" → 123456n. Aceita inteiro sem vírgula ("1000"), uma ou duas casas ("1000,5") e milhar com ponto.
+ * Sem vírgula, "1000.50" é decimal (1 ou 2 casas); "1.000" é milhar.
+ */
 export function parseReais(text: string): Cents {
-  const match = REAIS.exec(text.trim());
+  const trimmed = text.trim();
+  const match = REAIS.exec(trimmed) ?? REAIS_DOT.exec(trimmed);
   if (!match) throw new MoneyError(`valor inválido: ${text}`);
   const [, sign, integer = "", fraction = ""] = match;
-  const value = BigInt(integer.replaceAll(".", "")) * 100n + BigInt(fraction);
+  const value = BigInt(integer.replaceAll(".", "")) * 100n + BigInt(fraction.padEnd(2, "0"));
   return cents(sign ? -value : value);
 }
 

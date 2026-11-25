@@ -30,6 +30,7 @@ type EntryKind = "CAPITAL_IN" | "CAPITAL_OUT" | "ADJUSTMENT";
 type Sign = "IN" | "OUT";
 
 const KINDS: readonly EntryKind[] = ["CAPITAL_IN", "CAPITAL_OUT", "ADJUSTMENT"];
+const AMOUNT_ERROR = "Informe um valor maior que zero, como 1.500,00.";
 const selectClass = "h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm";
 
 /** Valor em reais vira centavos inteiros positivos; texto fora do formato ou zero vira null. */
@@ -76,10 +77,18 @@ export function EntryDialog({ accountId, today, onSubmit }: EntryDialogProps): R
     setOpen(next);
   }
 
+  /** Revalida o valor ao sair do campo e limpa o erro assim que ele fica válido. */
+  function validateAmount(text: string): void {
+    setErrors((previous) => {
+      const rest = Object.fromEntries(Object.entries(previous).filter(([field]) => field !== "amountCents"));
+      return toPositiveCents(text) === null ? { ...rest, amountCents: AMOUNT_ERROR } : rest;
+    });
+  }
+
   async function submit(): Promise<void> {
     const found: Record<string, string> = {};
     const cents = toPositiveCents(amount);
-    if (cents === null) found.amountCents = "Informe um valor maior que zero, como 1.500,00.";
+    if (cents === null) found.amountCents = AMOUNT_ERROR;
     if (entryDate === "") found.entryDate = "Informe a data.";
     else if (entryDate > today) found.entryDate = "A data não pode ser no futuro.";
     const reason = justification.trim();
@@ -180,6 +189,11 @@ export function EntryDialog({ accountId, today, onSubmit }: EntryDialogProps): R
                 value={amount}
                 onChange={(event) => {
                   setAmount(event.target.value);
+                  if (errors.amountCents && toPositiveCents(event.target.value) !== null)
+                    validateAmount(event.target.value);
+                }}
+                onBlur={(event) => {
+                  validateAmount(event.target.value);
                 }}
               />
             </FormField>
