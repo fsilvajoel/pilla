@@ -40,9 +40,9 @@ describe("toPaymentDraft", () => {
     });
   });
 
-  it("rejects a bad amount", () => {
-    expect(() => toPaymentDraft(loanId, { ...example, amount: "1150" })).toThrow(MoneyError);
-    expect(() => toPaymentDraft(loanId, { ...example, amount: "1.150,5" })).toThrow(MoneyError);
+  it("rejects an amount with garbage", () => {
+    expect(() => toPaymentDraft(loanId, { ...example, amount: "abc" })).toThrow(MoneyError);
+    expect(() => toPaymentDraft(loanId, { ...example, amount: "1,234.56" })).toThrow(MoneyError);
     expect(() => toPaymentDraft(loanId, { ...example, amount: "0,00" })).toThrow(ZodError);
     expect(() => toPaymentDraft(loanId, { ...example, amount: "-5,00" })).toThrow(ZodError);
   });

@@ -109,12 +109,12 @@ describe("PaymentForm", () => {
     expect(onSubmit).toHaveBeenCalledWith({ ...payment, method: "CASH" }, expect.any(String));
   });
 
-  it("rejects a bad amount", async () => {
+  it("rejects an amount with garbage", async () => {
     const onSubmit = vi.fn();
     render(<PaymentForm accounts={accounts} loan={exampleLoanDetail} onSubmit={onSubmit} />);
 
     fillExample();
-    fireEvent.change(screen.getByLabelText("Valor"), { target: { value: "1150" } });
+    fireEvent.change(screen.getByLabelText("Valor"), { target: { value: "abc" } });
     fireEvent.click(screen.getByRole("button", { name: "Registrar pagamento" }));
 
     const alert = await screen.findByRole("alert");

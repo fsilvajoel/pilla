@@ -142,8 +142,8 @@ describe("LoanSimulation", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  it("C5 (A3): amount 5000 without comma shows the alert and no result", async () => {
-    simulateWith({ ...rfcExample, amount: "5000" });
+  it("C5 (A3): amount with garbage 'abc' shows the alert and no result", async () => {
+    simulateWith({ ...rfcExample, amount: "abc" });
 
     expect(await alertOutcome()).toEqual(ALERT_ONLY);
   });

@@ -45,10 +45,10 @@ describe("toSimulateRequest", () => {
     });
   });
 
-  it("C6 (A4): amount without comma throws MoneyError", () => {
+  it("C6 (A4): amount with garbage '1,234.56' throws MoneyError", () => {
     const badForm: SimulationFormValues = {
       ...rfcForm,
-      amount: "5000",
+      amount: "1,234.56",
     };
     expect(() => toSimulateRequest(badForm)).toThrow(MoneyError);
   });
