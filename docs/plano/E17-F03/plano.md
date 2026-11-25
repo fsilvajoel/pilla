@@ -6,7 +6,7 @@ Plano geral e decisões: [E17.md](../E17.md) (D3). Modelo: campo "Buscar pessoa,
 ## Escopo
 - Schema Zod em `packages/schemas/src/api/core/search.ts`: query `q` (2 a 60 caracteres, aparado); resposta
   `{ results: [{ kind: "person" | "loan", id, label, detail }] }`, no máximo 8.
-- Portas de leitura novas: `people/public` (por nome, parcial e sem acento; por CPF exato via `cpf_hash` quando `q`
+- Portas de leitura novas: `people/public` (por nome, parcial e sem acento; por CPF exato em `persons.cpf` quando `q`
   tem 11 dígitos depois de tirar pontuação) e `lending/public` (por código do contrato).
 - Controller no `core` que só agrega as portas (não toca tabela nenhuma).
 
@@ -20,10 +20,12 @@ Plano geral e decisões: [E17.md](../E17.md) (D3). Modelo: campo "Buscar pessoa,
 
 ## Riscos
 - Vazar CPF no log ou na resposta: teste verifica que a resposta não contém os 11 dígitos.
-- Busca por nome lenta: `ILIKE` com `unaccent` basta no tamanho atual; índice só se medir lentidão.
+- Busca por nome lenta: `lower(translate(...))` com o mapa de acentos do `people` (`domain/fold-text.ts`) basta no
+  tamanho atual; índice só se medir lentidão.
 
 ## Dependências
 Nenhuma feature desta entrega.
 
 ## Estado do código
-Nenhum código desta feature existe. `cpf_hash` (SHA-256 simples) já existe no `people`.
+Implementada. O `people` guarda o CPF em claro com índice único; o `cpf_hash` (SHA-256) existe só no log do portal
+(`access`), por isso a busca por CPF é igualdade exata em `persons.cpf`.
