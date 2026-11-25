@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { canonicalBrazilianPhone, canonicalPixKey, isValidCnpj, isValidCpfDigits } from "./pix-key-value";
 
 describe("isValidCnpj", () => {
-  it.each(["11222333000181", "11444777000161"])("aceita %s", (cnpj) => {
+  it.each(["11222333000181", "11444777000161", "00000009000100"])("aceita %s", (cnpj) => {
     expect(isValidCnpj(cnpj)).toBe(true);
   });
   it.each(["11222333000182", "00000000000000", "1122233300018", "abcdefghijklmn"])("recusa %s", (cnpj) => {

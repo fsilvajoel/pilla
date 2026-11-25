@@ -1,4 +1,4 @@
-import { cpfVerifierDigit } from "./common";
+import { cpfVerifierDigit, repeatedDigitsPattern } from "./common";
 
 /**
  * CPF fictício e válido para testes (travas.md §4.7, RN-P01): os 9 primeiros dígitos são `seed` com zeros à
@@ -10,7 +10,7 @@ export function fakeCpf(seed: number): string {
     throw new RangeError(`seed must be an integer between 0 and 999999999, got ${String(seed)}`);
   }
   const base = String(seed).padStart(9, "0");
-  if (/^(\d)\1{8}$/.test(base)) {
+  if (repeatedDigitsPattern.test(base)) {
     throw new RangeError(`seed ${base} has all digits equal, no valid CPF exists`);
   }
   const first = cpfVerifierDigit(base, 9);

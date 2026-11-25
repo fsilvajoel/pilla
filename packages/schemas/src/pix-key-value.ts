@@ -1,5 +1,13 @@
 import { z } from "zod";
-import { cpfVerifierDigit } from "./common";
+import {
+  brazilianNationalPhonePattern,
+  cnpjDigitsPattern,
+  cpfDigitsPattern,
+  cpfVerifierDigit,
+  lowercaseUuidPattern,
+  repeatedDigitsPattern,
+  unmaskedPhonePattern,
+} from "./common";
 
 // Validação e forma canônica da chave PIX por tipo (DEF-018). Compartilhada entre web e API para as duas
 // validarem igual. Forma canônica: CPF e CNPJ só dígitos, telefone E.164 (+55…), e-mail aparado, aleatória em minúsculas.
@@ -20,7 +28,7 @@ function cnpjVerifier(cnpj: string, weights: readonly number[]): number {
 
 /** CNPJ só com 14 dígitos e os dois dígitos verificadores corretos (sequência repetida é inválida). */
 export function isValidCnpj(cnpj: string): boolean {
-  if (!/^\d{14}$/.test(cnpj) || /^(\d)\1{13}$/.test(cnpj)) return false;
+  if (!cnpjDigitsPattern.test(cnpj) || repeatedDigitsPattern.test(cnpj)) return false;
   return (
     cnpjVerifier(cnpj, CNPJ_WEIGHTS_12) === cnpj.charCodeAt(12) - 48 &&
     cnpjVerifier(cnpj, CNPJ_WEIGHTS_13) === cnpj.charCodeAt(13) - 48
@@ -30,22 +38,21 @@ export function isValidCnpj(cnpj: string): boolean {
 /** CPF só com 11 dígitos e os dois dígitos verificadores corretos (RN-P01). */
 export function isValidCpfDigits(cpf: string): boolean {
   return (
-    /^\d{11}$/.test(cpf) &&
-    !/^(\d)\1{10}$/.test(cpf) &&
+    cpfDigitsPattern.test(cpf) &&
+    !repeatedDigitsPattern.test(cpf) &&
     cpfVerifierDigit(cpf, 9) === cpf.charCodeAt(9) - 48 &&
     cpfVerifierDigit(cpf, 10) === cpf.charCodeAt(10) - 48
   );
 }
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const emailCheck = z.email().max(140);
 
 /** Telefone brasileiro (com ou sem +55, com ou sem máscara) em E.164; `null` se não for DDD + 8 ou 9 dígitos. */
 export function canonicalBrazilianPhone(value: string): string | null {
   const digits = value.replace(/[\s()-]/g, "");
-  if (!/^\+?\d+$/.test(digits)) return null;
+  if (!unmaskedPhonePattern.test(digits)) return null;
   const national = digits.startsWith("+") ? (digits.startsWith("+55") ? digits.slice(3) : "") : digits;
-  return /^[1-9]\d(?:[2-8]\d{7}|9\d{8})$/.test(national) ? `+55${national}` : null;
+  return brazilianNationalPhonePattern.test(national) ? `+55${national}` : null;
 }
 
 export const PIX_KEY_ERROR: Readonly<Record<PixKeyKind, string>> = {
@@ -74,7 +81,7 @@ export function canonicalPixKey(type: PixKeyKind, rawValue: string): string | nu
       return emailCheck.safeParse(value).success ? value : null;
     case "RANDOM": {
       const lower = value.toLowerCase();
-      return UUID.test(lower) ? lower : null;
+      return lowercaseUuidPattern.test(lower) ? lower : null;
     }
   }
 }

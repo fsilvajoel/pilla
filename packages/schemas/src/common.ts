@@ -47,3 +47,16 @@ export function cpfVerifierDigit(cpf: string, n: number): number {
 function cpfCheckDigit(cpf: string, n: number): boolean {
   return cpfVerifierDigit(cpf, n) === cpf.charCodeAt(n) - 48;
 }
+
+/** 11 dígitos (forma do CPF sem máscara). */
+export const cpfDigitsPattern = /^\d{11}$/;
+/** 14 dígitos (forma do CNPJ sem máscara). */
+export const cnpjDigitsPattern = /^\d{14}$/;
+/** Sequência de um único dígito repetido ("00000000000"): CPF/CNPJ assim nunca é válido. */
+export const repeatedDigitsPattern = /^(\d)\1*$/;
+/** UUID em minúsculas (chave PIX aleatória). */
+export const lowercaseUuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+/** Telefone digitado só com dígitos e `+` opcional no início, já sem máscara. */
+export const unmaskedPhonePattern = /^\+?\d+$/;
+/** Telefone nacional brasileiro: DDD + 8 dígitos (fixo, começa em 2-8) ou 9 dígitos (celular, começa em 9). */
+export const brazilianNationalPhonePattern = /^[1-9]\d(?:[2-8]\d{7}|9\d{8})$/;
