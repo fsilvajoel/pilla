@@ -68,13 +68,13 @@
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
   --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
+  --sidebar: oklch(0.945 0.005 152);
   --sidebar-foreground: oklch(0.145 0 0);
   --sidebar-primary: oklch(0.84 0.15 152);
   --sidebar-primary-foreground: oklch(0.25 0.06 152);
   --sidebar-accent: oklch(0.95 0.05 152);
   --sidebar-accent-foreground: oklch(0.3 0.07 152);
-  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-border: oklch(0.87 0 0);
   --sidebar-ring: oklch(0.6 0.15 152);
   --success: oklch(0.95 0.06 152);
   --success-foreground: oklch(0.35 0.09 152);
