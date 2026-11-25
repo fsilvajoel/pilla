@@ -1,5 +1,5 @@
 import { Controller, Get, Inject } from "@nestjs/common";
-import type { DashboardTodayResponse } from "@pilla/schemas";
+import type { DashboardPortfolioResponse, DashboardTodayResponse } from "@pilla/schemas";
 import { DashboardService } from "../application/dashboard-service";
 
 // Só delega: o agrupamento mora em application/dashboard-today.ts.
@@ -14,5 +14,10 @@ export class DashboardController {
   @Get("today")
   today(): Promise<DashboardTodayResponse> {
     return this.service.today();
+  }
+
+  @Get("portfolio")
+  portfolio(): Promise<DashboardPortfolioResponse> {
+    return this.service.portfolio();
   }
 }
