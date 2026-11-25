@@ -12,6 +12,7 @@ import { createLoanRequest, defaultTermsResponse } from "./lending/create-loan";
 import { loanDetailResponse, loanListResponse } from "./lending/loan-views";
 import { renegotiateLoanRequest } from "./lending/renegotiate-loan";
 import { renewLoanRequest } from "./lending/renew-loan";
+import { dashboardForecastQuery, dashboardForecastResponse } from "./lending/dashboard-forecast";
 import { dashboardPortfolioResponse } from "./lending/dashboard-portfolio";
 import { dashboardTodayResponse } from "./lending/dashboard-today";
 import { payoffQuoteQuery, payoffQuoteResponse } from "./lending/payoff-quote";
@@ -296,6 +297,24 @@ const cases: BodyCase[] = [
       pendingReview: { count: 0, totalCents: 0, items: [] },
     },
     invalid: { referenceDate: "01/03/2027", weekEndDate: 20270308, dueToday: { count: -1 } },
+  },
+  {
+    name: "dashboardForecastQuery",
+    schema: dashboardForecastQuery,
+    body: {},
+    optional: { days: "14" },
+    invalid: { days: "32" },
+  },
+  {
+    name: "dashboardForecastResponse",
+    schema: dashboardForecastResponse,
+    body: {
+      from: "2027-03-01",
+      to: "2027-03-01",
+      days: [{ date: "2027-03-01", expectedCents: 100, receivedCents: 0 }],
+      totals: { expectedCents: 100, receivedCents: 0 },
+    },
+    invalid: { from: "01/03/2027", totals: { expectedCents: 1.5 } },
   },
   {
     name: "allocationPreviewRequest",

@@ -1,16 +1,20 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { addDays, isoDate } from "@pilla/finance";
+import { addDays, isoDate, openAmount } from "@pilla/finance";
 import {
+  dashboardForecastResponse,
   dashboardPortfolioResponse,
   dashboardTodayResponse,
   ENDING_SOON_DAYS,
+  type DashboardForecastResponse,
   type DashboardPortfolioResponse,
   type DashboardTodayResponse,
 } from "@pilla/schemas";
 import { DATABASE, type Database } from "../../db/database";
 import { confirmedAllocationsByLoan, confirmedAllocationsByLoans } from "../../payments/public/confirmed-allocations";
 import { listPendingReviewPayments } from "../../payments/public/pending-payments";
+import { receivedByDay } from "../../payments/public/received-by-day";
 import { findPersonNames } from "../../people/public/person-lookup";
+import { buildForecast, type ExpectedInstallment } from "../domain/forecast";
 import { portfolioIndicators, type PortfolioLoan, type StandingBucket } from "../domain/portfolio-indicators";
 import {
   selectActiveLoans,
@@ -100,5 +104,28 @@ export class DashboardService {
       paidOffThisMonth: { count: paidOffCount },
       endingSoon: { count: indicators.endingSoonCount, days: ENDING_SOON_DAYS },
     });
+  }
+
+  // Previsão (E17-F01): só contratos ACTIVE (RN: cancelado, quitado e rascunho ficam fora); encargos de atraso não entram.
+  async forecast(days: number): Promise<DashboardForecastResponse> {
+    const from = isoDate(todayInBrasilia(new Date()));
+    const to = addDays(from, days - 1);
+    const loans = await selectActiveLoans(this.db);
+    const installmentsByLoan = await selectInstallmentsByLoan(
+      this.db,
+      loans.map((loan) => loan.id),
+    );
+    const expected: ExpectedInstallment[] = [];
+    for (const loan of loans) {
+      const allocations = await confirmedAllocationsByLoan(this.db, loan.id);
+      for (const { row, open } of openInstallments(installmentsByLoan.get(loan.id) ?? [], allocations)) {
+        const openCents = Number(openAmount(open));
+        if (openCents > 0 && row.dueDate >= from && row.dueDate <= to) {
+          expected.push({ dueDate: row.dueDate, openCents });
+        }
+      }
+    }
+    const received = await receivedByDay(this.db, from, to);
+    return dashboardForecastResponse.parse(buildForecast(from, days, expected, received));
   }
 }

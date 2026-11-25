@@ -44,6 +44,7 @@ export * from "./api/lending/update-default-terms";
 export * from "./api/lending/loan-views";
 export * from "./api/lending/dashboard-portfolio";
 export * from "./api/lending/dashboard-today";
+export * from "./api/lending/dashboard-forecast";
 export * from "./api/payments/create-payment";
 export * from "./api/payments/payment-views";
 export * from "./api/payments/pending-payments";
