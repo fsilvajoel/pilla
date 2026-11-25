@@ -17,13 +17,23 @@ describe("money (ADR-0004)", () => {
     ["5.000,00", 500000n],
     ["5000,00", 500000n],
     ["-1.150,00", -115000n],
+    ["1000", 100000n],
+    ["1000,5", 100050n],
+    ["1.000,00", 100000n],
+    ["1000.00", 100000n],
+    ["1.000", 100000n],
+    ["0", 0n],
+    ["-5", -500n],
   ])("parseReais(%s) = %s", (text, expected) => {
     expect(parseReais(text)).toBe(expected);
   });
 
-  it.each(["1.234,5", "abc", "1,234.56", "12.34,00", ""])("parseReais rejects %s", (text) => {
-    expect(() => parseReais(text)).toThrow(MoneyError);
-  });
+  it.each(["abc", "1,234.56", "12.34,00", "", "   ", "1,234", "10,", "R$ 10", "1.2.3"])(
+    "parseReais rejects %s",
+    (text) => {
+      expect(() => parseReais(text)).toThrow(MoneyError);
+    },
+  );
 
   it.each([
     [123456n, "1.234,56"],
