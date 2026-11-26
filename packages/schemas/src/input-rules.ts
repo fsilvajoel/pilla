@@ -1,4 +1,11 @@
-import { parseReais } from "@pilla/finance";
+import {
+  dotDecimalPattern,
+  oneDecimalCommaPattern,
+  ratePercentPattern,
+  reaisTextPattern,
+  thousandsDigitsPattern,
+  wholeDigitsPattern,
+} from "./common";
 
 /**
  * Entrada numérica única da UI (DEF-013, DEF-015, DEF-021): todo campo de valor, taxa ou inteiro digitado pelo
@@ -7,12 +14,6 @@ import { parseReais } from "@pilla/finance";
  * e os `parse*` na conversão para o corpo da API.
  */
 
-const WHOLE = /^\d+$/;
-const WHOLE_THOUSANDS = /^\d{1,3}(?:\.\d{3})+$/;
-const ONE_DECIMAL = /^\d+,\d$/;
-const DOT_DECIMAL = /^\d+\.\d{1,2}$/;
-const RATE = /^\d{1,2},\d{2}$/;
-
 /**
  * Põe o texto de valor ou taxa no formato canônico (duas casas, vírgula) quando o ADMIN digita de forma natural:
  * "5000" e "5.000" viram "5000,00" e "5.000,00", "6,5" vira "6,50" e "6.5" (ponto com até duas casas) vira "6,50".
@@ -20,36 +21,40 @@ const RATE = /^\d{1,2},\d{2}$/;
  */
 export function normalizeDecimalText(text: string): string {
   const t = text.trim();
-  if (WHOLE.test(t) || WHOLE_THOUSANDS.test(t)) return `${t},00`;
-  if (ONE_DECIMAL.test(t)) return `${t}0`;
-  if (DOT_DECIMAL.test(t)) {
+  if (wholeDigitsPattern.test(t) || thousandsDigitsPattern.test(t)) return `${t},00`;
+  if (oneDecimalCommaPattern.test(t)) return `${t}0`;
+  if (dotDecimalPattern.test(t)) {
     const [whole = "", frac = ""] = t.split(".");
     return `${whole},${frac.padEnd(2, "0")}`;
   }
   return t;
 }
 
+/** Texto em reais ("1.234,56") vira centavos; fora do formato vira null. */
+function reaisTextToCents(text: string): number | null {
+  const match = reaisTextPattern.exec(text);
+  if (!match) return null;
+  const [, integer = "", fraction = ""] = match;
+  return Number(BigInt(integer.replaceAll(".", "")) * 100n + BigInt(fraction.padEnd(2, "0")));
+}
+
 /** Valor em reais vira centavos inteiros positivos; vazio, texto fora do formato, zero ou negativo vira null. */
 export function parsePositiveCents(text: string): number | null {
-  try {
-    const value = Number(parseReais(normalizeDecimalText(text)));
-    return value > 0 ? value : null;
-  } catch {
-    return null;
-  }
+  const value = reaisTextToCents(normalizeDecimalText(text));
+  return value !== null && value > 0 ? value : null;
 }
 
 /** Taxa em % ("6", "6,5", "6.33", "6,33") vira bps (633); fora de 0,00 a 99,99 ou com mais de duas casas vira null. */
 export function parseRateBps(text: string): number | null {
   const normalized = normalizeDecimalText(text);
-  if (!RATE.test(normalized)) return null;
-  return Number(parseReais(normalized));
+  if (!ratePercentPattern.test(normalized)) return null;
+  return reaisTextToCents(normalized);
 }
 
 /** Inteiro só com dígitos (espaços nas pontas ignorados), maior ou igual a `min`; fora disso vira null. */
 export function parseWholeNumber(text: string, min: number): number | null {
   const t = text.trim();
-  if (!WHOLE.test(t)) return null;
+  if (!wholeDigitsPattern.test(t)) return null;
   const value = Number(t);
   return value >= min ? value : null;
 }

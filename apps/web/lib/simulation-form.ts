@@ -1,7 +1,6 @@
 import { parseReais } from "@pilla/finance";
-import { simulateLoanRequest } from "@pilla/schemas";
+import { normalizeDecimalText, simulateLoanRequest } from "@pilla/schemas";
 import type { SimulateLoanRequest } from "@pilla/schemas";
-import { normalizeDecimalText } from "./decimal-input";
 import { frequencyOf } from "./simulation";
 import type { FrequencyPreset } from "./simulation";
 

@@ -1,7 +1,6 @@
 import { cents, formatReais, parseReais } from "@pilla/finance";
-import { updateLoanRequest } from "@pilla/schemas";
+import { normalizeDecimalText, updateLoanRequest } from "@pilla/schemas";
 import type { LoanDetailResponse, UpdateLoanRequest } from "@pilla/schemas";
-import { normalizeDecimalText } from "@/lib/decimal-input";
 import { normalizeSimulationValues, toSimulateRequest } from "@/lib/simulation-form";
 import type { SimulationFormValues } from "@/lib/simulation-form";
 import { frequencyOf } from "@/lib/simulation";

@@ -13,12 +13,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ledgerEntryTypeLabel } from "@/lib/labels";
 import type { EntryActionResult } from "./entry-actions";
 import { DateField } from "@/components/shared/date-field";
-import { MONEY_ERROR, parsePositiveCents } from "@/lib/decimal-input";
+import { MoneyField } from "@/components/shared/money-field";
+import { MONEY_ERROR, parsePositiveCents } from "@pilla/schemas";
 
 export type EntryDialogProps = {
   readonly accountId: string;
@@ -168,25 +168,21 @@ export function EntryDialog({ accountId, today, onSubmit }: EntryDialogProps): R
                 </select>
               </FormField>
             )}
-            <FormField
+            <MoneyField
               id="entry-amount"
               label="Valor (R$)"
-              {...(errors.amountCents ? { error: errors.amountCents } : {})}
-            >
-              <Input
-                inputMode="decimal"
-                placeholder="0,00"
-                value={amount}
-                onChange={(event) => {
-                  setAmount(event.target.value);
-                  if (errors.amountCents && parsePositiveCents(event.target.value) !== null)
-                    validateAmount(event.target.value);
-                }}
-                onBlur={(event) => {
+              error={errors.amountCents}
+              placeholder="0,00"
+              value={amount}
+              onChange={(event) => {
+                setAmount(event.target.value);
+                if (errors.amountCents && parsePositiveCents(event.target.value) !== null)
                   validateAmount(event.target.value);
-                }}
-              />
-            </FormField>
+              }}
+              onBlur={(event) => {
+                validateAmount(event.target.value);
+              }}
+            />
             <FormField id="entry-date" label="Data" {...(errors.entryDate ? { error: errors.entryDate } : {})}>
               <DateField
                 max={today}

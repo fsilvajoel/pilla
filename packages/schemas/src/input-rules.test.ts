@@ -11,7 +11,7 @@ import {
   validateRate,
   validateRequiredDate,
   validateWholeNumber,
-} from "./decimal-input";
+} from "./input-rules";
 
 describe("decimal input (DEF-021)", () => {
   it("normalizes natural typing to two decimals with comma", () => {
@@ -31,6 +31,10 @@ describe("decimal input (DEF-021)", () => {
     ["0,01", 1],
   ])("parses money %j to %d cents", (text, expected) => {
     expect(parsePositiveCents(text)).toBe(expected);
+  });
+
+  it("accepts valid money", () => {
+    expect(validateMoney("1.500,00")).toBe(true);
   });
 
   it.each(["", "0", "0,00", "-1", "abc", "1,234.56", "1000,555"])("refuses money %j", (text) => {
