@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { isoDate } from "@pilla/finance";
 import { isoToBr } from "@/lib/date-input";
@@ -71,11 +71,12 @@ async function summaryPairs(): Promise<[string, string | null][]> {
   });
 }
 
-/** Texto do alerta e se sobrou algum resultado (resumo ou tabela) na tela. */
+/** Texto do alerta geral e se sobrou algum resultado (resumo ou tabela) na tela; o campo também pode ter o seu. */
 async function alertOutcome(): Promise<{ alert: string; hasSummary: boolean; hasTable: boolean }> {
-  const alert = await screen.findByRole("alert");
+  const alerts = await screen.findAllByRole("alert");
+  const general = alerts.find((element) => element.textContent === ALERT_TEXT) ?? alerts[0];
   return {
-    alert: alert.textContent,
+    alert: general?.textContent ?? "",
     hasSummary: screen.queryByText("Total a receber") !== null,
     hasTable: screen.queryByRole("table") !== null,
   };
@@ -148,10 +149,31 @@ describe("LoanSimulation", () => {
     expect(await alertOutcome()).toEqual(ALERT_ONLY);
   });
 
-  it("C6 (A3): rate 6 without comma shows the alert and no result", async () => {
-    simulateWith({ ...rfcExample, monthlyRate: "6" });
+  it("C6 (A3): rate with three decimals '6,333' shows the alert and no result", async () => {
+    simulateWith({ ...rfcExample, monthlyRate: "6,333" });
 
     expect(await alertOutcome()).toEqual(ALERT_ONLY);
+  });
+
+  it("DEF-021: amount '5000' and rate '6.33' typed without the canonical format give the RFC-004 result", async () => {
+    simulateWith({ ...rfcExample, amount: "5000", monthlyRate: "6.33" });
+
+    expect(new Map(await summaryPairs()).get("Total a receber")).toBe("R$ 6.900,00");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("DEF-021: field error appears on blur and disappears once the value is valid", async () => {
+    render(<LoanSimulation disbursementDate={disbursementDate} />);
+    const amount = screen.getByLabelText("Valor emprestado");
+
+    fireEvent.change(amount, { target: { value: "abc" } });
+    fireEvent.blur(amount);
+    expect(await screen.findByText("Informe um valor maior que zero, como 1.500,00.")).toBeInTheDocument();
+
+    fireEvent.change(amount, { target: { value: "1000" } });
+    await waitFor(() => {
+      expect(screen.queryByText("Informe um valor maior que zero, como 1.500,00.")).not.toBeInTheDocument();
+    });
   });
 
   it("C7 (A3): installment count 0 shows the alert and no result", async () => {

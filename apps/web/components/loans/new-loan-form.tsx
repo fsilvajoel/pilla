@@ -10,11 +10,11 @@ import { FormField } from "@/components/shared/form-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { firstDueDateSuggestion } from "@/lib/business-days";
-import { todayInBrt } from "@/lib/today";
+import { validateMoney, validateRate, validateRequiredDate, validateWholeNumber } from "@/lib/decimal-input";
 import { describeNewLoanError, newLoanFormDefaults, toCreateLoanRequest, type NewLoanFormValues } from "@/lib/new-loan";
 import type { LoanActionResult } from "./loan-actions";
-import { DateField } from "@/components/shared/date-field";
+import { FirstDueDateField } from "@/components/shared/first-due-date-field";
+import { FrequencySelect } from "@/components/shared/frequency-select";
 
 export type NewLoanFormProps = {
   readonly people: readonly PersonSummary[];
@@ -22,15 +22,6 @@ export type NewLoanFormProps = {
   readonly onCreate: (input: unknown) => Promise<LoanActionResult>;
   readonly onSearch: (term: string) => Promise<readonly PersonSummary[]>;
 };
-
-const FREQUENCIES: readonly { readonly value: NewLoanFormValues["frequency"]; readonly label: string }[] = [
-  { value: "WEEKLY", label: "Semanal" },
-  { value: "BIWEEKLY", label: "Quinzenal" },
-  { value: "MONTHLY", label: "Mensal" },
-  { value: "BIMONTHLY", label: "Bimestral" },
-];
-
-const selectClass = "h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm";
 
 function errorProp(message: string | undefined): { error?: string } {
   return message === undefined ? {} : { error: message };
@@ -43,8 +34,15 @@ export function NewLoanForm({ people, defaults, onCreate, onSearch }: NewLoanFor
   const [formError, setFormError] = useState<string | null>(null);
   const [person, setPerson] = useState<PersonSummary | null>(null);
   const [personError, setPersonError] = useState<string | undefined>(undefined);
-  const { register, handleSubmit, setValue, control } = useForm<NewLoanFormValues>({
+  const {
+    register,
+    handleSubmit,
+    setValue,
+    control,
+    formState: { errors },
+  } = useForm<NewLoanFormValues>({
     defaultValues: newLoanFormDefaults(defaults),
+    mode: "onTouched",
   });
   const firstDueDate = useWatch({ control, name: "firstDueDate" });
 
@@ -91,38 +89,30 @@ export function NewLoanForm({ people, defaults, onCreate, onSearch }: NewLoanFor
         search={onSearch}
         {...errorProp(personError)}
       />
-      <FormField id="amount" label="Valor emprestado">
-        <Input type="text" inputMode="decimal" {...register("amount")} />
+      <FormField id="amount" label="Valor emprestado" error={errors.amount?.message}>
+        <Input type="text" inputMode="decimal" {...register("amount", { validate: validateMoney })} />
       </FormField>
-      <FormField id="monthlyRate" label="Taxa ao mês (%)">
-        <Input type="text" inputMode="decimal" {...register("monthlyRate")} />
+      <FormField id="monthlyRate" label="Taxa ao mês (%)" error={errors.monthlyRate?.message}>
+        <Input type="text" inputMode="decimal" {...register("monthlyRate", { validate: validateRate })} />
       </FormField>
-      <FormField id="installmentCount" label="Nº de parcelas">
-        <Input type="text" inputMode="numeric" {...register("installmentCount")} />
+      <FormField id="installmentCount" label="Nº de parcelas" error={errors.installmentCount?.message}>
+        <Input
+          type="text"
+          inputMode="numeric"
+          {...register("installmentCount", { validate: validateWholeNumber(1) })}
+        />
       </FormField>
       <FormField id="frequency" label="Periodicidade">
-        <select className={selectClass} {...register("frequency")}>
-          {FREQUENCIES.map((item) => (
-            <option key={item.value} value={item.value}>
-              {item.label}
-            </option>
-          ))}
-        </select>
+        <FrequencySelect {...register("frequency")} />
       </FormField>
-      <FormField id="firstDueDate" label="1º vencimento">
-        <div className="flex items-center gap-2">
-          <DateField {...register("firstDueDate")} value={firstDueDate} />
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              setValue("firstDueDate", firstDueDateSuggestion(todayInBrt(new Date())));
-            }}
-          >
-            D+30
-          </Button>
-        </div>
+      <FormField id="firstDueDate" label="1º vencimento" error={errors.firstDueDate?.message}>
+        <FirstDueDateField
+          {...register("firstDueDate", { validate: validateRequiredDate })}
+          value={firstDueDate}
+          onSuggest={(iso) => {
+            setValue("firstDueDate", iso, { shouldValidate: true, shouldTouch: true });
+          }}
+        />
       </FormField>
       <FormField id="lateFee" label="Multa (%)">
         <Input type="text" inputMode="decimal" {...register("lateFee")} />
@@ -130,8 +120,8 @@ export function NewLoanForm({ people, defaults, onCreate, onSearch }: NewLoanFor
       <FormField id="lateInterest" label="Mora ao mês (%)">
         <Input type="text" inputMode="decimal" {...register("lateInterest")} />
       </FormField>
-      <FormField id="gracePeriodDays" label="Carência (dias)">
-        <Input type="text" inputMode="numeric" {...register("gracePeriodDays")} />
+      <FormField id="gracePeriodDays" label="Carência (dias)" error={errors.gracePeriodDays?.message}>
+        <Input type="text" inputMode="numeric" {...register("gracePeriodDays", { validate: validateWholeNumber(0) })} />
       </FormField>
       <FormField id="internalNotes" label="Observações internas">
         <Textarea {...register("internalNotes")} />

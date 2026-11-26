@@ -4,12 +4,17 @@ import { formatReais } from "@pilla/finance";
 import type { Cents, IsoDate } from "@pilla/finance";
 import { useState } from "react";
 import type { JSX } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { simulate } from "@/lib/simulation";
-import type { FrequencyPreset, SimulationResult } from "@/lib/simulation";
-import { toSimulateRequest } from "@/lib/simulation-form";
+import type { SimulationResult } from "@/lib/simulation";
+import { normalizeSimulationValues, toSimulateRequest } from "@/lib/simulation-form";
 import type { SimulationFormValues } from "@/lib/simulation-form";
-import { DateField } from "@/components/shared/date-field";
+import { validateMoney, validateRate, validateRequiredDate, validateWholeNumber } from "@/lib/decimal-input";
+import { FirstDueDateField } from "@/components/shared/first-due-date-field";
+import { FormField } from "@/components/shared/form-field";
+import { FrequencySelect } from "@/components/shared/frequency-select";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 export interface LoanSimulationProps {
   /** data do desembolso usada no cálculo (RFC-002: o relógio vem de fora) */
@@ -20,13 +25,6 @@ type Outcome =
   | { readonly kind: "idle" }
   | { readonly kind: "result"; readonly result: SimulationResult; readonly count: number }
   | { readonly kind: "invalid" };
-
-const frequencyOptions: readonly { readonly value: FrequencyPreset; readonly label: string }[] = [
-  { value: "WEEKLY", label: "Semanal" },
-  { value: "BIWEEKLY", label: "Quinzenal" },
-  { value: "MONTHLY", label: "Mensal" },
-  { value: "BIMONTHLY", label: "Bimestral" },
-];
 
 const defaultValues: SimulationFormValues = {
   amount: "",
@@ -47,16 +45,25 @@ function reais(value: Cents): string {
 
 /**
  * Tela de simulação do ADMIN (PRD-001 RF-10), sem gravar e sem chamar a API (ADR-0013): o cálculo roda no
- * navegador com `toSimulateRequest` e `simulate` (E6-F01). Qualquer erro da conversão ou do cálculo (MoneyError,
- * ZodError, DueDateError da RN-C04) vira o alerta "Confira os campos da simulação." no lugar do resultado.
+ * navegador com `toSimulateRequest` e `simulate` (E6-F01). Mesmos campos e regras do novo contrato (DEF-021):
+ * valor/taxa digitados de forma natural ("1000", "6"), erro por campo no blur que some quando o valor fica válido,
+ * D+30 em dia útil. Erro que só o cálculo pega (ex.: DueDateError da RN-C04) vira o alerta "Confira os campos da
+ * simulação." no lugar do resultado.
  */
 export function LoanSimulation({ disbursementDate }: LoanSimulationProps): JSX.Element {
-  const { register, handleSubmit } = useForm<SimulationFormValues>({ defaultValues });
+  const {
+    register,
+    handleSubmit,
+    setValue,
+    control,
+    formState: { errors },
+  } = useForm<SimulationFormValues>({ defaultValues, mode: "onTouched" });
+  const firstDueDate = useWatch({ control, name: "firstDueDate" });
   const [outcome, setOutcome] = useState<Outcome>({ kind: "idle" });
 
   const onSubmit = (values: SimulationFormValues): void => {
     try {
-      const request = toSimulateRequest(values);
+      const request = toSimulateRequest(normalizeSimulationValues(values));
       setOutcome({ kind: "result", result: simulate(request, disbursementDate), count: request.installmentCount });
     } catch {
       setOutcome({ kind: "invalid" });
@@ -64,30 +71,45 @@ export function LoanSimulation({ disbursementDate }: LoanSimulationProps): JSX.E
   };
 
   return (
-    <section>
-      <form onSubmit={(event) => void handleSubmit(onSubmit)(event)} noValidate>
-        <label htmlFor="simulation-amount">Valor emprestado</label>
-        <input id="simulation-amount" inputMode="decimal" {...register("amount")} />
+    <section className="space-y-6">
+      <form
+        onSubmit={(event) =>
+          void handleSubmit(onSubmit, () => {
+            setOutcome({ kind: "invalid" });
+          })(event)
+        }
+        noValidate
+        className="grid max-w-xl gap-4 sm:grid-cols-2"
+      >
+        <FormField id="simulation-amount" label="Valor emprestado" error={errors.amount?.message}>
+          <Input inputMode="decimal" {...register("amount", { validate: validateMoney })} />
+        </FormField>
 
-        <label htmlFor="simulation-rate">Taxa ao mês (%)</label>
-        <input id="simulation-rate" inputMode="decimal" {...register("monthlyRate")} />
+        <FormField id="simulation-rate" label="Taxa ao mês (%)" error={errors.monthlyRate?.message}>
+          <Input inputMode="decimal" {...register("monthlyRate", { validate: validateRate })} />
+        </FormField>
 
-        <label htmlFor="simulation-count">Nº de parcelas</label>
-        <input id="simulation-count" inputMode="numeric" {...register("installmentCount")} />
+        <FormField id="simulation-count" label="Nº de parcelas" error={errors.installmentCount?.message}>
+          <Input inputMode="numeric" {...register("installmentCount", { validate: validateWholeNumber(1) })} />
+        </FormField>
 
-        <label htmlFor="simulation-frequency">Periodicidade</label>
-        <select id="simulation-frequency" {...register("frequency")}>
-          {frequencyOptions.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
+        <FormField id="simulation-frequency" label="Periodicidade">
+          <FrequencySelect {...register("frequency")} />
+        </FormField>
 
-        <label htmlFor="simulation-first-due-date">1º vencimento</label>
-        <DateField id="simulation-first-due-date" {...register("firstDueDate")} />
+        <FormField id="simulation-first-due-date" label="1º vencimento" error={errors.firstDueDate?.message}>
+          <FirstDueDateField
+            {...register("firstDueDate", { validate: validateRequiredDate })}
+            value={firstDueDate}
+            onSuggest={(iso) => {
+              setValue("firstDueDate", iso, { shouldValidate: true, shouldTouch: true });
+            }}
+          />
+        </FormField>
 
-        <button type="submit">Simular</button>
+        <div className="flex items-end">
+          <Button type="submit">Simular</Button>
+        </div>
       </form>
 
       {outcome.kind === "invalid" && <p role="alert">Confira os campos da simulação.</p>}

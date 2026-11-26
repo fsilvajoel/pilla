@@ -1,6 +1,7 @@
 import { parseReais } from "@pilla/finance";
 import { simulateLoanRequest } from "@pilla/schemas";
 import type { SimulateLoanRequest } from "@pilla/schemas";
+import { normalizeDecimalText } from "./decimal-input";
 import { frequencyOf } from "./simulation";
 import type { FrequencyPreset } from "./simulation";
 
@@ -53,4 +54,19 @@ export function toSimulateRequest(values: SimulationFormValues): SimulateLoanReq
     frequency: frequencyOf(values.frequency),
     firstDueDate: values.firstDueDate,
   });
+}
+
+/**
+ * Põe os campos digitados de forma natural no formato que `toSimulateRequest` exige (DEF-013, DEF-021): valor e
+ * taxa passam por `normalizeDecimalText` ("1000" vira "1000,00", "6" vira "6,00") e o nº de parcelas perde os
+ * espaços das pontas. Usado pela simulação, pelo novo contrato e pela edição do rascunho, para as três telas
+ * aceitarem o mesmo texto.
+ */
+export function normalizeSimulationValues<T extends SimulationFormValues>(values: T): T {
+  return {
+    ...values,
+    amount: normalizeDecimalText(values.amount),
+    monthlyRate: normalizeDecimalText(values.monthlyRate),
+    installmentCount: values.installmentCount.trim(),
+  };
 }

@@ -1,7 +1,8 @@
 import { cents, formatReais, MoneyError, parseReais } from "@pilla/finance";
 import { createLoanRequest } from "@pilla/schemas";
 import type { CreateLoanRequest, DefaultTermsResponse } from "@pilla/schemas";
-import { FormInputError, toSimulateRequest } from "./simulation-form";
+import { normalizeDecimalText } from "./decimal-input";
+import { FormInputError, normalizeSimulationValues, toSimulateRequest } from "./simulation-form";
 import type { SimulationFormValues } from "./simulation-form";
 import { ZodError } from "zod";
 
@@ -44,26 +45,8 @@ export function newLoanFormDefaults(defaults: DefaultTermsResponse): NewLoanForm
   };
 }
 
-const WHOLE = /^\d+$/;
-const WHOLE_THOUSANDS = /^\d{1,3}(?:\.\d{3})+$/;
-const ONE_DECIMAL = /^\d+,\d$/;
-const DOT_DECIMAL = /^\d+\.\d{1,2}$/;
-
-/**
- * Põe o texto de valor ou taxa no formato que `parseReais` exige (duas casas, vírgula) quando o ADMIN digita de
- * forma natural (DEF-013): "5000" e "5.000" viram "5000,00" e "5.000,00", "6,5" vira "6,50" e "6.5" (ponto com até
- * duas casas) vira "6,50". Qualquer outro texto passa como veio e continua sujeito às mesmas validações.
- */
-export function normalizeDecimalText(text: string): string {
-  const t = text.trim();
-  if (WHOLE.test(t) || WHOLE_THOUSANDS.test(t)) return `${t},00`;
-  if (ONE_DECIMAL.test(t)) return `${t}0`;
-  if (DOT_DECIMAL.test(t)) {
-    const [whole = "", frac = ""] = t.split(".");
-    return `${whole},${frac.padEnd(2, "0")}`;
-  }
-  return t;
-}
+// `normalizeDecimalText` mora em ./decimal-input (entrada numérica única da UI); reexportado por compatibilidade.
+export { normalizeDecimalText };
 
 /**
  * Converte os campos no corpo de POST /loans (RF-11, decisões do Joel de 17/11). A parte da simulação vem de
@@ -74,12 +57,7 @@ export function normalizeDecimalText(text: string): string {
  */
 export function toCreateLoanRequest(values: NewLoanFormValues): CreateLoanRequest {
   return createLoanRequest.parse({
-    ...toSimulateRequest({
-      ...values,
-      amount: normalizeDecimalText(values.amount),
-      monthlyRate: normalizeDecimalText(values.monthlyRate),
-      installmentCount: values.installmentCount.trim(),
-    }),
+    ...toSimulateRequest(normalizeSimulationValues(values)),
     personId: values.personId,
     lateFeeBps: Number(parseReais(normalizeDecimalText(values.lateFee))),
     lateInterestMonthlyBps: Number(parseReais(normalizeDecimalText(values.lateInterest))),

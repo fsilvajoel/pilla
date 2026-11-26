@@ -1,7 +1,8 @@
 import { cents, formatReais, parseReais } from "@pilla/finance";
 import { updateLoanRequest } from "@pilla/schemas";
 import type { LoanDetailResponse, UpdateLoanRequest } from "@pilla/schemas";
-import { toSimulateRequest } from "@/lib/simulation-form";
+import { normalizeDecimalText } from "@/lib/decimal-input";
+import { normalizeSimulationValues, toSimulateRequest } from "@/lib/simulation-form";
 import type { SimulationFormValues } from "@/lib/simulation-form";
 import { frequencyOf } from "@/lib/simulation";
 import type { FrequencyPreset } from "@/lib/simulation";
@@ -50,19 +51,21 @@ export function editLoanFormDefaults(loan: LoanDetailResponse): EditLoanFormValu
  * parcelas fica de fora (é sempre 1). Texto fora do formato lança MoneyError, FormInputError ou ZodError.
  */
 export function toUpdateLoanRequest(values: EditLoanFormValues, type: LoanDetailResponse["type"]): UpdateLoanRequest {
-  const base = toSimulateRequest({
-    ...values,
-    installmentCount: type === "INSTALLMENT" ? values.installmentCount : "1",
-  });
+  const base = toSimulateRequest(
+    normalizeSimulationValues({
+      ...values,
+      installmentCount: type === "INSTALLMENT" ? values.installmentCount : "1",
+    }),
+  );
   return updateLoanRequest.parse({
     principalCents: base.principalCents,
     monthlyInterestRateBps: base.monthlyInterestRateBps,
     ...(type === "INSTALLMENT" ? { installmentCount: base.installmentCount } : {}),
     frequency: base.frequency,
     firstDueDate: base.firstDueDate,
-    lateFeeBps: Number(parseReais(values.lateFee)),
-    lateInterestMonthlyBps: Number(parseReais(values.lateInterest)),
-    gracePeriodDays: Number(values.gracePeriodDays),
+    lateFeeBps: Number(parseReais(normalizeDecimalText(values.lateFee))),
+    lateInterestMonthlyBps: Number(parseReais(normalizeDecimalText(values.lateInterest))),
+    gracePeriodDays: Number(values.gracePeriodDays.trim()),
     ...(values.internalNotes === "" ? {} : { internalNotes: values.internalNotes }),
   });
 }

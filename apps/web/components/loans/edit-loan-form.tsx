@@ -12,20 +12,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { editLoanFormDefaults, toUpdateLoanRequest, type EditLoanFormValues } from "./edit-loan";
 import type { LoanActionResult } from "./loan-actions";
 import { DateField } from "@/components/shared/date-field";
+import { FrequencySelect } from "@/components/shared/frequency-select";
+import { validateMoney, validateRate, validateRequiredDate, validateWholeNumber } from "@/lib/decimal-input";
 
 export type EditLoanFormProps = {
   readonly loan: LoanDetailResponse;
   readonly onUpdate: (id: string, version: number, input: unknown) => Promise<LoanActionResult>;
 };
-
-const FREQUENCIES: readonly { readonly value: EditLoanFormValues["frequency"]; readonly label: string }[] = [
-  { value: "WEEKLY", label: "Semanal" },
-  { value: "BIWEEKLY", label: "Quinzenal" },
-  { value: "MONTHLY", label: "Mensal" },
-  { value: "BIMONTHLY", label: "Bimestral" },
-];
-
-const selectClass = "h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm";
 
 /** Edição do rascunho (E10-T21): PATCH parcial com `loan.version` em If-Match; volta ao detalhe ao salvar. */
 export function EditLoanForm({ loan, onUpdate }: EditLoanFormProps): ReactElement {
@@ -33,11 +26,16 @@ export function EditLoanForm({ loan, onUpdate }: EditLoanFormProps): ReactElemen
   const [pending, startTransition] = useTransition();
   const [formError, setFormError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Readonly<Record<string, string>>>({});
-  const { register, handleSubmit } = useForm<EditLoanFormValues>({ defaultValues: editLoanFormDefaults(loan) });
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<EditLoanFormValues>({ defaultValues: editLoanFormDefaults(loan), mode: "onTouched" });
   const single = loan.type === "SINGLE_PAYMENT";
 
-  function err(name: string): { error?: string } {
-    const message = fieldErrors[name];
+  /** erro do campo: regra local (blur/submit) primeiro; senão o que a API devolveu para `apiName`. */
+  function err(local: string | undefined, apiName: string): { error?: string } {
+    const message = local ?? fieldErrors[apiName];
     return message === undefined ? {} : { error: message };
   }
 
@@ -72,39 +70,53 @@ export function EditLoanForm({ loan, onUpdate }: EditLoanFormProps): ReactElemen
         void handleSubmit(onValid)(event);
       }}
     >
-      <FormField id="amount" label="Valor emprestado" {...err("principalCents")}>
-        <Input type="text" inputMode="decimal" {...register("amount")} />
+      <FormField id="amount" label="Valor emprestado" {...err(errors.amount?.message, "principalCents")}>
+        <Input type="text" inputMode="decimal" {...register("amount", { validate: validateMoney })} />
       </FormField>
-      <FormField id="monthlyRate" label="Taxa ao mês (%)" {...err("monthlyInterestRateBps")}>
-        <Input type="text" inputMode="decimal" {...register("monthlyRate")} />
+      <FormField
+        id="monthlyRate"
+        label="Taxa ao mês (%)"
+        {...err(errors.monthlyRate?.message, "monthlyInterestRateBps")}
+      >
+        <Input type="text" inputMode="decimal" {...register("monthlyRate", { validate: validateRate })} />
       </FormField>
       {!single && (
-        <FormField id="installmentCount" label="Nº de parcelas" {...err("installmentCount")}>
-          <Input type="text" inputMode="numeric" {...register("installmentCount")} />
+        <FormField
+          id="installmentCount"
+          label="Nº de parcelas"
+          {...err(errors.installmentCount?.message, "installmentCount")}
+        >
+          <Input
+            type="text"
+            inputMode="numeric"
+            {...register("installmentCount", { validate: validateWholeNumber(1) })}
+          />
         </FormField>
       )}
-      <FormField id="frequency" label="Periodicidade" {...err("frequency")}>
-        <select className={selectClass} {...register("frequency")}>
-          {FREQUENCIES.map((item) => (
-            <option key={item.value} value={item.value}>
-              {item.label}
-            </option>
-          ))}
-        </select>
+      <FormField id="frequency" label="Periodicidade" {...err(undefined, "frequency")}>
+        <FrequencySelect {...register("frequency")} />
       </FormField>
-      <FormField id="firstDueDate" label="1º vencimento" {...err("firstDueDate")}>
-        <DateField {...register("firstDueDate")} />
+      <FormField id="firstDueDate" label="1º vencimento" {...err(errors.firstDueDate?.message, "firstDueDate")}>
+        <DateField {...register("firstDueDate", { validate: validateRequiredDate })} />
       </FormField>
-      <FormField id="lateFee" label="Multa (%)" {...err("lateFeeBps")}>
+      <FormField id="lateFee" label="Multa (%)" {...err(undefined, "lateFeeBps")}>
         <Input type="text" inputMode="decimal" {...register("lateFee")} />
       </FormField>
-      <FormField id="lateInterest" label="Mora ao mês (%)" {...err("lateInterestMonthlyBps")}>
+      <FormField id="lateInterest" label="Mora ao mês (%)" {...err(undefined, "lateInterestMonthlyBps")}>
         <Input type="text" inputMode="decimal" {...register("lateInterest")} />
       </FormField>
-      <FormField id="gracePeriodDays" label="Carência (dias)" {...err("gracePeriodDays")}>
-        <Input type="text" inputMode="numeric" {...register("gracePeriodDays")} />
+      <FormField
+        id="gracePeriodDays"
+        label="Carência (dias)"
+        {...err(errors.gracePeriodDays?.message, "gracePeriodDays")}
+      >
+        <Input type="text" inputMode="numeric" {...register("gracePeriodDays", { validate: validateWholeNumber(0) })} />
       </FormField>
-      <FormField id="internalNotes" label="Observações internas (vazio mantém as atuais)" {...err("internalNotes")}>
+      <FormField
+        id="internalNotes"
+        label="Observações internas (vazio mantém as atuais)"
+        {...err(undefined, "internalNotes")}
+      >
         <Textarea {...register("internalNotes")} />
       </FormField>
       {formError && (

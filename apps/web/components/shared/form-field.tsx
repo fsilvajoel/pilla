@@ -4,7 +4,7 @@ import { Label } from "@/components/ui/label";
 export type FormFieldProps = {
   id: string;
   label: string;
-  error?: string;
+  error?: string | undefined;
   description?: string;
   children: ReactElement;
 };

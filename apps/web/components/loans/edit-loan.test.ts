@@ -64,8 +64,23 @@ describe("edit loan form", () => {
     const base = editLoanFormDefaults(loan);
     expect(() => toUpdateLoanRequest({ ...base, amount: "0,00" }, "INSTALLMENT")).toThrow();
     expect(() => toUpdateLoanRequest({ ...base, amount: "abc" }, "INSTALLMENT")).toThrow();
-    expect(() => toUpdateLoanRequest({ ...base, monthlyRate: "6.33" }, "INSTALLMENT")).toThrow();
+    expect(() => toUpdateLoanRequest({ ...base, monthlyRate: "6,333" }, "INSTALLMENT")).toThrow();
     expect(() => toUpdateLoanRequest({ ...base, installmentCount: "2,5" }, "INSTALLMENT")).toThrow();
+  });
+
+  it("DEF-021: accepts values typed without decimals, like the new loan form", () => {
+    const values = {
+      ...editLoanFormDefaults(loan),
+      amount: "1000",
+      monthlyRate: "6",
+      lateFee: "2",
+      lateInterest: "1.5",
+    };
+    const body = toUpdateLoanRequest(values, "INSTALLMENT");
+    expect(body.principalCents).toBe(100000);
+    expect(body.monthlyInterestRateBps).toBe(600);
+    expect(body.lateFeeBps).toBe(200);
+    expect(body.lateInterestMonthlyBps).toBe(150);
   });
 
   it("C3 (A2, E10-F12): the body has only keys of updateLoanRequest, with no personId", () => {

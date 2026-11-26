@@ -1,6 +1,5 @@
 "use client";
 
-import { parseReais } from "@pilla/finance";
 import { useRef, useState, type ReactElement } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -19,6 +18,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ledgerEntryTypeLabel } from "@/lib/labels";
 import type { EntryActionResult } from "./entry-actions";
 import { DateField } from "@/components/shared/date-field";
+import { MONEY_ERROR, parsePositiveCents } from "@/lib/decimal-input";
 
 export type EntryDialogProps = {
   readonly accountId: string;
@@ -31,18 +31,7 @@ type EntryKind = "CAPITAL_IN" | "CAPITAL_OUT" | "ADJUSTMENT";
 type Sign = "IN" | "OUT";
 
 const KINDS: readonly EntryKind[] = ["CAPITAL_IN", "CAPITAL_OUT", "ADJUSTMENT"];
-const AMOUNT_ERROR = "Informe um valor maior que zero, como 1.500,00.";
 const selectClass = "h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm";
-
-/** Valor em reais vira centavos inteiros positivos; texto fora do formato ou zero vira null. */
-function toPositiveCents(text: string): number | null {
-  try {
-    const value = Number(parseReais(text));
-    return value > 0 ? value : null;
-  } catch {
-    return null;
-  }
-}
 
 /** "Novo lançamento": aporte, retirada ou ajuste (RF-30); uma `Idempotency-Key` por abertura do diálogo. */
 export function EntryDialog({ accountId, today, onSubmit }: EntryDialogProps): ReactElement {
@@ -82,14 +71,14 @@ export function EntryDialog({ accountId, today, onSubmit }: EntryDialogProps): R
   function validateAmount(text: string): void {
     setErrors((previous) => {
       const rest = Object.fromEntries(Object.entries(previous).filter(([field]) => field !== "amountCents"));
-      return toPositiveCents(text) === null ? { ...rest, amountCents: AMOUNT_ERROR } : rest;
+      return parsePositiveCents(text) === null ? { ...rest, amountCents: MONEY_ERROR } : rest;
     });
   }
 
   async function submit(): Promise<void> {
     const found: Record<string, string> = {};
-    const cents = toPositiveCents(amount);
-    if (cents === null) found.amountCents = AMOUNT_ERROR;
+    const cents = parsePositiveCents(amount);
+    if (cents === null) found.amountCents = MONEY_ERROR;
     if (entryDate === "") found.entryDate = "Informe a data.";
     else if (entryDate > today) found.entryDate = "A data não pode ser no futuro.";
     const reason = justification.trim();
@@ -190,7 +179,7 @@ export function EntryDialog({ accountId, today, onSubmit }: EntryDialogProps): R
                 value={amount}
                 onChange={(event) => {
                   setAmount(event.target.value);
-                  if (errors.amountCents && toPositiveCents(event.target.value) !== null)
+                  if (errors.amountCents && parsePositiveCents(event.target.value) !== null)
                     validateAmount(event.target.value);
                 }}
                 onBlur={(event) => {
