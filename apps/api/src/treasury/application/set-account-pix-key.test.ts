@@ -24,6 +24,7 @@ describe("setAccountPixKey", () => {
     const current = await handle.db.transaction((tx) => accountRepository.lockAccountPixKey(tx, ACCOUNT));
     await expect(
       setAccountPixKey(handle.db, ACCOUNT, { pixKeyId: null }, current?.version ?? null, new Date(), {
+        type: "ADMIN",
         adminUserId: ADMIN,
         ip: null,
       }),

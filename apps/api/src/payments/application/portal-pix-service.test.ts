@@ -73,7 +73,7 @@ beforeEach(() => {
     installments: [],
   } as unknown as Loan);
   vi.mocked(findAccountPixKey).mockResolvedValue({ active: true, pixKeyId: uuid(6) });
-  vi.mocked(findPixKeyOwner).mockResolvedValue({ key: "k", ownerName: "Maria", ownerCity: null });
+  vi.mocked(findPixKeyOwner).mockResolvedValue({ key: "k", type: "RANDOM", ownerName: "Maria", ownerCity: null });
   vi.mocked(pixOptionsOf).mockReturnValue([{ option: "NEXT_INSTALLMENT", amountCents: 5000 }] as unknown as ReturnType<
     typeof pixOptionsOf
   >);
