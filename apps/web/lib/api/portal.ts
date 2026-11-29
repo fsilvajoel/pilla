@@ -1,8 +1,16 @@
 import {
   cpfSchema,
   PORTAL_SESSION_ABSOLUTE_SECONDS,
+  pixChargeResponse,
+  pixNoticeResponse,
   portalLoanDetailResponse,
   portalLoanListResponse,
+  portalPixOptionsResponse,
+  type PixChargeOption,
+  type PixChargeRequest,
+  type PixChargeResponse,
+  type PixNoticeResponse,
+  type PortalPixOptionsResponse,
   type PortalLoanDetailResponse,
   type PortalLoanListResponse,
   type PortalSessionRequest,
@@ -29,9 +37,12 @@ export {
   portalLoanListResponse,
   portalPaymentMethodSchema,
   portalSituationSchema,
+  type PixChargeOption,
+  type PixChargeResponse,
   type PortalInstallmentStatus,
   type PortalLoanDetailResponse,
   type PortalLoanListResponse,
+  type PortalPixOptionsResponse,
   type PortalPaymentMethod,
   type PortalSituation,
 } from "@pilla/schemas";
@@ -144,6 +155,50 @@ export async function getPortalLoan(token: string | undefined, id: string): Prom
     path: `/portal/loans/${encodeURIComponent(id)}`,
     token,
     schema: portalLoanDetailResponse,
+  });
+  if (data === null) throw new ApiProblem(500, null);
+  return data;
+}
+
+/** GET /portal/loans/{id}/pix: opções de Pix e aviso em conferência (E18 D1). Lista vazia quando indisponível (D2). */
+export async function getPortalPixOptions(
+  token: string | undefined,
+  loanId: string,
+): Promise<PortalPixOptionsResponse> {
+  const { data } = await portalFetch({
+    path: `/portal/loans/${encodeURIComponent(loanId)}/pix`,
+    token,
+    schema: portalPixOptionsResponse,
+  });
+  if (data === null) throw new ApiProblem(500, null);
+  return data;
+}
+
+/** POST /portal/loans/{id}/pix-charges: só a opção vai; o valor é do servidor (ADR-0018 item 1). */
+export async function createPortalPixCharge(
+  token: string | undefined,
+  loanId: string,
+  option: PixChargeOption,
+): Promise<PixChargeResponse> {
+  const body: PixChargeRequest = { option };
+  const { data } = await portalFetch({
+    method: "POST",
+    path: `/portal/loans/${encodeURIComponent(loanId)}/pix-charges`,
+    body,
+    token,
+    schema: pixChargeResponse,
+  });
+  if (data === null) throw new ApiProblem(500, null);
+  return data;
+}
+
+/** POST /portal/pix-charges/{id}/notify: "Já paguei"; cria pagamento em conferência, sem mexer no saldo. */
+export async function notifyPortalPixCharge(token: string | undefined, chargeId: string): Promise<PixNoticeResponse> {
+  const { data } = await portalFetch({
+    method: "POST",
+    path: `/portal/pix-charges/${encodeURIComponent(chargeId)}/notify`,
+    token,
+    schema: pixNoticeResponse,
   });
   if (data === null) throw new ApiProblem(500, null);
   return data;
