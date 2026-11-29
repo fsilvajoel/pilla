@@ -34,7 +34,7 @@ describe("payments.payments (RFC-005 §5)", () => {
       "confirmed_at timestamp with time zone null",
       "confirmed_by uuid null",
       "created_at timestamp with time zone not null default now()",
-      "created_by uuid not null",
+      "created_by uuid null",
       "id uuid not null",
       "idempotency_key text null",
       "is_recovery boolean not null default false",
@@ -74,7 +74,7 @@ describe("payments.payments (RFC-005 §5)", () => {
   it.each([
     { field: "amount_cents", value: 0 },
     { field: "method", value: "CARD" },
-    { field: "channel", value: "PORTAL" },
+    { field: "channel", value: "WEB" },
     { field: "status", value: "PAID" },
   ])("refuses $field = $value", async ({ field, value }) => {
     await expect(add({ [field]: value })).rejects.toThrow(/check constraint/);
@@ -103,6 +103,7 @@ describe("payments.payments (RFC-005 §5)", () => {
       "CREATE INDEX payments_person_id_idx ON payments.payments USING btree (person_id)",
       "CREATE UNIQUE INDEX payments_pix_end_to_end_id_key ON payments.payments USING btree (pix_end_to_end_id) WHERE (pix_end_to_end_id IS NOT NULL)",
       "CREATE UNIQUE INDEX payments_pkey ON payments.payments USING btree (id)",
+      "CREATE UNIQUE INDEX payments_portal_pending_review_loan_key ON payments.payments USING btree (loan_id) WHERE ((status = 'PENDING_REVIEW'::text) AND (channel = 'PORTAL'::text))",
       "CREATE INDEX payments_receipt_attachment_id_idx ON payments.payments USING btree (receipt_attachment_id)",
     ]);
   });
