@@ -49,10 +49,10 @@ Futuro: M5 Risco (Score), Cobrança, Relatórios → só ouvem eventos (ADR-0009
 | **M0 Núcleo** | tipos de valor, funções puras, infraestrutura de eventos/auditoria/anexos | nada | conter regra específica de empréstimo além das funções de cálculo |
 | **M1 Pessoas** | Pessoa, Endereço, ChavePix | M0 | conhecer contratos |
 | **M2 Crédito** | Contrato, Parcela, Parâmetros de encargo | M0, M1 (por id) | registrar dinheiro recebido |
-| **M3 Recebimentos** | Pagamento, Alocação | M0, M2 (interface pública) | alterar contrato diretamente |
-| **M4 Tesouraria** | Conta, Movimentação | M0; ouve M2 e M3 | alterar contratos ou pagamentos |
+| **M3 Recebimentos** | Pagamento, Alocação, Cobrança Pix | M0, M1, M2, M4 (interface pública; ADR-0018) | alterar contrato diretamente |
+| **M4 Tesouraria** | Conta, Movimentação | M0, M1 (interface pública); ouve M2 e M3 | alterar contratos ou pagamentos |
 | **M6 Acesso** | Usuário, Papel, Sessão, AcessoPortal, RegistroAcesso | M0, M1 (por id) | conter regra financeira |
-| **Portal** | nada (só lê) | interfaces de consulta de M1–M3 | gravar |
+| **Portal** | nada (só lê; a cobrança Pix é gravada por M3, ADR-0018) | interfaces de consulta de M1–M3 | gravar |
 
 **Regra de dependência:** só no sentido das setas. Sentido contrário = **evento**. Um módulo só acessa outro pela sua **interface pública** (serviço/consulta exportados), nunca pelas tabelas.
 

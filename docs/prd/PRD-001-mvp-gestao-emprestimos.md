@@ -47,7 +47,7 @@ O cliente não tem como consultar a própria situação sem perguntar.
 - Quitação antecipada **sem desconto**.
 - Pagamentos com método, comprovante, conferência e estorno.
 - Conta base (tesouraria) com extrato e indicadores.
-- Portal do cliente (somente leitura).
+- Portal do cliente (somente leitura, exceto a cobrança Pix, RF-65 a RF-67).
 - ~~Importação do histórico da planilha.~~ **V2 (24/11/2026): fora do MVP**; lançamentos manuais no primeiro momento.
 
 ### Fora do MVP (futuro)
@@ -110,6 +110,9 @@ IDs estáveis: agentes devem citá-los em commits/PRs.
 - **RF-62** CLIENTE vê, por contrato: valor emprestado, total a pagar, total pago, saldo, próxima parcela (data e valor), todas as parcelas com status, pagamentos registrados (data, valor, método) e encargos, se houver atraso.
 - **RF-63** CLIENTE **não** vê: dados de outros clientes, observações internas, tesouraria, parâmetros, auditoria. Como o acesso é só por CPF, o portal também **não exibe** dados pessoais sensíveis: endereço, telefone, e-mail, chaves PIX, CPF completo (mascarado) e comprovantes.
 - **RF-64** Linguagem simples e direta (ex.: "Próxima parcela: R$ 1.149,83 em 15/12/2026").
+- **RF-65** CLIENTE gera, no contrato ativo, o Pix copia e cola da próxima parcela ou do total vencido, com encargos, válido no dia (28/11/2026, [ADR-0018](../adr/0018-cobranca-pix-no-portal.md)).
+- **RF-66** CLIENTE avisa que pagou; o aviso vira pagamento pendente de conferência e não altera saldo até o ADMIN confirmar (RF-21).
+- **RF-67** ADMIN vincula a chave Pix da conta que recebe; sem chave, o portal não oferece a cobrança. O copia e cola é a única exibição da chave (exceção ao RF-63).
 
 ### Importação
 - **RF-70** **[V2: fora do MVP, 24/11/2026]** Importar a planilha histórica: cada linha → Pessoa + Contrato (+ pagamentos consolidados). Linhas inconsistentes entram como PERSONALIZADO numa lista "a revisar".
@@ -169,9 +172,9 @@ IDs estáveis: agentes devem citá-los em commits/PRs.
 
 ### Acesso (RN-A)
 - **RN-A01** Dois papéis: ADMIN e CLIENTE ([ADR-0007](../adr/0007-controle-de-acesso-por-papeis.md)).
-- **RN-A02** CLIENTE só lê; só acessa dados da Pessoa vinculada ao seu usuário.
+- **RN-A02** CLIENTE só lê, exceto RF-65 e RF-66; só acessa dados da Pessoa vinculada ao seu usuário.
 - **RN-A03** Toda ação de ADMIN que altera dados é auditada.
-- **RN-A04** CLIENTE acessa o portal **somente com o CPF**, sem senha nem outro fator. O acesso é de **leitura** e só funciona para pessoas com acesso habilitado (RF-60). Proteções invisíveis ao cliente: limite de consultas por IP (10 por minuto, decisão do PM de 24/11), mensagem genérica quando o CPF não existe, registro de cada acesso. *(Risco conhecido: ver legal L-08.)*
+- **RN-A04** CLIENTE acessa o portal **somente com o CPF**, sem senha nem outro fator. O acesso é de **leitura** (exceto RF-65/66) e só funciona para pessoas com acesso habilitado (RF-60). Proteções invisíveis ao cliente: limite de consultas por IP (10 por minuto, decisão do PM de 24/11), mensagem genérica quando o CPF não existe, registro de cada acesso. *(Risco conhecido: ver legal L-08.)*
 - **RN-A05** ADMIN acessa com **login e senha**, sem 2º fator no MVP.
 
 ## 7. Requisitos não funcionais

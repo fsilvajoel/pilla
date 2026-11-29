@@ -53,6 +53,12 @@ Fonte única dos nomes usados no código ([ADR-0012](adr/0012-idioma-codigo-ingl
 | Comprovante | `receipt` (arquivo: `Attachment`) | |
 | Identificador da transação PIX | `pixEndToEndId` | |
 | Estorno | `reversal` (`reverse`) | |
+| Cobrança Pix | `PixCharge` | ADR-0018 |
+| Opção da cobrança | `PixChargeOption`: `NEXT_INSTALLMENT` \| `OVERDUE_TOTAL` | próxima parcela; total vencido |
+| Aviso de pagamento | `notify` | portal; vira `PENDING_REVIEW` |
+| Identificador da cobrança | `txid` | |
+| Copia e cola | `brCode` | |
+| Canal do pagamento | `PaymentChannel`: `ADMIN` \| `PORTAL` | |
 | Conta base | `Account` | |
 | Movimentação | `LedgerEntry` | |
 | Aporte / Retirada | `CAPITAL_IN` / `CAPITAL_OUT` | |

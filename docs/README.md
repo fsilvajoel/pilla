@@ -55,6 +55,9 @@ Fluxo: **PRD** define a necessidade → **RFC** propõe a solução → as decis
 | [0013](adr/0013-estado-no-frontend.md) | Gerenciamento de estado no frontend | Aceito |
 | [0014](adr/0014-orquestracao-por-feature.md) | Orquestração dos agentes por feature | Substituída por ADR-0015 |
 | [0015](adr/0015-harness-ada-externo-agnostico.md) | Harness Ada externo e agnóstico ao modelo | Aceito (suspenso na entrega do MVP) |
+| [0016](adr/0016-issues-do-github-em-ptbr-espelhando-docs.md) | Issues do GitHub em pt-BR espelhando os docs | Aceito (V2) |
+| [0017](adr/0017-estrategia-de-testes.md) | Estratégia de testes: quando usar TDD e contrato primeiro | Aceito |
+| [0018](adr/0018-cobranca-pix-no-portal.md) | Cobrança Pix no portal com aviso de pagamento | Aceito |
 
 ### Glossário
 - [Glossário português → código](glossario.md) — nomes obrigatórios no código
