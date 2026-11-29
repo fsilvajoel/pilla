@@ -124,7 +124,7 @@ export function PortalPix({ loanId, pix }: Props): ReactElement | null {
                   <p className="text-sm text-muted-foreground">{t.installments(item.installmentNumbers)}</p>
                   <Button
                     type="button"
-                    className="h-12 w-full text-base"
+                    className="h-auto min-h-12 w-full whitespace-normal text-base"
                     disabled={busy !== null}
                     onClick={() => void generate(item.option)}
                   >
