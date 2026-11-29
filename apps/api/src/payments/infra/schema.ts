@@ -33,7 +33,8 @@ export const payments = paymentsSchema.table(
     rejectedBy: uuid("rejected_by"),
     rejectionReason: text("rejection_reason"),
     createdAt: instant("created_at").notNull().defaultNow(),
-    createdBy: uuid("created_by").notNull(),
+    // Nulo só no canal PORTAL, onde o autor é a própria pessoa (E18 D7); o CHECK abaixo garante.
+    createdBy: uuid("created_by"),
     updatedAt: instant("updated_at").notNull().defaultNow(),
     version: integer("version").notNull().default(1),
   },
@@ -51,7 +52,13 @@ export const payments = paymentsSchema.table(
     unique("payments_idempotency_key_key").on(t.idempotencyKey),
     check("payments_amount_cents_check", sql`${t.amountCents} > 0`),
     check("payments_method_check", sql`${t.method} IN ('PIX', 'BOLETO', 'CASH', 'BANK_TRANSFER')`),
-    check("payments_channel_check", sql`${t.channel} IN ('ADMIN')`),
+    check("payments_channel_check", sql`${t.channel} IN ('ADMIN', 'PORTAL')`),
+    // E18 D7: created_by nulo se e só se o canal é PORTAL.
+    check("payments_created_by_channel_check", sql`(${t.createdBy} IS NULL) = (${t.channel} = 'PORTAL')`),
+    // E18 D6: no máximo um aviso do portal em conferência por contrato.
+    uniqueIndex("payments_portal_pending_review_loan_key")
+      .on(t.loanId)
+      .where(sql`${t.status} = 'PENDING_REVIEW' AND ${t.channel} = 'PORTAL'`),
     check("payments_status_check", sql`${t.status} IN ('PENDING_REVIEW', 'CONFIRMED', 'REVERSED', 'REJECTED')`),
   ],
 );
@@ -88,3 +95,35 @@ export const paymentAllocations = paymentsSchema.table(
 );
 
 export type PaymentAllocationRow = typeof paymentAllocations.$inferSelect;
+
+// Cobrança Pix gerada no portal (ADR-0018, RFC-005 §5). Contrato, pessoa e conta são de outros módulos: só uuid, sem FK
+// (ADR-0002). O valor fica congelado na geração; `payment_id` liga ao aviso de pagamento (E18 D6).
+export const pixCharges = paymentsSchema.table(
+  "pix_charges",
+  {
+    id: uuid("id").primaryKey(),
+    loanId: uuid("loan_id").notNull(),
+    personId: uuid("person_id").notNull(),
+    accountId: uuid("account_id").notNull(),
+    option: text("option").notNull(),
+    amountCents: cents("amount_cents").notNull(),
+    txid: text("txid").notNull(),
+    chargeDate: date("charge_date").notNull(),
+    brCode: text("br_code").notNull(),
+    paymentId: uuid("payment_id").references(() => payments.id),
+    createdAt: instant("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    unique("pix_charges_txid_key").on(t.txid),
+    unique("pix_charges_payment_id_key").on(t.paymentId),
+    // Só a cobrança ainda sem aviso é única no dia: depois do "já paguei" a próxima cobrança é outra (ADR-0018).
+    uniqueIndex("pix_charges_day_key")
+      .on(t.loanId, t.option, t.amountCents, t.chargeDate, t.accountId)
+      .where(sql`${t.paymentId} IS NULL`),
+    index("pix_charges_person_id_charge_date_idx").on(t.personId, t.chargeDate),
+    check("pix_charges_amount_cents_check", sql`${t.amountCents} > 0`),
+    check("pix_charges_option_check", sql`${t.option} IN ('NEXT_INSTALLMENT', 'OVERDUE_TOTAL')`),
+  ],
+);
+
+export type PixChargeRow = typeof pixCharges.$inferSelect;
