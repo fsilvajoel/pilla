@@ -5,7 +5,7 @@ Decisões: [E18.md](../E18.md) (D4, D6, D7).
 ## Escopo
 - `payments.pix_charges`: `id`, `loan_id`, `person_id`, `account_id`, `option`, `amount_cents > 0`, `txid` único,
   `charge_date`, `br_code`, `payment_id` nulo único (FK), `created_at`. Única por (`loan_id`, `option`, `amount_cents`,
-  `charge_date`, `account_id`).
+  `charge_date`, `account_id`) enquanto `payment_id` é nulo (índice parcial).
 - `payments`: `channel` aceita `PORTAL`; `created_by` nulo só em `PORTAL` (CHECK); índice único parcial em `loan_id`
   onde `PENDING_REVIEW` e `PORTAL`. Migração `payments/0002`.
 - `treasury/public`: chave vinculada e situação da conta. `people/public`: chave Pix com nome e cidade do dono.

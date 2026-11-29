@@ -141,7 +141,7 @@
 `id`, `payment_id FK`, `loan_id uuid`, `installment_id uuid`, `late_charges_cents`, `interest_cents`, `principal_cents` (todos `>= 0`), `reversed_at timestamptz null`, `created_at` · índices `(installment_id) WHERE reversed_at IS NULL`, `(loan_id)`.
 > Valor pago de uma parcela = soma das alocações não estornadas (calculado).
 
-**pix_charges** (ADR-0018): `id`, `loan_id uuid`, `person_id uuid`, `account_id uuid`, `option` (`NEXT_INSTALLMENT`, `OVERDUE_TOTAL`), `amount_cents > 0`, `txid text unique`, `charge_date date`, `br_code text`, `payment_id FK null unique`, `created_at` · `UNIQUE (loan_id, option, amount_cents, charge_date, account_id)`.
+**pix_charges** (ADR-0018): `id`, `loan_id uuid`, `person_id uuid`, `account_id uuid`, `option` (`NEXT_INSTALLMENT`, `OVERDUE_TOTAL`), `amount_cents > 0`, `txid text unique`, `charge_date date`, `br_code text`, `payment_id FK null unique`, `created_at` · `UNIQUE (loan_id, option, amount_cents, charge_date, account_id) WHERE payment_id IS NULL`.
 
 ## 6. `treasury`
 

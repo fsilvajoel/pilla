@@ -14,7 +14,8 @@ pagamento. Confirmação automática exige API de banco ou provedor de pagamento
 1. O pilla monta o **Pix copia e cola estático** (BR Code) no servidor, sem serviço externo e sem biblioteca nova.
    Valor, recebedor e `txid` vêm do servidor; o navegador só escolhe o contrato e a opção.
 2. A cobrança fica gravada em `payments.pix_charges`. Valor congelado na geração; vale até o fim do dia (Brasília).
-   A mesma escolha com o mesmo valor, no mesmo dia, devolve a mesma cobrança.
+   A mesma escolha com o mesmo valor, no mesmo dia, devolve a mesma cobrança enquanto ela não foi avisada; depois do
+   aviso, a próxima cobrança é outra, com outro `txid`.
 3. Opções: próxima parcela em aberto (`NEXT_INSTALLMENT`) ou todas as vencidas (`OVERDUE_TOTAL`), com encargos.
 4. "Já paguei" cria um pagamento `PENDING_REVIEW`, `method PIX`, `channel PORTAL`. **Não altera saldo**: o dinheiro só
    conta depois que o ADMIN confere no extrato e confirma (RF-21). Auditoria com `actor_type CLIENT`.
