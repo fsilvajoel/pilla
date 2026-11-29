@@ -2,6 +2,7 @@ import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 import type { Database } from "../../db/database";
 import {
+  findPaymentById,
   insertPaymentWithAudit,
   markPaymentConfirmed,
   markPaymentRejected,
@@ -62,5 +63,12 @@ describe("marcações de status: banco que devolve zero linhas", () => {
     await expect(markPaymentReversed(tx, "x", { reversedAt: at, reversedBy: "u", reason: "r" })).rejects.toThrow(
       "payment reverse returned no row",
     );
+  });
+});
+
+describe("findPaymentById: pagamento inexistente", () => {
+  it("returns null when no row matches", async () => {
+    const tx = { select: () => ({ from: () => ({ where: () => empty }) }) } as unknown as PgDatabase<PgQueryResultHKT>;
+    expect(await findPaymentById(tx, "x")).toBeNull();
   });
 });

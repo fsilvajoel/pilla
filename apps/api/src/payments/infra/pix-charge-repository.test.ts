@@ -1,3 +1,4 @@
+import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { insertRow, testIds } from "../../db/table-contract";
 import { migratedTestDb, type MigratedTestDb } from "../../db/test-db";
@@ -160,5 +161,25 @@ describe("pix-charge-repository", () => {
     expect(await countPortalNoticesOfDay(handle.db, person, "2026-11-28")).toBe(2);
     expect(await countPortalNoticesOfDay(handle.db, person, "2026-11-27")).toBe(1);
     expect(await countPortalNoticesOfDay(handle.db, id(), "2026-11-28")).toBe(0);
+  });
+});
+
+// Banco falso que devolve zero linhas: defesas que o banco real não alcança.
+describe("pix-charge-repository: banco que devolve zero linhas", () => {
+  const empty = Promise.resolve([] as never[]);
+
+  it("fails when neither the insert nor the reread returns the charge", async () => {
+    const db = {
+      insert: () => ({ values: () => ({ onConflictDoNothing: () => ({ returning: () => empty }) }) }),
+      select: () => ({ from: () => ({ where: () => empty }) }),
+    } as unknown as PgDatabase<PgQueryResultHKT>;
+    await expect(insertPixChargeOnce(db, charge())).rejects.toThrow("pix charge insert returned no row");
+  });
+
+  it("counts zero notices when the count returns no row", async () => {
+    const db = {
+      select: () => ({ from: () => ({ innerJoin: () => ({ where: () => empty }) }) }),
+    } as unknown as PgDatabase<PgQueryResultHKT>;
+    expect(await countPortalNoticesOfDay(db, id(), "2026-11-28")).toBe(0);
   });
 });

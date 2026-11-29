@@ -18,7 +18,8 @@ export interface PixProvider {
 /** Pix copia e cola estático montado no servidor, sem serviço externo (ADR-0018 item 1). */
 export class StaticPixProvider implements PixProvider {
   createCharge(input: PixChargeInput): Promise<PixChargeResult> {
-    try {
+    // Erro lançado dentro do executor vira rejeição da promessa.
+    return new Promise((resolve) => {
       const txid = txidFromUuid(input.chargeId);
       const brCode = buildBrCode({
         key: input.receiver.key,
@@ -27,9 +28,7 @@ export class StaticPixProvider implements PixProvider {
         amountCents: input.amountCents,
         txid,
       });
-      return Promise.resolve({ txid, brCode });
-    } catch (error) {
-      return Promise.reject(error instanceof Error ? error : new Error("pix charge failed"));
-    }
+      resolve({ txid, brCode });
+    });
   }
 }

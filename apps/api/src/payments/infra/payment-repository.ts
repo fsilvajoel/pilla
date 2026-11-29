@@ -86,6 +86,12 @@ export async function selectPaymentPage(db: Database, params: PaymentPageParams)
 
 export type NewAllocationRow = typeof paymentAllocations.$inferInsert;
 
+/** Pagamento por id, sem travar a linha. */
+export async function findPaymentById(db: PgDatabase<PgQueryResultHKT>, id: string): Promise<PaymentRow | null> {
+  const rows = await db.select().from(payments).where(eq(payments.id, id));
+  return rows[0] ?? null;
+}
+
 /** Lê o pagamento travando a linha até o fim da transação de quem chama (confirmação, E11 D4). */
 export async function findPaymentForUpdate(tx: PgDatabase<PgQueryResultHKT>, id: string): Promise<PaymentRow | null> {
   const rows = await tx.select().from(payments).where(eq(payments.id, id)).for("update");
@@ -201,12 +207,9 @@ export async function findTxidsByPaymentIds(
 ): Promise<Map<string, string>> {
   if (paymentIds.length === 0) return new Map();
   const rows = await db
-    .select({ paymentId: pixCharges.paymentId, txid: pixCharges.txid })
+    .select({ paymentId: payments.id, txid: pixCharges.txid })
     .from(pixCharges)
+    .innerJoin(payments, eq(payments.id, pixCharges.paymentId))
     .where(inArray(pixCharges.paymentId, [...paymentIds]));
-  const found = new Map<string, string>();
-  for (const row of rows) {
-    if (row.paymentId !== null) found.set(row.paymentId, row.txid);
-  }
-  return found;
+  return new Map(rows.map((row) => [row.paymentId, row.txid]));
 }

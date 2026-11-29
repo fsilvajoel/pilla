@@ -36,7 +36,7 @@ import {
   isPendingNoticeConflict,
   lockPersonNotices,
 } from "../infra/portal-notice-repository";
-import { findPaymentForUpdate } from "../infra/payment-repository";
+import { findPaymentById } from "../infra/payment-repository";
 import type { PixChargeRow } from "../infra/schema";
 import { confirmedAllocationsByLoan } from "../public/confirmed-allocations";
 
@@ -177,7 +177,8 @@ export class PortalPixService {
       const charge = await findPixChargeById(tx, chargeId, true);
       if (charge === null) throw notFound();
       if (charge.paymentId !== null) {
-        const payment = await findPaymentForUpdate(tx, charge.paymentId);
+        // Sem trava: a conferência trava pagamento e depois contrato; travar aqui na ordem inversa daria deadlock.
+        const payment = await findPaymentById(tx, charge.paymentId);
         if (payment?.status !== "PENDING_REVIEW") throw alreadyNotified();
         return pixNoticeResponse.parse({ paymentId: payment.id, status: "PENDING_REVIEW" });
       }
