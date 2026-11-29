@@ -1,12 +1,15 @@
 import {
   accountEntryResponse,
   accountListResponse,
+  accountSummarySchema,
   accountStatementResponse,
   treasurySummaryResponse,
   type AccountEntryRequest,
   type AccountEntryResponse,
   type AccountListResponse,
+  type AccountPixKeyRequest,
   type AccountStatementResponse,
+  type AccountSummary,
   type TreasurySummaryResponse,
 } from "@pilla/schemas";
 import { apiFetch } from "./client";
@@ -24,6 +27,21 @@ export interface AccountStatementParams {
 /** GET /accounts: contas com saldo derivado (RF-31, RN-T01). */
 export function listAccounts(): Promise<AccountListResponse> {
   return apiFetch({ path: "/accounts", schema: accountListResponse });
+}
+
+/** PUT /accounts/{id}/pix-key: vincula ou desvincula (`null`) a chave Pix da conta (RF-67); `version` vai em `If-Match`. */
+export function setAccountPixKey(
+  accountId: string,
+  version: number,
+  body: AccountPixKeyRequest,
+): Promise<AccountSummary> {
+  return apiFetch({
+    method: "PUT",
+    path: `/accounts/${accountId}/pix-key`,
+    body,
+    headers: { "if-match": String(version) },
+    schema: accountSummarySchema,
+  });
 }
 
 /** POST /accounts/{id}/entries: aporte, retirada ou ajuste (RF-30); a mesma `Idempotency-Key` repete o mesmo lançamento (E12 D4). */
