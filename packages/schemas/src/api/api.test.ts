@@ -36,6 +36,7 @@ import { importReportResponse } from "./imports/import-report";
 import { problemSchema } from "./problem";
 import { accountEntryRequest, accountEntryResponse } from "./treasury/account-entry";
 import { accountStatementQuery, accountStatementResponse } from "./treasury/account-statement";
+import { accountPixKeyRequest } from "./treasury/account-pix-key";
 import { accountListResponse } from "./treasury/account-summary";
 import { searchQuery, searchResponse } from "./core/search";
 import { treasurySummaryQuery, treasurySummaryResponse } from "./treasury/treasury-summary";
@@ -376,6 +377,12 @@ const cases: BodyCase[] = [
     invalid: { type: "DISBURSEMENT", amountCents: -100, entryDate: "02/01/2027", justification: "  " },
   },
   {
+    name: "accountPixKeyRequest",
+    schema: accountPixKeyRequest,
+    body: { pixKeyId: id(9) },
+    invalid: { pixKeyId: "abc" },
+  },
+  {
     name: "createPersonRequest",
     schema: createPersonRequest,
     body: { fullName: "Maria da Silva", cpf: "52998224725", phone: "+5511987654321" },
@@ -620,7 +627,9 @@ const cases: BodyCase[] = [
   {
     name: "accountListResponse",
     schema: accountListResponse,
-    body: { items: [{ id: id(4), name: "Conta principal", active: true, balanceCents: 1000000 }] },
+    body: {
+      items: [{ id: id(4), name: "Conta principal", active: true, balanceCents: 1000000, pixKeyId: null, version: 1 }],
+    },
     invalid: { items: [{ id: id(4), name: "", active: true }] },
   },
   {

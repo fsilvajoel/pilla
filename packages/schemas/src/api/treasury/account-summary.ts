@@ -9,6 +9,10 @@ export const accountSummarySchema = z.strictObject({
   active: z.boolean(),
   /** Saldo derivado: soma dos lançamentos da conta (ADR-0005), com sinal. */
   balanceCents: balanceCentsSchema,
+  /** Chave Pix da conta (RF-67, ADR-0018); `null` quando não há chave vinculada. */
+  pixKeyId: idSchema.nullable(),
+  /** Versão para o `If-Match` de PUT /accounts/{id}/pix-key. */
+  version: z.int().positive(),
 });
 export type AccountSummary = z.infer<typeof accountSummarySchema>;
 

@@ -31,7 +31,7 @@ afterEach(() => {
 
 describe("treasury client", () => {
   it("listAccounts chama GET /accounts", async () => {
-    respond({ items: [{ id: ID, name: "Caixa", active: true, balanceCents: 1000 }] });
+    respond({ items: [{ id: ID, name: "Caixa", active: true, balanceCents: 1000, pixKeyId: null, version: 1 }] });
     const res = await listAccounts();
     expect(last().url).toBe("http://api.test/accounts");
     expect(res.items[0]?.balanceCents).toBe(1000);
