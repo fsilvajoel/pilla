@@ -20,6 +20,8 @@ const item = {
   amountCents: 115000,
   method: "PIX",
   status: "PENDING_REVIEW",
+  channel: "ADMIN",
+  txid: null,
   isRecovery: false,
   version: 1,
   createdAt: "2026-11-20T12:00:00-03:00",
@@ -71,6 +73,12 @@ describe("paymentListItemSchema", () => {
     ["isRecovery", "no"],
   ])("C30 (A15): rejects %s = %j", (key, value) => {
     expect(paymentListItemSchema.safeParse({ ...item, [key]: value }).success).toBe(false);
+  });
+
+  it("E18-F05: accepts a PORTAL item with txid and rejects a bad txid or channel", () => {
+    expect(paymentListItemSchema.safeParse({ ...item, channel: "PORTAL", txid: "ABCDEF12345678" }).success).toBe(true);
+    expect(paymentListItemSchema.safeParse({ ...item, txid: "abc" }).success).toBe(false);
+    expect(paymentListItemSchema.safeParse({ ...item, channel: "OTHER" }).success).toBe(false);
   });
 
   it("C31 (A15): is strict", () => {

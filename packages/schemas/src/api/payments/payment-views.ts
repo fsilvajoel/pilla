@@ -5,6 +5,7 @@ import {
   instantSchema,
   isoDateSchema,
   loanNumberSchema,
+  pixTxidSchema,
   positiveCentsSchema,
 } from "../../common";
 import { loanStatusSchema } from "../lending/loan-views";
@@ -13,6 +14,10 @@ import { paymentMethodSchema } from "./create-payment";
 /** Situação do pagamento (RFC-005 §5). */
 export const paymentStatusSchema = z.enum(["PENDING_REVIEW", "CONFIRMED", "REVERSED", "REJECTED"]);
 export type PaymentStatus = z.infer<typeof paymentStatusSchema>;
+
+/** Origem do pagamento: lançado pelo admin ou avisado pelo portal ("já paguei", ADR-0018). */
+export const paymentChannelSchema = z.enum(["ADMIN", "PORTAL"]);
+export type PaymentChannel = z.infer<typeof paymentChannelSchema>;
 
 /** Um pagamento nas listas (RFC-004 §3); número do contrato e nome da pessoa vêm dos módulos donos. */
 export const paymentListItemSchema = z.strictObject({
@@ -26,6 +31,9 @@ export const paymentListItemSchema = z.strictObject({
   amountCents: positiveCentsSchema,
   method: paymentMethodSchema,
   status: paymentStatusSchema,
+  channel: paymentChannelSchema,
+  /** txid da cobrança Pix do aviso, para achar no extrato; nulo fora do portal. */
+  txid: pixTxidSchema.nullable(),
   isRecovery: z.boolean(),
   /** Versão para o `If-Match` de confirmar, rejeitar e estornar. */
   version: z.int().positive(),
