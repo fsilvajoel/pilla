@@ -57,9 +57,14 @@ export function PortalPix({ loanId, pix }: Props): ReactElement | null {
     setBusy(option);
     setError(null);
     setCopyStatus("");
-    const result = await createPixChargeAction(loanId, option);
+    // Rede caída: a action rejeita; o botão não pode ficar travado.
+    const result = await createPixChargeAction(loanId, option).catch(() => null);
     busyRef.current = false;
     setBusy(null);
+    if (result === null) {
+      setError(t.errors.generic);
+      return;
+    }
     if (result.ok) setCharge(result.data);
     else if (result.alreadyNotified) goPending();
     else setError(result.message);
@@ -82,9 +87,14 @@ export function PortalPix({ loanId, pix }: Props): ReactElement | null {
     busyRef.current = true;
     setBusy("notify");
     setError(null);
-    const result = await notifyPixChargeAction(chargeId);
+    // Rede caída: a action rejeita; o botão não pode ficar travado.
+    const result = await notifyPixChargeAction(chargeId).catch(() => null);
     busyRef.current = false;
     setBusy(null);
+    if (result === null) {
+      setError(t.errors.generic);
+      return;
+    }
     if (result.ok || result.alreadyNotified) {
       goPending();
       return;
