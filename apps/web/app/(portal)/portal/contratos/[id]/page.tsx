@@ -5,9 +5,17 @@ import { notFound, redirect } from "next/navigation";
 import type { ReactElement } from "react";
 import { PortalInstallments } from "@/components/portal/portal-installments";
 import { PortalPayments } from "@/components/portal/portal-payments";
+import { PortalPix } from "@/components/portal/portal-pix";
 import { PortalSituationBadge } from "@/components/portal/portal-situation-badge";
 import { PortalSummary } from "@/components/portal/portal-summary";
-import { getPortalLoan, PORTAL_COOKIE, PORTAL_EXPIRED_PATH, type PortalLoanDetailResponse } from "@/lib/api/portal";
+import {
+  getPortalLoan,
+  getPortalPixOptions,
+  PORTAL_COOKIE,
+  PORTAL_EXPIRED_PATH,
+  type PortalLoanDetailResponse,
+  type PortalPixOptionsResponse,
+} from "@/lib/api/portal";
 import { ApiProblem } from "@/lib/api/problem";
 import { formatDate, formatReais } from "@/lib/portal-format";
 import { portalTexts } from "@/lib/portal-texts";
@@ -29,6 +37,14 @@ export default async function PortalLoanPage({ params }: PageProps): Promise<Rea
     // 404 igual para contrato inexistente e de outro cliente (D10).
     if (error instanceof ApiProblem && error.status === 404) notFound();
     throw error;
+  }
+
+  // Falha no Pix não derruba a página: o bloco só deixa de aparecer (E18-F04).
+  let pix: PortalPixOptionsResponse | null = null;
+  try {
+    pix = await getPortalPixOptions(store.get(PORTAL_COOKIE)?.value, id);
+  } catch {
+    pix = null;
   }
 
   const t = portalTexts.detail;
@@ -57,6 +73,7 @@ export default async function PortalLoanPage({ params }: PageProps): Promise<Rea
           {t.lateCharges(formatReais(loan.lateChargesCents))}
         </p>
       )}
+      {pix !== null && loan.situation !== "PAID_OFF" && <PortalPix loanId={id} pix={pix} />}
       <PortalInstallments installments={loan.installments} />
       <PortalPayments payments={loan.payments} />
     </div>
