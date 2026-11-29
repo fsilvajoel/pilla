@@ -29,6 +29,12 @@ describe("crc16Ccitt", () => {
   it("A1: matches the CCITT-FALSE check vector 123456789 -> 29B1", () => {
     expect(crc16Ccitt("123456789")).toBe("29B1");
   });
+
+  it("confere com o exemplo do Manual do BR Code (E18-F01 A1)", () => {
+    const body =
+      "00020126580014br.gov.bcb.pix0136123e4567-e12b-12d1-a456-4266554400005204000053039865802BR5913Fulano de Tal6008BRASILIA62070503***6304";
+    expect(crc16Ccitt(body)).toBe("1D3D");
+  });
 });
 
 describe("buildBrCode", () => {
