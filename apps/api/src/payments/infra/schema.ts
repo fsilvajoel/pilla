@@ -116,7 +116,10 @@ export const pixCharges = paymentsSchema.table(
   (t) => [
     unique("pix_charges_txid_key").on(t.txid),
     unique("pix_charges_payment_id_key").on(t.paymentId),
-    unique("pix_charges_day_key").on(t.loanId, t.option, t.amountCents, t.chargeDate, t.accountId),
+    // Só a cobrança ainda sem aviso é única no dia: depois do "já paguei" a próxima cobrança é outra (ADR-0018).
+    uniqueIndex("pix_charges_day_key")
+      .on(t.loanId, t.option, t.amountCents, t.chargeDate, t.accountId)
+      .where(sql`${t.paymentId} IS NULL`),
     index("pix_charges_person_id_charge_date_idx").on(t.personId, t.chargeDate),
     check("pix_charges_amount_cents_check", sql`${t.amountCents} > 0`),
     check("pix_charges_option_check", sql`${t.option} IN ('NEXT_INSTALLMENT', 'OVERDUE_TOTAL')`),

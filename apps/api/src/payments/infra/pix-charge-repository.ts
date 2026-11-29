@@ -1,4 +1,4 @@
-import { and, count, eq, isNull } from "drizzle-orm";
+import { and, count, eq, isNull, sql } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { payments, pixCharges, type PixChargeRow } from "./schema";
 
@@ -6,7 +6,7 @@ type Db = PgDatabase<PgQueryResultHKT>;
 
 export type NewPixChargeRow = typeof pixCharges.$inferInsert;
 
-/** Os cinco campos que identificam a cobrança do dia (chave única, ADR-0018). */
+/** Os cinco campos que identificam a cobrança do dia ainda sem aviso (índice único parcial, ADR-0018). */
 export type PixChargeDayKey = {
   readonly loanId: string;
   readonly option: string;
@@ -22,9 +22,10 @@ const sameDay = (key: PixChargeDayKey) =>
     eq(pixCharges.amountCents, key.amountCents),
     eq(pixCharges.chargeDate, key.chargeDate),
     eq(pixCharges.accountId, key.accountId),
+    isNull(pixCharges.paymentId),
   );
 
-/** Cobrança já gerada para o contrato, opção, valor, dia e conta; `null` se ainda não existe. */
+/** Cobrança sem aviso do contrato, opção, valor, dia e conta; `null` se não existe (a já avisada não é reaproveitada). */
 export async function findPixChargeByDay(db: Db, key: PixChargeDayKey): Promise<PixChargeRow | null> {
   const rows = await db.select().from(pixCharges).where(sameDay(key));
   return rows[0] ?? null;
@@ -46,6 +47,7 @@ export async function insertPixChargeOnce(db: Db, row: NewPixChargeRow): Promise
         pixCharges.chargeDate,
         pixCharges.accountId,
       ],
+      where: sql`${pixCharges.paymentId} IS NULL`,
     })
     .returning();
   const stored = inserted[0] ?? (await findPixChargeByDay(db, row));

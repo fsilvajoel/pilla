@@ -1,5 +1,5 @@
 {
-  "id": "b03fb71a-017b-4b91-a29e-044b29c8ccd6",
+  "id": "a5eb3730-e17f-4644-8a35-26dc64d038b7",
   "prevId": "794a7121-de18-4624-a485-09453d67ba85",
   "version": "7",
   "dialect": "postgresql",
@@ -531,6 +531,46 @@
         }
       },
       "indexes": {
+        "pix_charges_day_key": {
+          "name": "pix_charges_day_key",
+          "columns": [
+            {
+              "expression": "loan_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "option",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "amount_cents",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "charge_date",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "account_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"payments\".\"pix_charges\".\"payment_id\" IS NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "pix_charges_person_id_charge_date_idx": {
           "name": "pix_charges_person_id_charge_date_idx",
           "columns": [
@@ -583,17 +623,6 @@
           "nullsNotDistinct": false,
           "columns": [
             "payment_id"
-          ]
-        },
-        "pix_charges_day_key": {
-          "name": "pix_charges_day_key",
-          "nullsNotDistinct": false,
-          "columns": [
-            "loan_id",
-            "option",
-            "amount_cents",
-            "charge_date",
-            "account_id"
           ]
         }
       },

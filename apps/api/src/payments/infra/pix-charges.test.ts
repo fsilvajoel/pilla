@@ -64,7 +64,7 @@ describe("payments.pix_charges and PORTAL channel (E18-F02)", () => {
 
   it("A1: has the indexes of pix_charges", async () => {
     expect(await indexesOf(client, "payments", "pix_charges")).toEqual([
-      "CREATE UNIQUE INDEX pix_charges_day_key ON payments.pix_charges USING btree (loan_id, option, amount_cents, charge_date, account_id)",
+      "CREATE UNIQUE INDEX pix_charges_day_key ON payments.pix_charges USING btree (loan_id, option, amount_cents, charge_date, account_id) WHERE (payment_id IS NULL)",
       "CREATE UNIQUE INDEX pix_charges_payment_id_key ON payments.pix_charges USING btree (payment_id)",
       "CREATE INDEX pix_charges_person_id_charge_date_idx ON payments.pix_charges USING btree (person_id, charge_date)",
       "CREATE UNIQUE INDEX pix_charges_pkey ON payments.pix_charges USING btree (id)",

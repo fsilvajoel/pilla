@@ -110,6 +110,28 @@ describe("pix-charge-repository", () => {
     expect(await linkPixChargeToPayment(handle.db, row.id, id())).toBeNull();
   });
 
+  it("A4: a linked charge is not reused; the same key gives a new charge", async () => {
+    const first = await insertPixChargeOnce(handle.db, charge());
+    const paymentId = id();
+    await insertRow(handle.client, "payments.payments", {
+      id: paymentId,
+      loan_id: first.loanId,
+      person_id: first.personId,
+      account_id: first.accountId,
+      paid_at: first.chargeDate,
+      amount_cents: first.amountCents,
+      method: "PIX",
+      channel: "PORTAL",
+      status: "PENDING_REVIEW",
+      created_by: null,
+    });
+    await linkPixChargeToPayment(handle.db, first.id, paymentId);
+    expect(await findPixChargeByDay(handle.db, charge())).toBeNull();
+    const second = await insertPixChargeOnce(handle.db, charge());
+    expect(second.id).not.toBe(first.id);
+    expect((await insertPixChargeOnce(handle.db, charge())).id).toBe(second.id);
+  });
+
   it("A2: counts the portal notices of the person on the day, only linked charges", async () => {
     const person = "01970000-0000-7000-8000-0000000000b1";
     const link = async (fields: Partial<NewPixChargeRow>, linked: boolean): Promise<void> => {
