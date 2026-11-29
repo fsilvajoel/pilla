@@ -4,6 +4,12 @@ import { cpfSchema, loanNumberSchema, phoneSchema } from "../common";
 import { adminLoginRequest } from "./access/admin-login";
 import { adminMeResponse } from "./access/admin-me";
 import { portalAccessRequest, portalAccessResponse, setPortalAccessRequest } from "./access/portal-access";
+import {
+  pixChargeRequest,
+  pixChargeResponse,
+  pixNoticeResponse,
+  portalPixOptionsResponse,
+} from "./payments/portal-pix";
 import { portalLoanDetailResponse, portalLoanListResponse } from "./access/portal-loans";
 import { createPortalSessionRequest, portalSessionRequest } from "./access/portal-session";
 import { attachmentUploadUrlRequest } from "./core/attachment-upload-url";
@@ -194,6 +200,37 @@ const cases: BodyCase[] = [
     schema: createPortalSessionRequest,
     body: { cpf: "52998224725" },
     invalid: { cpf: "529.982.247-25" },
+  },
+  {
+    name: "pixChargeRequest",
+    schema: pixChargeRequest,
+    body: { option: "NEXT_INSTALLMENT" },
+    invalid: { option: "ALL" },
+  },
+  {
+    name: "portalPixOptionsResponse",
+    schema: portalPixOptionsResponse,
+    body: { options: [], pendingNotice: false },
+    invalid: { options: "nenhuma", pendingNotice: "sim" },
+  },
+  {
+    name: "pixChargeResponse",
+    schema: pixChargeResponse,
+    body: {
+      id: id(1),
+      option: "OVERDUE_TOTAL",
+      amountCents: 12000,
+      txid: "PL0C1D2E3F4A5B",
+      brCode: "000201",
+      chargeDate: "2026-11-28",
+    },
+    invalid: { id: "x", option: "ALL", amountCents: 0, txid: "pl-1", brCode: "", chargeDate: "28/11/2026" },
+  },
+  {
+    name: "pixNoticeResponse",
+    schema: pixNoticeResponse,
+    body: { paymentId: id(1), status: "PENDING_REVIEW" },
+    invalid: { paymentId: "x", status: "CONFIRMED" },
   },
   {
     name: "portalLoanListResponse",
