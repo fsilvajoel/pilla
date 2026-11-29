@@ -32,6 +32,7 @@ import { isActiveAccount } from "../../treasury/public/account-lookup";
 import {
   findPaymentByIdempotencyKey,
   findPaymentForUpdate,
+  findTxidsByPaymentIds,
   insertAllocations,
   insertPaymentWithAudit,
   markAllocationsReversed,
@@ -247,10 +248,14 @@ export class PaymentsService {
     const page = rows.slice(0, query.limit);
     const loanNumbers = await findLoanNumbers(this.db, [...new Set(page.map((row) => row.loanId))]);
     const personNames = await findPersonNames(this.db, [...new Set(page.map((row) => row.personId))]);
+    const txids = await findTxidsByPaymentIds(
+      this.db,
+      page.map((row) => row.id),
+    );
     // Havendo uma linha além da página, o cursor é o id do último item da página.
     const cursors = rows.length > query.limit ? page.slice(-1).map((row) => encodeCursor(row.id)) : [];
     return {
-      items: page.map((row) => toListItem(row, loanNumbers, personNames)),
+      items: page.map((row) => toListItem(row, loanNumbers, personNames, txids)),
       nextCursor: cursors[0] ?? null,
     };
   }
@@ -454,6 +459,8 @@ export class PaymentsService {
 
   private async respond(row: PaymentRow, allocations: readonly PaymentAllocation[]): Promise<PaymentResponse> {
     const loan = await this.loanOf(row.loanId);
-    return toPaymentResponse(row, loan, await findPersonNames(this.db, [row.personId]), allocations);
+    const names = await findPersonNames(this.db, [row.personId]);
+    const txids = await findTxidsByPaymentIds(this.db, [row.id]);
+    return toPaymentResponse(row, loan, names, txids, allocations);
   }
 }

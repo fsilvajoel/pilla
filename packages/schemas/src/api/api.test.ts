@@ -620,6 +620,8 @@ const cases: BodyCase[] = [
       amountCents: 115000,
       method: "PIX",
       status: "PENDING_REVIEW",
+      channel: "ADMIN",
+      txid: null,
       isRecovery: false,
       createdAt: "2026-12-13T12:00:00-03:00",
       confirmedAt: null,

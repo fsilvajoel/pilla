@@ -61,7 +61,21 @@ export function PaymentsTable({ payments, onConfirm, onReject, onReverse }: Paym
         </Link>
       ),
     },
-    { key: "person", header: "Pessoa", cell: (p) => p.personName },
+    {
+      key: "person",
+      header: "Pessoa",
+      cell: (p) => (
+        <div className="flex min-w-0 flex-col items-start gap-1">
+          <span>{p.personName}</span>
+          {p.channel === "PORTAL" && <Badge variant="secondary">Portal</Badge>}
+          {p.txid !== null && (
+            <span className="max-w-full select-all break-all font-mono text-xs text-muted-foreground">
+              txid {p.txid}
+            </span>
+          )}
+        </div>
+      ),
+    },
     { key: "paidAt", header: "Data", cell: (p) => formatDateBr(p.paidAt) },
     { key: "amount", header: "Valor", cell: (p) => money(p.amountCents) },
     { key: "method", header: "Método", cell: (p) => paymentMethodLabel[p.method] },
