@@ -1,13 +1,15 @@
-import { ArrowLeftIcon } from "lucide-react";
+import { ArrowLeftIcon, CalendarIcon } from "lucide-react";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import type { ReactElement } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
 import { PortalInstallments } from "@/components/portal/portal-installments";
 import { PortalPayments } from "@/components/portal/portal-payments";
 import { PortalPix } from "@/components/portal/portal-pix";
-import { PortalSituationBadge } from "@/components/portal/portal-situation-badge";
-import { PortalSummary } from "@/components/portal/portal-summary";
+import { PortalBalancePanel } from "@/components/portal/portal-balance-panel";
 import {
   getPortalLoan,
   getPortalPixOptions,
@@ -48,24 +50,54 @@ export default async function PortalLoanPage({ params }: PageProps): Promise<Rea
   }
 
   const t = portalTexts.detail;
+  const summaryRows: readonly (readonly [string, number])[] = [
+    [t.summary.principal, loan.principalCents],
+    [t.summary.total, loan.totalCents],
+    [t.summary.paid, loan.paidCents],
+  ];
   return (
     <div className="space-y-6">
-      <Link href="/portal/contratos" className="inline-flex items-center gap-2 text-base underline underline-offset-4">
-        <ArrowLeftIcon className="size-4" aria-hidden="true" />
-        {t.back}
-      </Link>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold">{portalTexts.list.contract(loan.loanNumber)}</h1>
-        <PortalSituationBadge situation={loan.situation} />
-      </div>
-      <PortalSummary loan={loan} />
+      <Button asChild variant="ghost" className="h-11 min-h-11 whitespace-normal text-base">
+        <Link href="/portal/contratos">
+          <ArrowLeftIcon aria-hidden="true" />
+          {t.back}
+        </Link>
+      </Button>
+      <PortalBalancePanel
+        heading="h1"
+        loanNumber={loan.loanNumber}
+        situation={loan.situation}
+        outstandingCents={loan.outstandingCents}
+        progress={{ paidCents: loan.paidCents, totalCents: loan.totalCents }}
+      >
+        <Separator className="bg-accent/20" />
+        <dl className="grid gap-3 sm:grid-cols-3">
+          {summaryRows.map(([label, cents]) => (
+            <div key={label} className="flex items-baseline justify-between gap-3 sm:block">
+              <dt className="text-sm text-accent">{label}</dt>
+              <dd className="font-semibold tabular-nums">{formatReais(cents)}</dd>
+            </div>
+          ))}
+        </dl>
+      </PortalBalancePanel>
       {loan.situation === "PAID_OFF" ? (
         <p className="text-lg font-medium">{t.paidOff}</p>
       ) : (
         loan.nextInstallment !== null && (
-          <p className="text-lg font-medium">
-            {t.nextInstallment(formatReais(loan.nextInstallment.amountCents), formatDate(loan.nextInstallment.dueDate))}
-          </p>
+          <Card>
+            <CardContent className="flex items-center gap-3">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground">
+                <CalendarIcon className="size-5" aria-hidden="true" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm text-muted-foreground">{t.nextInstallmentLabel}</p>
+                <p className="text-base font-medium tabular-nums">{formatDate(loan.nextInstallment.dueDate)}</p>
+              </div>
+              <p className="shrink-0 text-xl font-semibold tabular-nums">
+                {formatReais(loan.nextInstallment.amountCents)}
+              </p>
+            </CardContent>
+          </Card>
         )
       )}
       {loan.situation !== "PAID_OFF" && loan.lateChargesCents > 0 && (

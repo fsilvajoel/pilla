@@ -93,7 +93,10 @@ test("E15-F07A A1 (passos 1 a 4) and A3 (no CPF in the HTML or URL): enters with
   await page.getByRole("link", { name: "Ver detalhes" }).click();
   await expect(page).toHaveURL(`/portal/contratos/${loanA.id}`);
   await expect(page.getByRole("heading", { level: 1, name: `Contrato ${loanA.number}` })).toBeVisible();
-  await expect(page.getByText(/^Próxima parcela: R\$ [\d.]+,\d{2} em \d{2}\/\d{2}\/\d{4}\.$/)).toBeVisible();
+  const nextInstallment = page
+    .locator('[data-slot="card"]')
+    .filter({ has: page.getByText("Próxima parcela", { exact: true }) });
+  await expect(nextInstallment).toHaveText(/^Próxima parcela\d{2}\/\d{2}\/\d{4}R\$\s[\d.]+,\d{2}$/);
   await expect(page.getByRole("note")).toHaveText(
     /^Você tem parcelas em atraso\. Os encargos de atraso somam R\$ [\d.]+,\d{2}\.$/,
   );

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDate, formatReais, stripCpfPunctuation } from "./portal-format";
+import { formatDate, formatReais, paidPercent, stripCpfPunctuation } from "./portal-format";
 
 describe("portal-format", () => {
   it("formata centavos em reais com vírgula", () => {
@@ -16,5 +16,13 @@ describe("portal-format", () => {
   it("tira a pontuação do CPF colado", () => {
     expect(stripCpfPunctuation("529.982.247-25")).toBe("52998224725");
     expect(stripCpfPunctuation(" 52998224725 ")).toBe("52998224725");
+  });
+
+  it("calcula o percentual pago entre 0 e 100", () => {
+    expect(paidPercent(2500, 10000)).toBe(25);
+    expect(paidPercent(0, 10000)).toBe(0);
+    expect(paidPercent(12000, 10000)).toBe(100);
+    expect(paidPercent(-100, 10000)).toBe(0);
+    expect(paidPercent(100, 0)).toBe(0);
   });
 });

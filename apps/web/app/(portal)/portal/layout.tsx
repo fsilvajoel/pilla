@@ -13,7 +13,7 @@ export default async function PortalLayout({ children }: { children: ReactNode }
   const store = await cookies();
   const signedIn = store.has(PORTAL_COOKIE);
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-muted/40">
       <PortalHeader signedIn={signedIn} />
       <main className="mx-auto w-full max-w-3xl px-4 py-6 sm:py-10">{children}</main>
     </div>
