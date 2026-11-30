@@ -11,19 +11,10 @@ export type ReferrerPickerProps = {
   selected: PersonSummary | null;
   onSelect: (person: PersonSummary | null) => void;
   search: (term: string) => Promise<readonly PersonSummary[]>;
-  /** Rótulo do campo; padrão "Indicado por". */
-  label?: string;
-  placeholder?: string;
 };
 
 /** "Indicado por": busca pessoas por nome ou CPF e escolhe uma. */
-export function ReferrerPicker({
-  selected,
-  onSelect,
-  search,
-  label = "Indicado por",
-  placeholder = "Buscar por nome ou CPF (opcional)",
-}: ReferrerPickerProps): ReactElement {
+export function ReferrerPicker({ selected, onSelect, search }: ReferrerPickerProps): ReactElement {
   const [term, setTerm] = useState("");
   const [results, setResults] = useState<readonly PersonSummary[]>([]);
   const [searched, setSearched] = useState(false);
@@ -41,7 +32,7 @@ export function ReferrerPicker({
   if (selected) {
     return (
       <div className="space-y-1.5">
-        <Label>{label}</Label>
+        <Label>Indicado por</Label>
         <div className="flex items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm">
           <span>
             {selected.fullName} <span className="text-muted-foreground">{formatCpf(selected.cpf)}</span>
@@ -63,12 +54,12 @@ export function ReferrerPicker({
 
   return (
     <div className="space-y-1.5">
-      <Label htmlFor="referrer-search">{label}</Label>
+      <Label htmlFor="referrer-search">Indicado por</Label>
       <Input
         id="referrer-search"
         type="search"
         value={term}
-        placeholder={placeholder}
+        placeholder="Buscar por nome ou CPF (opcional)"
         onChange={(event) => {
           run(event.target.value);
         }}

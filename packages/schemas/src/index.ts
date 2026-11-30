@@ -33,7 +33,6 @@ export * from "./api/payments/reverse-payment";
 export * from "./api/core/attachment-upload-url";
 export * from "./api/imports/import-report";
 export * from "./api/treasury/account-entry";
-export * from "./api/treasury/account-pix-key";
 export * from "./api/people/create-person";
 export * from "./api/people/update-person";
 export * from "./api/people/person-list-query";

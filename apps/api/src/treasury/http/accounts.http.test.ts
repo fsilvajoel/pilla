@@ -70,8 +70,8 @@ describe("GET /api/v1/accounts", () => {
     expect(res.status).toBe(200);
     const parsed = accountListResponse.parse(res.body);
     expect(parsed.items).toEqual([
-      { id: ACTIVE_ID, name: "Atual", active: true, balanceCents: 0, pixKeyId: null, version: 1 },
-      { id: INACTIVE_ID, name: "Antiga", active: false, balanceCents: 0, pixKeyId: null, version: 1 },
+      { id: ACTIVE_ID, name: "Atual", active: true, balanceCents: 0 },
+      { id: INACTIVE_ID, name: "Antiga", active: false, balanceCents: 0 },
     ]);
   });
 
@@ -86,7 +86,7 @@ describe("GET /api/v1/accounts", () => {
     await seedBaseAccount(handle.db);
     const res = await getAccounts();
     expect(accountListResponse.parse(res.body).items).toEqual([
-      { id: BASE_ACCOUNT_ID, name: BASE_ACCOUNT_NAME, active: true, balanceCents: 0, pixKeyId: null, version: 1 },
+      { id: BASE_ACCOUNT_ID, name: BASE_ACCOUNT_NAME, active: true, balanceCents: 0 },
     ]);
     expect(BASE_ACCOUNT_NAME).toBe("Conta principal");
   });

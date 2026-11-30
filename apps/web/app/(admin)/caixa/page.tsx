@@ -4,7 +4,6 @@ import Link from "next/link";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
-import { PixKeyDialog } from "@/components/treasury/pix-key-dialog";
 import { EntryDialog } from "@/components/treasury/entry-dialog";
 import { StatementFilters } from "@/components/treasury/statement-filters";
 import { StatementTable } from "@/components/treasury/statement-table";
@@ -13,8 +12,7 @@ import { formatMoney } from "@/components/treasury/treasury-format";
 import { formatDateBr } from "@/components/loans/loan-actions";
 import { getAccountStatement, getTreasurySummary, listAccounts, type AccountStatementParams } from "@/lib/api/treasury";
 import { todayInBrt } from "@/lib/today";
-import { searchPeopleAction } from "../pessoas/actions";
-import { createEntryAction, listPersonPixKeysAction, setAccountPixKeyAction } from "./actions";
+import { createEntryAction } from "./actions";
 
 type PageProps = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -70,19 +68,7 @@ export default async function CaixaPage({ searchParams }: PageProps): Promise<Re
       <PageHeader
         title="Caixa"
         description={`Conta: ${account.name}`}
-        actions={
-          <div className="flex flex-wrap gap-2">
-            <PixKeyDialog
-              accountId={account.id}
-              version={account.version}
-              pixKeyId={account.pixKeyId}
-              searchPeople={searchPeopleAction}
-              loadPixKeys={listPersonPixKeysAction}
-              onSave={setAccountPixKeyAction}
-            />
-            <EntryDialog accountId={account.id} today={todayInBrt(new Date())} onSubmit={createEntryAction} />
-          </div>
-        }
+        actions={<EntryDialog accountId={account.id} today={todayInBrt(new Date())} onSubmit={createEntryAction} />}
       />
       <StatementFilters month={summary.month} from={from} to={to} {...(rangeError ? { error: rangeError } : {})} />
       <SummaryCards summary={summary} />

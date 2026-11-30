@@ -55,8 +55,6 @@ const accounts = [
     name: "Conta base",
     active: true,
     balanceCents: 0,
-    pixKeyId: null,
-    version: 1,
   },
 ];
 

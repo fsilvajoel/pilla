@@ -20,8 +20,6 @@ const account = {
   name: "Conta base",
   active: true,
   balanceCents: 1000000,
-  pixKeyId: null,
-  version: 1,
 };
 
 describe("accountSummarySchema (RF-31, A9)", () => {
@@ -63,22 +61,5 @@ describe("accountListResponse (RF-31, A9)", () => {
 
   it("refuses a listed account without balanceCents", async () => {
     expect((await parse({ items: [without(account, "balanceCents")] })).success).toBe(false);
-  });
-});
-
-describe("accountSummarySchema: Pix key and version (RF-67, E18-F06)", () => {
-  const parse = async (input: unknown): Promise<ParseResult> =>
-    (await loadSchema("./account-summary", "accountSummarySchema")).safeParse(input);
-
-  it("accepts a linked pixKeyId", async () => {
-    expect((await parse({ ...account, pixKeyId: "01936f8e-7b2c-7cde-8f00-000000000009" })).success).toBe(true);
-  });
-
-  it.each(["pixKeyId", "version"])("refuses a missing %s", async (key) => {
-    expect((await parse(without(account, key))).success).toBe(false);
-  });
-
-  it.each([0, 1.5, "1"])("refuses version %j", async (version) => {
-    expect((await parse({ ...account, version })).success).toBe(false);
   });
 });
