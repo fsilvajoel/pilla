@@ -26,6 +26,8 @@ export const portalTexts = {
     borrowed: (amount: string): string => `Emprestado: ${amount}`,
     outstanding: (amount: string): string => `Falta pagar: ${amount}`,
     nextDue: (date: string): string => `Próxima parcela em ${date}`,
+    overdueSince: (date: string): string => `Parcela vencida em ${date}`,
+    nextAmount: (amount: string): string => `Valor a pagar hoje: ${amount}`,
     paidOff: "Contrato quitado. Nada a pagar.",
   },
   situation: {
@@ -88,6 +90,8 @@ export const portalTexts = {
       generatedFor: (amount: string): string => `Valor do Pix: ${amount}`,
       codeLabel: "Código Pix copia e cola",
       copy: "Copiar código",
+      copyNext: "Copiar Pix",
+      copyBlocked: "O código está pronto, mas ainda não foi copiado. Toque em Copiar código.",
       copied: "Código copiado. Cole no aplicativo do seu banco.",
       copyFailed: "Não foi possível copiar. Selecione o código acima e copie à mão.",
       validUntilToday: "Este código vale só até hoje.",
@@ -98,6 +102,8 @@ export const portalTexts = {
       pendingTitle: "Pagamento em conferência",
       pendingBody: "Recebemos o seu aviso. Vamos conferir o pagamento e o saldo muda depois disso.",
       errors: {
+        PAYMENT_ALREADY_NOTIFIED:
+          "Este aviso já foi registrado. Confira os pagamentos do contrato ou fale com quem fez o seu empréstimo.",
         PIX_CHARGE_EXPIRED: "Este código venceu. Gere um novo para pagar.",
         PIX_CHARGE_UNAVAILABLE: "O Pix não está disponível para este contrato agora.",
         TOO_MANY_REQUESTS: "Muitas tentativas hoje. Tente de novo amanhã ou fale com quem fez o seu empréstimo.",

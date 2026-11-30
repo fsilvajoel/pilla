@@ -6,7 +6,7 @@ export type PortalPixActionResult<T> =
   | { readonly ok: true; readonly data: T }
   | {
       readonly ok: false;
-      /** O aviso já existe: a tela vai para "em conferência" (E18 D6). */
+      /** O aviso já existe: a tela relê o estado no servidor (E18 D6, DEF-022). */
       readonly alreadyNotified: boolean;
       /** O código venceu: a tela volta para as opções (E18 D6). */
       readonly expired: boolean;
@@ -19,7 +19,7 @@ export function toPortalPixError(error: unknown): Extract<PortalPixActionResult<
   const base = { alreadyNotified: false, expired: false };
   if (error instanceof ApiProblem) {
     if (error.code === "PAYMENT_ALREADY_NOTIFIED") {
-      return { ok: false, ...base, alreadyNotified: true, message: t.pendingBody };
+      return { ok: false, ...base, alreadyNotified: true, message: t.errors.PAYMENT_ALREADY_NOTIFIED };
     }
     if (error.code === "PIX_CHARGE_EXPIRED")
       return { ok: false, ...base, expired: true, message: t.errors.PIX_CHARGE_EXPIRED };

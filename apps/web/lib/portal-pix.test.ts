@@ -10,12 +10,15 @@ function problem(status: number, code: "PIX_CHARGE_EXPIRED" | "PAYMENT_ALREADY_N
 describe("toPortalPixError", () => {
   const t = portalTexts.detail.pix;
 
-  it("expirada volta para as opções e já avisado vai para conferência", () => {
+  it("expirada volta para as opções e já avisado explica sem presumir o estado", () => {
     expect(toPortalPixError(problem(409, "PIX_CHARGE_EXPIRED"))).toMatchObject({
       expired: true,
       message: t.errors.PIX_CHARGE_EXPIRED,
     });
-    expect(toPortalPixError(problem(409, "PAYMENT_ALREADY_NOTIFIED"))).toMatchObject({ alreadyNotified: true });
+    expect(toPortalPixError(problem(409, "PAYMENT_ALREADY_NOTIFIED"))).toMatchObject({
+      alreadyNotified: true,
+      message: t.errors.PAYMENT_ALREADY_NOTIFIED,
+    });
   });
 
   it("limite e erro desconhecido ganham texto simples, sem detalhe da API", () => {
