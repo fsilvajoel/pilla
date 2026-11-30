@@ -81,6 +81,7 @@ Campos calculados ([ADR-0005](../adr/0005-valores-derivados.md)) aparecem nas re
 | `POST /payments/{id}/reverse` `{reason}` | estorna (só CONFIRMED) | RF-22, RN-R07/R10/R11 |
 | `POST /payments/{id}/reject` `{reason}` | rejeita um pagamento PENDING_REVIEW lançado por engano: vai a REJECTED, sem efeito financeiro, sem evento, com auditoria; estado final | RF-20, RF-21, ADR-0006 |
 | `GET /payments?status=&loanId=` | lista | |
+| `GET /settings/pix-key` · `PUT` `{type, key, receiverName, city}` | chave Pix de recebimento do sistema; só ADMIN; `PUT` exige `If-Match` (versão `0` antes do primeiro cadastro) | RF-67 |
 
 ### Anexos (`core`)
 | Método e rota | Faz |
@@ -93,7 +94,6 @@ Campos calculados ([ADR-0005](../adr/0005-valores-derivados.md)) aparecem nas re
 | Método e rota | Faz | RF |
 |---|---|---|
 | `GET /accounts` · `POST /accounts` | contas | |
-| `PUT /accounts/{id}/pix-key` `{pixKeyId}` | vincula ou desvincula a chave Pix | RF-67 |
 | `POST /accounts/{id}/entries` `{type: CAPITAL_IN \| CAPITAL_OUT \| ADJUSTMENT, amountCents, entryDate, justification}` | lançamento manual | RF-30 |
 | `GET /accounts/{id}/entries?from=&to=` | extrato | RF-31 |
 | `GET /treasury/summary` | caixa, emprestado, % comprometido/disponível, juros, perdas, recuperado, previsão do mês | RF-32 |
@@ -175,7 +175,7 @@ Resposta `200`:
 | 409 | `IDEMPOTENCY_KEY_REUSED` | mesma `Idempotency-Key` reenviada com conta, tipo, valor, data ou justificativa diferentes (inclui a corrida de duas requisições); só repetir o mesmo pedido devolve a mesma resposta |
 | 409 | `PIX_CHARGE_EXPIRED` | avisar pagamento de cobrança de outro dia |
 | 409 | `PAYMENT_ALREADY_NOTIFIED` | contrato já tem aviso do portal em conferência |
-| 422 | `PIX_CHARGE_UNAVAILABLE` | contrato, conta ou chave não permite gerar cobrança |
+| 422 | `PIX_CHARGE_UNAVAILABLE` | contrato, conta ou chave de recebimento não permite gerar cobrança |
 | 422 | `LOAN_NOT_EDITABLE` | editar, ativar ou cancelar contrato fora de DRAFT |
 | 422 | `INSUFFICIENT_ACCOUNT_BALANCE` | RN-C10 |
 | 422 | `FIRST_DUE_DATE_BEFORE_DISBURSEMENT` | RN-C04 |
@@ -186,7 +186,6 @@ Resposta `200`:
 | 422 | `RECEIPT_REQUIRED` | RN-R06 |
 | 422 | `DUPLICATE_PIX_TRANSACTION` | mesmo `pixEndToEndId` já registrado |
 | 422 | `PERSON_WITHOUT_CPF` | habilitar o acesso ao portal de pessoa sem CPF (RF-60) |
-| 422 | `PIX_KEY_NOT_FOUND` | vincular à conta uma chave Pix inexistente (RF-67) |
 | 429 | `TOO_MANY_REQUESTS` | limite do portal/login |
 | 500 | `INTERNAL_ERROR` | erro inesperado; o `detail` é fixo ("Erro interno do servidor."), sem mensagem interna nem stack |
 

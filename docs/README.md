@@ -58,6 +58,7 @@ Fluxo: **PRD** define a necessidade → **RFC** propõe a solução → as decis
 | [0016](adr/0016-issues-do-github-em-ptbr-espelhando-docs.md) | Issues do GitHub em pt-BR espelhando os docs | Aceito (V2) |
 | [0017](adr/0017-estrategia-de-testes.md) | Estratégia de testes: quando usar TDD e contrato primeiro | Aceito |
 | [0018](adr/0018-cobranca-pix-no-portal.md) | Cobrança Pix no portal com aviso de pagamento | Aceito |
+| [0020](adr/0020-chave-pix-de-recebimento-do-sistema.md) | Chave Pix de recebimento única do sistema (altera a 0018) | Aceito |
 
 ### Glossário
 - [Glossário português → código](glossario.md) — nomes obrigatórios no código

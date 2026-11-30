@@ -54,6 +54,7 @@ Fonte única dos nomes usados no código ([ADR-0012](adr/0012-idioma-codigo-ingl
 | Identificador da transação PIX | `pixEndToEndId` | |
 | Estorno | `reversal` (`reverse`) | |
 | Cobrança Pix | `PixCharge` | ADR-0018 |
+| Chave Pix de recebimento | `PixReceiver` | única do sistema, do gerenciador; não é uma `PixKey` de pessoa (ADR-0020) |
 | Opção da cobrança | `PixChargeOption`: `NEXT_INSTALLMENT` \| `OVERDUE_TOTAL` | próxima parcela; total vencido |
 | Aviso de pagamento | `notify` | portal; vira `PENDING_REVIEW` |
 | Identificador da cobrança | `txid` | |

@@ -110,9 +110,9 @@ IDs estáveis: agentes devem citá-los em commits/PRs.
 - **RF-62** CLIENTE vê, por contrato: valor emprestado, total a pagar, total pago, saldo, próxima parcela (data e valor), todas as parcelas com status, pagamentos registrados (data, valor, método) e encargos, se houver atraso.
 - **RF-63** CLIENTE **não** vê: dados de outros clientes, observações internas, tesouraria, parâmetros, auditoria. Como o acesso é só por CPF, o portal também **não exibe** dados pessoais sensíveis: endereço, telefone, e-mail, chaves PIX, CPF completo (mascarado) e comprovantes.
 - **RF-64** Linguagem simples e direta (ex.: "Próxima parcela: R$ 1.149,83 em 15/12/2026").
-- **RF-65** CLIENTE gera, no contrato ativo, o Pix copia e cola da próxima parcela ou do total vencido, com encargos, válido no dia (28/11/2026, [ADR-0018](../adr/0018-cobranca-pix-no-portal.md)).
+- **RF-65** CLIENTE gera, no contrato ativo, o Pix copia e cola da próxima parcela ou do total vencido, com encargos, válido no dia (28/11/2026, [ADR-0018](../adr/0018-cobranca-pix-no-portal.md)). Na lista de contratos, cada contrato aberto mostra o próximo valor e permite copiar o Pix dele ali mesmo ([ADR-0020](../adr/0020-chave-pix-de-recebimento-do-sistema.md)).
 - **RF-66** CLIENTE avisa que pagou; o aviso vira pagamento pendente de conferência e não altera saldo até o ADMIN confirmar (RF-21).
-- **RF-67** ADMIN vincula a chave Pix da conta que recebe; sem chave, o portal não oferece a cobrança. O copia e cola é a única exibição da chave (exceção ao RF-63).
+- **RF-67** ADMIN cadastra a chave Pix de recebimento, única do sistema (tipo, chave, nome do recebedor e cidade), sem relação com pessoa alguma; sem ela, o portal não oferece a cobrança. No portal, o copia e cola é a única exibição da chave (exceção ao RF-63) (29/11/2026, [ADR-0020](../adr/0020-chave-pix-de-recebimento-do-sistema.md)).
 
 ### Importação
 - **RF-70** **[V2: fora do MVP, 24/11/2026]** Importar a planilha histórica: cada linha → Pessoa + Contrato (+ pagamentos consolidados). Linhas inconsistentes entram como PERSONALIZADO numa lista "a revisar".
