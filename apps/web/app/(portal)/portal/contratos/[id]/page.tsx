@@ -6,6 +6,7 @@ import type { ReactElement } from "react";
 import { PortalInstallments } from "@/components/portal/portal-installments";
 import { PortalPayments } from "@/components/portal/portal-payments";
 import { PortalPix } from "@/components/portal/portal-pix";
+import { PortalReminders } from "@/components/portal/portal-reminders";
 import { PortalSituationBadge } from "@/components/portal/portal-situation-badge";
 import { PortalSummary } from "@/components/portal/portal-summary";
 import {
@@ -17,8 +18,10 @@ import {
   type PortalPixOptionsResponse,
 } from "@/lib/api/portal";
 import { ApiProblem } from "@/lib/api/problem";
+import { googleCalendarUrl, upcomingReminders } from "@/lib/payment-reminders";
 import { formatDate, formatReais } from "@/lib/portal-format";
 import { portalTexts } from "@/lib/portal-texts";
+import { todayInBrt } from "@/lib/today";
 
 export const dynamic = "force-dynamic";
 
@@ -47,6 +50,14 @@ export default async function PortalLoanPage({ params }: PageProps): Promise<Rea
     pix = null;
   }
 
+  // Lembretes de agenda: só parcelas futuras (RF-68, ADR-0019, E19 D3).
+  const reminders = upcomingReminders(loan, todayInBrt(new Date())).map((item) => ({
+    number: item.number,
+    total: item.total,
+    dueDate: item.dueDate,
+    googleUrl: googleCalendarUrl(item),
+  }));
+
   const t = portalTexts.detail;
   return (
     <div className="space-y-6">
@@ -74,6 +85,7 @@ export default async function PortalLoanPage({ params }: PageProps): Promise<Rea
         </p>
       )}
       {pix !== null && loan.situation !== "PAID_OFF" && <PortalPix loanId={id} pix={pix} />}
+      {reminders.length > 0 && <PortalReminders loanId={id} reminders={reminders} />}
       <PortalInstallments installments={loan.installments} />
       <PortalPayments payments={loan.payments} />
     </div>
