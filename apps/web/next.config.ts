@@ -5,6 +5,8 @@ if (process.env.PILLA_AUTH_ENFORCED?.trim() === "false")
   process.stderr.write("WARN: autenticação DESLIGADA, só desenvolvimento\n");
 
 const nextConfig: NextConfig = {
+  // NEXT_DIST_DIR permite um segundo `next dev` no mesmo diretório sem brigar pelo .next.
+  distDir: process.env.NEXT_DIST_DIR ?? ".next",
   // Next 16 dev bloqueia origens cruzadas de dev: libera o acesso pela LAN.
   allowedDevOrigins: ["192.168.31.58", "localhost", "127.0.0.1"],
   transpilePackages: ["@pilla/schemas", "@pilla/finance"],
