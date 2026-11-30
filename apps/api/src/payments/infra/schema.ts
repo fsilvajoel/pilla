@@ -127,3 +127,28 @@ export const pixCharges = paymentsSchema.table(
 );
 
 export type PixChargeRow = typeof pixCharges.$inferSelect;
+
+// Chave Pix de recebimento do sistema (ADR-0020, RF-67, RFC-005 §5): uma única, do gerenciador, sem vínculo com pessoa
+// nem conta. A linha única é garantida pela chave em `singleton`; a troca é por versão.
+export const pixReceiver = paymentsSchema.table(
+  "pix_receiver",
+  {
+    id: uuid("id").primaryKey(),
+    singleton: boolean("singleton").notNull().default(true),
+    keyType: text("key_type").notNull(),
+    keyValue: text("key_value").notNull(),
+    receiverName: text("receiver_name").notNull(),
+    city: text("city").notNull(),
+    version: integer("version").notNull().default(1),
+    createdAt: instant("created_at").notNull().defaultNow(),
+    updatedAt: instant("updated_at").notNull().defaultNow(),
+    updatedBy: uuid("updated_by").notNull(),
+  },
+  (t) => [
+    unique("pix_receiver_singleton_key").on(t.singleton),
+    check("pix_receiver_singleton_check", sql`${t.singleton}`),
+    check("pix_receiver_key_type_check", sql`${t.keyType} IN ('CPF', 'CNPJ', 'EMAIL', 'PHONE', 'RANDOM')`),
+  ],
+);
+
+export type PixReceiverRow = typeof pixReceiver.$inferSelect;

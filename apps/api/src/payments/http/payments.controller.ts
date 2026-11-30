@@ -21,6 +21,7 @@ import type { RequestActor } from "../../core/public/actor";
 import { ProblemException } from "../../core/http/problem-exception";
 import { ZodValidationPipe } from "../../core/http/zod-validation.pipe";
 import { PaymentsService } from "../application/payments-service";
+import { ifMatchVersion } from "./if-match";
 
 const idempotencyKeySchema = z.string().min(1).max(100).optional();
 
@@ -32,12 +33,6 @@ function idempotencyKeyOf(header: string | undefined): string | undefined {
     ]);
   }
   return key.data;
-}
-
-/** Versão do cabeçalho `If-Match` (`3` ou `"3"`); null quando falta ou não é um inteiro (E10 D9). */
-function ifMatchVersion(header: string | undefined): number | null {
-  const match = /^"?(\d+)"?$/.exec(header?.trim() ?? "");
-  return match?.[1] === undefined ? null : Number(match[1]);
 }
 
 /** Corpo da confirmação: vazio; qualquer chave é recusada. */
