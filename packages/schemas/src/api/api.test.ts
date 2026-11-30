@@ -10,6 +10,7 @@ import {
   pixNoticeResponse,
   portalPixOptionsResponse,
 } from "./payments/portal-pix";
+import { pixReceiverRequest, pixReceiverResponse } from "./payments/pix-receiver";
 import { portalLoanDetailResponse, portalLoanListResponse } from "./access/portal-loans";
 import { createPortalSessionRequest, portalSessionRequest } from "./access/portal-session";
 import { attachmentUploadUrlRequest } from "./core/attachment-upload-url";
@@ -201,6 +202,18 @@ const cases: BodyCase[] = [
     schema: createPortalSessionRequest,
     body: { cpf: "52998224725" },
     invalid: { cpf: "529.982.247-25" },
+  },
+  {
+    name: "pixReceiverRequest",
+    schema: pixReceiverRequest,
+    body: { type: "EMAIL", key: "pix@example.com", receiverName: "Maria Credora", city: "Recife" },
+    invalid: { type: "ALEATORIA", key: " ", receiverName: "a".repeat(26), city: "" },
+  },
+  {
+    name: "pixReceiverResponse",
+    schema: pixReceiverResponse,
+    body: { receiver: null, version: 0 },
+    invalid: { receiver: "nenhum", version: -1 },
   },
   {
     name: "pixChargeRequest",

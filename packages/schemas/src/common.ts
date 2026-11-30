@@ -58,6 +58,9 @@ export const repeatedDigitsPattern = /^(\d)\1*$/;
 /** txid do Pix: 14 caracteres `[A-Z0-9]` (E18 D4). */
 export const pixTxidSchema = z.string().regex(/^[A-Z0-9]{14}$/);
 
+/** Ao menos uma letra ou número sem acento (campos de texto do BR Code, depois de decompor os acentos). */
+export const asciiAlnumPattern = /[A-Za-z0-9]/;
+
 export const lowercaseUuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 /** Telefone digitado só com dígitos e `+` opcional no início, já sem máscara. */
 export const unmaskedPhonePattern = /^\+?\d+$/;

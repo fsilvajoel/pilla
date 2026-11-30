@@ -28,6 +28,7 @@ export * from "./api/lending/payoff-quote";
 export * from "./api/payments/allocation-preview";
 export * from "./api/payments/reject-payment";
 export * from "./api/payments/portal-pix";
+export * from "./api/payments/pix-receiver";
 export * from "./api/payments/reverse-payment";
 export * from "./api/core/attachment-upload-url";
 export * from "./api/imports/import-report";
