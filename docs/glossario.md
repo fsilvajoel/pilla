@@ -59,6 +59,7 @@ Fonte única dos nomes usados no código ([ADR-0012](adr/0012-idioma-codigo-ingl
 | Aviso de pagamento | `notify` | portal; vira `PENDING_REVIEW` |
 | Identificador da cobrança | `txid` | |
 | Copia e cola | `brCode` | |
+| Lembrete de pagamento | `PaymentReminder` | evento na agenda do cliente; não é mensagem ativa (ADR-0019) |
 | Canal do pagamento | `PaymentChannel`: `ADMIN` \| `PORTAL` | |
 | Conta base | `Account` | |
 | Movimentação | `LedgerEntry` | |

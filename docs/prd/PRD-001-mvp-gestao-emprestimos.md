@@ -113,6 +113,8 @@ IDs estáveis: agentes devem citá-los em commits/PRs.
 - **RF-65** CLIENTE gera, no contrato ativo, o Pix copia e cola da próxima parcela ou do total vencido, com encargos, válido no dia (28/11/2026, [ADR-0018](../adr/0018-cobranca-pix-no-portal.md)). Na lista de contratos, cada contrato aberto mostra o próximo valor e permite copiar o Pix dele ali mesmo ([ADR-0020](../adr/0020-chave-pix-de-recebimento-do-sistema.md)).
 - **RF-66** CLIENTE avisa que pagou; o aviso vira pagamento pendente de conferência e não altera saldo até o ADMIN confirmar (RF-21).
 - **RF-67** ADMIN cadastra a chave Pix de recebimento, única do sistema (tipo, chave, nome do recebedor e cidade), sem relação com pessoa alguma; sem ela, o portal não oferece a cobrança. No portal, o copia e cola é a única exibição da chave (exceção ao RF-63) (29/11/2026, [ADR-0020](../adr/0020-chave-pix-de-recebimento-do-sistema.md)).
+- **RF-68** CLIENTE adiciona à própria agenda um evento por parcela não paga com vencimento de hoje em diante; ele confirma na agenda e o evento salvo não acompanha pagamento nem renovação (30/11/2026, [ADR-0019](../adr/0019-lembretes-na-agenda-do-cliente.md)). Não é a cobrança automática (mensagens ativas), que segue fora do MVP.
+- **RF-69** O evento da agenda não mostra valor, dado pessoal nem de pagamento (nome, CPF, chave Pix, saldo).
 
 ### Importação
 - **RF-70** **[V2: fora do MVP, 24/11/2026]** Importar a planilha histórica: cada linha → Pessoa + Contrato (+ pagamentos consolidados). Linhas inconsistentes entram como PERSONALIZADO numa lista "a revisar".
