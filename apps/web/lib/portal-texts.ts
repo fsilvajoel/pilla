@@ -23,12 +23,16 @@ export const portalTexts = {
     empty: "Não encontramos contratos para este CPF.",
     details: "Ver detalhes",
     contract: (loanNumber: string): string => `Contrato ${loanNumber}`,
-    borrowed: (amount: string): string => `Emprestado: ${amount}`,
-    outstanding: (amount: string): string => `Falta pagar: ${amount}`,
-    nextDue: (date: string): string => `Próxima parcela em ${date}`,
-    overdueSince: (date: string): string => `Parcela vencida em ${date}`,
     nextAmount: (amount: string): string => `Próximo valor: ${amount}`,
     paidOff: "Contrato quitado. Nada a pagar.",
+    nextDueLabel: "Próxima parcela",
+    overdueLabel: "Parcela vencida",
+    borrowedLabel: "Emprestado",
+  },
+  balance: {
+    outstanding: "Falta pagar",
+    progressLabel: "Valor já pago",
+    paidOfTotal: (paid: string, total: string): string => `${paid} pagos de ${total}`,
   },
   situation: {
     CURRENT: "Em dia",
@@ -42,9 +46,8 @@ export const portalTexts = {
       principal: "Valor emprestado",
       total: "Total a pagar",
       paid: "Já pago",
-      outstanding: "Falta pagar",
     },
-    nextInstallment: (amount: string, date: string): string => `Próxima parcela: ${amount} em ${date}.`,
+    nextInstallmentLabel: "Próxima parcela",
     paidOff: "Contrato quitado. Nada a pagar.",
     lateCharges: (amount: string): string => `Você tem parcelas em atraso. Os encargos de atraso somam ${amount}.`,
     reminders: {
@@ -115,6 +118,11 @@ export const portalTexts = {
       paidHelp: "Só toque depois de pagar no aplicativo do seu banco.",
       pendingTitle: "Pagamento em conferência",
       pendingBody: "Recebemos o seu aviso. Vamos conferir o pagamento e o saldo muda depois disso.",
+      pendingSteps: {
+        received: "Aviso recebido",
+        review: "Conferência do pagamento",
+        balance: "Saldo atualizado",
+      },
       errors: {
         PAYMENT_ALREADY_NOTIFIED:
           "Este aviso já foi registrado. Confira os pagamentos do contrato ou fale com quem fez o seu empréstimo.",

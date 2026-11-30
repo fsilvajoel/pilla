@@ -1,12 +1,14 @@
+import { ArrowRightIcon, BanknoteIcon, CalendarIcon } from "lucide-react";
 import Link from "next/link";
-import type { ReactElement } from "react";
+import type { ComponentType, ReactElement } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import type { PortalLoanListResponse, PortalPixOptionsResponse } from "@/lib/api/portal";
 import { formatDate, formatReais } from "@/lib/portal-format";
 import { portalTexts } from "@/lib/portal-texts";
+import { cn } from "@/lib/utils";
+import { PortalBalancePanel } from "./portal-balance-panel";
 import { PortalPix } from "./portal-pix";
-import { PortalSituationBadge } from "./portal-situation-badge";
 
 type PortalLoanItem = PortalLoanListResponse["items"][number];
 
@@ -16,39 +18,66 @@ interface Props {
   pix: PortalPixOptionsResponse | null;
 }
 
+interface FactProps {
+  icon: ComponentType<{ className?: string; "aria-hidden"?: "true" }>;
+  label: string;
+  value: string;
+  valueClassName?: string;
+}
+
+/** Par rótulo/valor da grade de dados do contrato, com ícone em destaque. */
+function Fact({ icon: Icon, label, value, valueClassName }: FactProps): ReactElement {
+  return (
+    <div className="flex min-w-0 items-center gap-3">
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground">
+        <Icon className="size-5" aria-hidden="true" />
+      </span>
+      <div className="min-w-0">
+        <dt className="text-sm text-muted-foreground">{label}</dt>
+        <dd className={cn("text-base font-semibold tabular-nums", valueClassName)}>{value}</dd>
+      </div>
+    </div>
+  );
+}
+
 export function PortalLoanCard({ loan, pix }: Props): ReactElement {
   const t = portalTexts.list;
   const overdue = loan.situation === "OVERDUE";
-  const payable = loan.situation === "PAID_OFF" ? null : pix;
+  const paidOff = loan.situation === "PAID_OFF";
+  const payable = paidOff ? null : pix;
   const offersPix = payable !== null && (payable.pendingNotice || payable.options.length > 0);
+  const hasPixToPay = payable !== null && !payable.pendingNotice && payable.options.length > 0;
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between gap-2">
-        <CardTitle className="text-lg">{t.contract(loan.loanNumber)}</CardTitle>
-        <PortalSituationBadge situation={loan.situation} />
-      </CardHeader>
-      <CardContent className="space-y-3 text-base">
-        <div className="space-y-1">
-          <p>{t.borrowed(formatReais(loan.principalCents))}</p>
-          {loan.situation === "PAID_OFF" ? (
-            <p>{t.paidOff}</p>
-          ) : (
-            <>
-              <p>{t.outstanding(formatReais(loan.outstandingCents))}</p>
-              {loan.nextDueDate !== null && (
-                // Em atraso, a próxima parcela é a mais antiga em aberto, já vencida (RF-65).
-                <p className={overdue ? "font-semibold text-destructive" : undefined}>
-                  {(overdue ? t.overdueSince : t.nextDue)(formatDate(loan.nextDueDate))}
-                </p>
-              )}
-            </>
+    <Card className="gap-0 py-0">
+      <PortalBalancePanel
+        heading="h2"
+        className="rounded-none"
+        loanNumber={loan.loanNumber}
+        situation={loan.situation}
+        outstandingCents={loan.outstandingCents}
+      />
+      <CardContent className="space-y-4 py-(--card-spacing)">
+        <dl className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-4">
+          {!paidOff && loan.nextDueDate !== null && (
+            // Em atraso, a próxima parcela é a mais antiga em aberto, já vencida (RF-65).
+            <Fact
+              icon={CalendarIcon}
+              label={overdue ? t.overdueLabel : t.nextDueLabel}
+              value={formatDate(loan.nextDueDate)}
+              {...(overdue && { valueClassName: "text-destructive" })}
+            />
           )}
-        </div>
+          <Fact icon={BanknoteIcon} label={t.borrowedLabel} value={formatReais(loan.principalCents)} />
+        </dl>
+        {paidOff && <p className="text-base">{t.paidOff}</p>}
         {offersPix && <PortalPix loanId={loan.id} pix={payable} quick />}
       </CardContent>
-      <CardFooter>
-        <Button asChild variant={offersPix ? "outline" : "default"} className="h-12 w-full text-base sm:w-auto">
-          <Link href={`/portal/contratos/${loan.id}`}>{t.details}</Link>
+      <CardFooter className="sm:justify-end">
+        <Button asChild variant={hasPixToPay ? "outline" : "default"} className="h-12 w-full text-base sm:w-auto">
+          <Link href={`/portal/contratos/${loan.id}`}>
+            {t.details}
+            <ArrowRightIcon aria-hidden="true" />
+          </Link>
         </Button>
       </CardFooter>
     </Card>

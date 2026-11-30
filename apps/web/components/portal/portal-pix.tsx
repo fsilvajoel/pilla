@@ -1,15 +1,17 @@
 "use client";
 
-import { CheckIcon, CopyIcon } from "lucide-react";
+import { CheckIcon, ClockIcon, CopyIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { createPixChargeAction, notifyPixChargeAction } from "@/app/(portal)/portal/contratos/[id]/pix-actions";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import type { PixChargeOption, PixChargeResponse, PortalPixOptionsResponse } from "@/lib/api/portal";
 import { copyText } from "@/lib/copy-text";
 import { formatReais } from "@/lib/portal-format";
 import { portalTexts } from "@/lib/portal-texts";
+import { cn } from "@/lib/utils";
 
 interface Props {
   loanId: string;
@@ -61,12 +63,56 @@ export function PortalPix({ loanId, pix, quick = false }: Props): ReactElement |
   }, [notified]);
 
   if (pix.pendingNotice || notified) {
+    const title = (
+      <h2
+        ref={titleRef}
+        tabIndex={-1}
+        data-slot={quick ? "alert-title" : undefined}
+        className={cn("text-xl font-semibold outline-none", quick && "group-has-[>svg]/alert:col-start-2")}
+      >
+        {t.pendingTitle}
+      </h2>
+    );
+    if (quick) {
+      return (
+        <Alert role="status" className="bg-warning text-warning-foreground">
+          <ClockIcon aria-hidden="true" />
+          {title}
+          <AlertDescription className="text-base text-current">{t.pendingBody}</AlertDescription>
+        </Alert>
+      );
+    }
+    const steps = [
+      { key: "received", label: t.pendingSteps.received, state: "done" },
+      { key: "review", label: t.pendingSteps.review, state: "current" },
+      { key: "balance", label: t.pendingSteps.balance, state: "todo" },
+    ] as const;
     return (
-      <Frame quick={quick} status>
-        <h2 ref={titleRef} tabIndex={-1} className="text-xl font-semibold outline-none">
-          {t.pendingTitle}
-        </h2>
+      <Frame quick={false} status>
+        {title}
         <p className="text-base">{t.pendingBody}</p>
+        <ol className="space-y-3">
+          {steps.map((step) => (
+            <li
+              key={step.key}
+              aria-current={step.state === "current" ? "step" : undefined}
+              className="flex items-center gap-3 text-base"
+            >
+              <span
+                className={cn(
+                  "flex size-8 shrink-0 items-center justify-center rounded-full",
+                  step.state === "done" && "bg-success text-success-foreground",
+                  step.state === "current" && "bg-warning text-warning-foreground",
+                  step.state === "todo" && "border-2 border-border",
+                )}
+              >
+                {step.state === "done" && <CheckIcon className="size-4" aria-hidden="true" />}
+                {step.state === "current" && <ClockIcon className="size-4" aria-hidden="true" />}
+              </span>
+              <span className={cn(step.state === "current" && "font-bold")}>{step.label}</span>
+            </li>
+          ))}
+        </ol>
       </Frame>
     );
   }
