@@ -2,6 +2,7 @@
 
 import { CheckIcon, ClockIcon, CopyIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useId, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { createPixChargeAction, notifyPixChargeAction } from "@/app/(portal)/portal/contratos/[id]/pix-actions";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -259,6 +260,24 @@ export function PortalPix({ loanId, pix, quick = false, blocked }: Props): React
             {copyStatus === t.copied ? <CheckIcon aria-hidden="true" /> : <CopyIcon aria-hidden="true" />}
             {t.copy}
           </Button>
+          {!quick && (
+            <div className="space-y-2">
+              <p className="text-base font-medium">{t.qrTitle}</p>
+              <p className="text-sm text-muted-foreground">{t.qrHelp}</p>
+              {/* Desenhado aqui no navegador a partir do código; nada sai para terceiros (E18 D8). Fundo branco fixo para o leitor. */}
+              <QRCodeSVG
+                value={charge.brCode}
+                level="M"
+                marginSize={4}
+                bgColor="#ffffff"
+                fgColor="#000000"
+                size={224}
+                role="img"
+                aria-label={t.qrLabel}
+                className="h-auto w-full max-w-56"
+              />
+            </div>
+          )}
         </div>
       )}
       {/* Fica sempre na página para o leitor de tela anunciar a mudança. */}
