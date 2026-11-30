@@ -10,6 +10,7 @@ O pilla é um **produto de estudo**: um sistema de gestão de empréstimos usado
 | **RFC** (Request for Comments) | [rfc/](rfc/) | *Como* (proposta técnica detalhada, aberta a discussão) | discutida; aprovada pelo Joel |
 | **ADR** (Architecture Decision Record) | [adr/](adr/) | *Qual decisão* arquitetural foi tomada, por quê e com que consequências | aceita pelo Joel |
 | **Legal** | [legal/](legal/) | Pontos jurídicos/regulatórios anotados, separados do produto | — |
+| **Exploração** (EXP) | [exploracao/](exploracao/) | Pesquisa e opções para passos futuros; não autoriza implementar | Joel |
 
 Fluxo: **PRD** define a necessidade → **RFC** propõe a solução → as decisões estruturais da RFC viram **ADRs** curtas e definitivas.
 
@@ -60,6 +61,9 @@ Fluxo: **PRD** define a necessidade → **RFC** propõe a solução → as decis
 | [0018](adr/0018-cobranca-pix-no-portal.md) | Cobrança Pix no portal com aviso de pagamento | Aceito |
 | [0019](adr/0019-lembretes-na-agenda-do-cliente.md) | Lembretes de pagamento na agenda do cliente | Aceito |
 | [0020](adr/0020-chave-pix-de-recebimento-do-sistema.md) | Chave Pix de recebimento única do sistema (altera a 0018) | Aceito |
+
+### Exploração
+- [EXP-001 — Validação do pagamento Pix e comprovante pelo portal](exploracao/EXP-001-validacao-pagamento-pix.md) · Exploração
 
 ### Glossário
 - [Glossário português → código](glossario.md) — nomes obrigatórios no código
