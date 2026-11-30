@@ -35,4 +35,10 @@ pagamento. Confirmação automática exige API de banco ou provedor de pagamento
 ## Alternativas consideradas
 - **Provedor de pagamento já na fase 1**: baixa automática, mas há tarifa ou exigência de CNPJ. Fica para a fase 2.
 - **Ler o extrato ou e-mail do banco**: frágil e guarda credencial bancária.
-- **QR Code**: o cliente já está no celular; exigiria dependência nova. Copia e cola resolve.
+- **QR Code**: recusado na decisão original (ver a emenda de 30/11/2026 abaixo).
+
+## Emenda 30/11/2026: QR Code como extra
+Decisão do Joel: o QR Code entra como facilitação para quem abre o portal em outro aparelho. Vale só no detalhe do
+contrato, depois da cobrança gerada, abaixo do copia e cola. O QR é desenhado no navegador (biblioteca `qrcode.react`,
+SVG, correção M) a partir do BR Code exato; nenhum serviço externo recebe o código, então a chave segue sem sair para
+terceiros (E18 D8). O copia e cola continua sendo a forma principal e não muda.
