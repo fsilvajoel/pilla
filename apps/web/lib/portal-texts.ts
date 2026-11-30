@@ -27,7 +27,7 @@ export const portalTexts = {
     outstanding: (amount: string): string => `Falta pagar: ${amount}`,
     nextDue: (date: string): string => `Próxima parcela em ${date}`,
     overdueSince: (date: string): string => `Parcela vencida em ${date}`,
-    nextAmount: (amount: string): string => `Valor a pagar hoje: ${amount}`,
+    nextAmount: (amount: string): string => `Próximo valor: ${amount}`,
     paidOff: "Contrato quitado. Nada a pagar.",
   },
   situation: {
