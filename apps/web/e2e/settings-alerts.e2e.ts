@@ -83,7 +83,7 @@ async function saveLateFee(page: Page, value: string): Promise<void> {
   const field = page.getByLabel("Multa por atraso (%)");
   await expect(field).toHaveValue(/^[\d.]+,\d{2}$/); // espera hidratar antes de digitar
   await field.fill(value);
-  await page.getByRole("button", { name: "Salvar" }).click();
+  await page.getByRole("button", { name: "Salvar", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("Parâmetros atualizados.");
 }
 

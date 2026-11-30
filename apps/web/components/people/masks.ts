@@ -80,6 +80,24 @@ export function cepError(value: string): string | null {
   return d.length === 8 ? null : "CEP deve ter 8 dígitos";
 }
 
+/** Tipos de chave PIX com o rótulo de tela, na ordem do formulário. */
+export const pixKeyTypes: readonly { readonly value: PixKeyType; readonly label: string }[] = [
+  { value: "CPF", label: "CPF" },
+  { value: "CNPJ", label: "CNPJ" },
+  { value: "EMAIL", label: "E-mail" },
+  { value: "PHONE", label: "Telefone" },
+  { value: "RANDOM", label: "Chave aleatória" },
+];
+
+/** Exemplo do formato de cada tipo de chave PIX. */
+export const pixKeyPlaceholder: Readonly<Record<PixKeyType, string>> = {
+  CPF: "000.000.000-00",
+  CNPJ: "00.000.000/0000-00",
+  EMAIL: "nome@exemplo.com",
+  PHONE: "(00) 00000-0000",
+  RANDOM: "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+};
+
 /** Aplica a máscara do tipo de chave PIX (e-mail e aleatória ficam como digitadas). */
 export function maskPixKey(type: PixKeyType, value: string): string {
   switch (type) {
