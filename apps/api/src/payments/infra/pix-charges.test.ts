@@ -49,6 +49,7 @@ describe("payments.pix_charges and PORTAL channel (E18-F02)", () => {
       "option text not null",
       "payment_id uuid null",
       "person_id uuid not null",
+      "receiver_version integer not null default 0",
       "txid text not null",
     ]);
   });
@@ -64,7 +65,7 @@ describe("payments.pix_charges and PORTAL channel (E18-F02)", () => {
 
   it("A1: has the indexes of pix_charges", async () => {
     expect(await indexesOf(client, "payments", "pix_charges")).toEqual([
-      "CREATE UNIQUE INDEX pix_charges_day_key ON payments.pix_charges USING btree (loan_id, option, amount_cents, charge_date, account_id) WHERE (payment_id IS NULL)",
+      "CREATE UNIQUE INDEX pix_charges_day_key ON payments.pix_charges USING btree (loan_id, option, amount_cents, charge_date, account_id, receiver_version) WHERE (payment_id IS NULL)",
       "CREATE UNIQUE INDEX pix_charges_payment_id_key ON payments.pix_charges USING btree (payment_id)",
       "CREATE INDEX pix_charges_person_id_charge_date_idx ON payments.pix_charges USING btree (person_id, charge_date)",
       "CREATE UNIQUE INDEX pix_charges_pkey ON payments.pix_charges USING btree (id)",
@@ -89,7 +90,7 @@ describe("payments.pix_charges and PORTAL channel (E18-F02)", () => {
     await expect(addCharge({ txid: "PLAAAAAAAAAAAA" })).rejects.toThrow(/unique constraint/);
   });
 
-  it("A1/A4: refuses the same (loan, option, amount, date, account) and accepts when any part differs", async () => {
+  it("A1/A4: refuses the same (loan, option, amount, date, account, key version) and accepts when any part differs", async () => {
     const base = { loan_id: id(), account_id: id() };
     await addCharge(base);
     await expect(addCharge(base)).rejects.toThrow(/unique constraint/);
@@ -98,8 +99,9 @@ describe("payments.pix_charges and PORTAL channel (E18-F02)", () => {
       await addCharge({ ...base, amount_cents: 1 }),
       await addCharge({ ...base, charge_date: "2026-11-29" }),
       await addCharge({ ...base, account_id: id() }),
+      await addCharge({ ...base, receiver_version: 2 }),
     ];
-    expect(others.map((r) => r.affectedRows)).toEqual([1, 1, 1, 1]);
+    expect(others.map((r) => r.affectedRows)).toEqual([1, 1, 1, 1, 1]);
   });
 
   it("A1: links a charge to an existing payment, once, and refuses an unknown payment", async () => {

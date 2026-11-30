@@ -76,7 +76,7 @@ export async function updateAccountPixKey(
   await tx.update(accounts).set({ pixKeyId, version, updatedAt: now }).where(eq(accounts.id, id));
 }
 
-export async function isActiveAccountRow(db: Database, id: string): Promise<boolean> {
+export async function isActiveAccountRow(db: PgDatabase<PgQueryResultHKT>, id: string): Promise<boolean> {
   const rows = await db
     .select({ id: accounts.id })
     .from(accounts)

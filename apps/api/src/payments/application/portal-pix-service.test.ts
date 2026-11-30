@@ -2,8 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Database } from "../../db/database";
 import { recordAudit } from "../../core/public/audit";
 import { loadLoanForPayment } from "../../lending/public/loan-for-payment";
-import { findPixKeyOwner } from "../../people/public/pix-key-owner";
-import { findAccountPixKey } from "../../treasury/public/account-pix-key";
+import { isActiveAccount } from "../../treasury/public/account-lookup";
 import { pixOptionsOf } from "../domain/pix-options";
 import {
   countPortalNoticesOfDay,
@@ -18,18 +17,19 @@ import {
   isPendingNoticeConflict,
 } from "../infra/portal-notice-repository";
 import { findPaymentById } from "../infra/payment-repository";
+import { findPixReceiver } from "../infra/pix-receiver-repository";
 import { PortalPixService } from "./portal-pix-service";
 
 // Corridas e defesas que os testes HTTP (PGlite, uma conexão) não alcançam: portas e repositórios falsos (E18-F03).
 vi.mock("../../core/public/audit");
 vi.mock("../../lending/public/loan-for-payment");
 vi.mock("../../lending/public/open-installments");
-vi.mock("../../people/public/pix-key-owner");
-vi.mock("../../treasury/public/account-pix-key");
+vi.mock("../../treasury/public/account-lookup");
 vi.mock("../domain/pix-options");
 vi.mock("../infra/pix-charge-repository");
 vi.mock("../infra/portal-notice-repository");
 vi.mock("../infra/payment-repository");
+vi.mock("../infra/pix-receiver-repository");
 vi.mock("../public/confirmed-allocations");
 
 const uuid = (n: number): string => `01970000-0000-7000-8000-${String(n).padStart(12, "0")}`;
@@ -48,6 +48,7 @@ const service = new PortalPixService(db, { createCharge });
 type Charge = NonNullable<Awaited<ReturnType<typeof findPixChargeById>>>;
 type Payment = NonNullable<Awaited<ReturnType<typeof findPaymentById>>>;
 type Loan = NonNullable<Awaited<ReturnType<typeof loadLoanForPayment>>>;
+type Receiver = NonNullable<Awaited<ReturnType<typeof findPixReceiver>>>;
 
 const chargeRow = {
   id: CHARGE,
@@ -72,8 +73,13 @@ beforeEach(() => {
     accountId: ACCOUNT,
     installments: [],
   } as unknown as Loan);
-  vi.mocked(findAccountPixKey).mockResolvedValue({ active: true, pixKeyId: uuid(6) });
-  vi.mocked(findPixKeyOwner).mockResolvedValue({ key: "k", type: "RANDOM", ownerName: "Maria", ownerCity: null });
+  vi.mocked(isActiveAccount).mockResolvedValue(true);
+  vi.mocked(findPixReceiver).mockResolvedValue({
+    keyValue: "k",
+    receiverName: "Maria",
+    city: "Recife",
+    version: 3,
+  } as unknown as Receiver);
   vi.mocked(pixOptionsOf).mockReturnValue([{ option: "NEXT_INSTALLMENT", amountCents: 5000 }] as unknown as ReturnType<
     typeof pixOptionsOf
   >);
@@ -88,9 +94,13 @@ beforeEach(() => {
 describe("createCharge", () => {
   const create = () => service.createCharge(PERSON, LOAN, "NEXT_INSTALLMENT", null);
 
-  it("is unavailable when the linked Pix key no longer exists", async () => {
-    vi.mocked(findPixKeyOwner).mockResolvedValue(null);
-    await expect(create()).rejects.toMatchObject({ code: "PIX_CHARGE_UNAVAILABLE" });
+  it("charges to the system receiving key and records its version", async () => {
+    vi.mocked(insertPixChargeOnce).mockResolvedValue(chargeRow);
+    await create();
+    expect(createCharge).toHaveBeenCalledWith(
+      expect.objectContaining({ receiver: { key: "k", name: "Maria", city: "Recife" } }),
+    );
+    expect(insertPixChargeOnce).toHaveBeenCalledWith(tx, expect.objectContaining({ receiverVersion: 3 }));
   });
 
   it("returns the stored charge, without audit, when another request wrote it first", async () => {

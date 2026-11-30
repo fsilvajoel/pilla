@@ -24,6 +24,7 @@ const charge = (fields: Partial<NewPixChargeRow> = {}): NewPixChargeRow => ({
   amountCents: 43500,
   txid: `PL${id().slice(-12)}`,
   chargeDate: "2026-11-28",
+  receiverVersion: 1,
   brCode: "000201",
   ...fields,
 });
@@ -51,7 +52,7 @@ describe("pix-charge-repository", () => {
     expect(await findPixChargeById(handle.db, id(), false)).toBeNull();
   });
 
-  it("does not find the charge of another day, option, amount or account", async () => {
+  it("does not find the charge of another day, option, amount, account or receiving key", async () => {
     const row = charge();
     await insertPixChargeOnce(handle.db, row);
     for (const other of [
@@ -59,6 +60,7 @@ describe("pix-charge-repository", () => {
       { option: "OVERDUE_TOTAL" },
       { amountCents: 1 },
       { accountId: id() },
+      { receiverVersion: 2 },
     ]) {
       expect(await findPixChargeByDay(handle.db, { ...row, ...other })).toBeNull();
     }
@@ -70,6 +72,13 @@ describe("pix-charge-repository", () => {
     expect(new Set(stored.map((s) => s.id)).size).toBe(1);
     const { rows: all } = await handle.client.query("select 1 from payments.pix_charges");
     expect(all).toHaveLength(1);
+  });
+
+  it("keeps one charge per version of the receiving key (ADR-0020)", async () => {
+    const first = await insertPixChargeOnce(handle.db, charge());
+    const second = await insertPixChargeOnce(handle.db, charge({ receiverVersion: 2 }));
+    expect(second.id).not.toBe(first.id);
+    expect((await insertPixChargeOnce(handle.db, charge({ receiverVersion: 2 }))).id).toBe(second.id);
   });
 
   it("A4: a repeated insert returns the stored charge, not the new one", async () => {

@@ -22,15 +22,15 @@ const uuid = (n: number): string => `01970000-0000-7000-8000-${String(1000000000
 const ANA = uuid(1);
 const BETO = uuid(2);
 const ACCOUNT = uuid(3);
-const LENDER = uuid(5);
-const KEY = uuid(6);
+const RECEIVER = uuid(5);
+const PERSON_KEY = uuid(6);
 const LOAN = uuid(11);
 const BETO_LOAN = uuid(12);
 const UNKNOWN = uuid(99);
 const TOKEN_ANA = "a".repeat(43);
 const TOKEN_BETO = "b".repeat(43);
 const NOW = new Date("2026-11-20T15:00:00Z");
-const PIX_KEY = "chave-pix-credor-secreta";
+const PIX_KEY = "chave-pix-do-sistema-secreta";
 const TODAY = "2026-11-20";
 const YESTERDAY = "2026-11-19";
 
@@ -134,6 +134,7 @@ beforeEach(async () => {
     "lending.loans",
     "access.portal_access",
     "treasury.accounts",
+    "payments.pix_receiver",
     "people.pix_keys",
     "people.persons",
     "core.outbox",
@@ -145,19 +146,15 @@ beforeEach(async () => {
   await client.query(
     `insert into people.persons (id, full_name, cpf, phone) values
      ($1, 'Ana Souza', '52998224725', '+5511987654321'),
-     ($2, 'Beto Moraes', '11144477735', '+5511987654302'),
-     ($3, 'Credora Pix', '39053344705', '+5511987654303')`,
-    [ANA, BETO, LENDER],
+     ($2, 'Beto Moraes', '11144477735', '+5511987654302')`,
+    [ANA, BETO],
   );
-  await client.query("insert into people.pix_keys (id, owner_person_id, type, value) values ($1, $2, 'RANDOM', $3)", [
-    KEY,
-    LENDER,
-    PIX_KEY,
-  ]);
-  await client.query("insert into treasury.accounts (id, name, active, pix_key_id) values ($1, 'Conta', true, $2)", [
-    ACCOUNT,
-    KEY,
-  ]);
+  await client.query("insert into treasury.accounts (id, name, active) values ($1, 'Conta', true)", [ACCOUNT]);
+  await client.query(
+    `insert into payments.pix_receiver (id, key_type, key_value, receiver_name, city, updated_by)
+     select $1, 'RANDOM', $2, 'José Credor', 'São Paulo', id from access.admin_users limit 1`,
+    [RECEIVER, PIX_KEY],
+  );
   for (const personId of [ANA, BETO]) {
     await client.query(
       `insert into access.portal_access (person_id, enabled, enabled_at, enabled_by)
@@ -234,7 +231,7 @@ describe("E18-F03 A5: availability", () => {
   });
 
   it.each([
-    ["no key linked", "update treasury.accounts set pix_key_id = null"],
+    ["no receiving key configured", "delete from payments.pix_receiver"],
     ["inactive account", "update treasury.accounts set active = false"],
     ["contract not ACTIVE", "update lending.loans set status = 'PAID_OFF'"],
     ["nothing left to pay", "delete from lending.installments"],
@@ -250,11 +247,55 @@ describe("E18-F03 A5: availability", () => {
   });
 
   it("answers 422 (not 500) when the data does not fit a BR Code", async () => {
-    await client.query("update people.pix_keys set value = $1", ["k".repeat(120)]);
+    await client.query("update payments.pix_receiver set key_value = $1", ["k".repeat(120)]);
     const res = await charge("NEXT_INSTALLMENT");
     expect(res.status).toBe(422);
     expect(res.body["code"]).toBe("PIX_CHARGE_UNAVAILABLE");
     expect(await count("payments.pix_charges")).toBe(0);
+  });
+
+  it("ignores a person's Pix key still linked to the account (ADR-0020)", async () => {
+    await client.query("insert into people.pix_keys (id, owner_person_id, type, value) values ($1, $2, 'RANDOM', $3)", [
+      PERSON_KEY,
+      BETO,
+      "chave-de-uma-pessoa",
+    ]);
+    await client.query("update treasury.accounts set pix_key_id = $1", [PERSON_KEY]);
+    const made = await charge("NEXT_INSTALLMENT");
+    expect(String(made.body["brCode"])).toContain(PIX_KEY);
+    expect(String(made.body["brCode"])).not.toContain("chave-de-uma-pessoa");
+    await client.query("delete from payments.pix_receiver");
+    expect((await options()).body["options"]).toEqual([]);
+  });
+});
+
+describe("E18-F07: the system receiving key", () => {
+  it("puts the configured name and city, without accents, in the BR Code", async () => {
+    const brCode = String((await charge("NEXT_INSTALLMENT")).body["brCode"]);
+    expect(brCode).toContain("5911Jose Credor");
+    expect(brCode).toContain("6009Sao Paulo");
+  });
+
+  it("charges every contract to the same key, whatever its account", async () => {
+    const mine = String((await charge("NEXT_INSTALLMENT")).body["brCode"]);
+    const theirs = String((await charge("NEXT_INSTALLMENT", BETO_LOAN, asBeto())).body["brCode"]);
+    expect(mine).toContain(PIX_KEY);
+    expect(theirs).toContain(PIX_KEY);
+  });
+
+  it("gives a new charge on the same day after the key changes, and the old one can still be notified", async () => {
+    const before = await charge("NEXT_INSTALLMENT");
+    const saved = await admin
+      .put("/api/v1/settings/pix-key")
+      .set("If-Match", "1")
+      .send({ type: "EMAIL", key: "nova@example.com", receiverName: "José Credor", city: "Recife" });
+    expect(saved.status).toBe(200);
+    const after = await charge("NEXT_INSTALLMENT");
+    expect(idOf(after)).not.toBe(idOf(before));
+    expect(String(after.body["brCode"])).toContain("nova@example.com");
+    expect(String(after.body["brCode"])).not.toContain(PIX_KEY);
+    expect((await charge("NEXT_INSTALLMENT")).body).toEqual(after.body);
+    expect((await notify(idOf(before))).status).toBe(200);
   });
 });
 

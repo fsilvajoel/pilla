@@ -4,15 +4,17 @@ import { payments, pixCharges, type PixChargeRow } from "./schema";
 
 type Db = PgDatabase<PgQueryResultHKT>;
 
-export type NewPixChargeRow = typeof pixCharges.$inferInsert;
+/** Cobrança a gravar: a versão da chave é obrigatória (o default do banco vale só para as linhas antigas). */
+export type NewPixChargeRow = typeof pixCharges.$inferInsert & { readonly receiverVersion: number };
 
-/** Os cinco campos que identificam a cobrança do dia ainda sem aviso (índice único parcial, ADR-0018). */
+/** Os campos que identificam a cobrança do dia ainda sem aviso (índice único parcial, ADR-0018 e ADR-0020). */
 export type PixChargeDayKey = {
   readonly loanId: string;
   readonly option: string;
   readonly amountCents: number;
   readonly chargeDate: string;
   readonly accountId: string;
+  readonly receiverVersion: number;
 };
 
 const sameDay = (key: PixChargeDayKey) =>
@@ -22,10 +24,11 @@ const sameDay = (key: PixChargeDayKey) =>
     eq(pixCharges.amountCents, key.amountCents),
     eq(pixCharges.chargeDate, key.chargeDate),
     eq(pixCharges.accountId, key.accountId),
+    eq(pixCharges.receiverVersion, key.receiverVersion),
     isNull(pixCharges.paymentId),
   );
 
-/** Cobrança sem aviso do contrato, opção, valor, dia e conta; `null` se não existe (a já avisada não é reaproveitada). */
+/** Cobrança sem aviso com a mesma chave do dia; `null` se não existe (a já avisada não é reaproveitada). */
 export async function findPixChargeByDay(db: Db, key: PixChargeDayKey): Promise<PixChargeRow | null> {
   const rows = await db.select().from(pixCharges).where(sameDay(key));
   return rows[0] ?? null;
@@ -46,6 +49,7 @@ export async function insertPixChargeOnce(db: Db, row: NewPixChargeRow): Promise
         pixCharges.amountCents,
         pixCharges.chargeDate,
         pixCharges.accountId,
+        pixCharges.receiverVersion,
       ],
       where: sql`${pixCharges.paymentId} IS NULL`,
     })

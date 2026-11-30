@@ -1,0 +1,3 @@
+DROP INDEX "payments"."pix_charges_day_key";--> statement-breakpoint
+ALTER TABLE "payments"."pix_charges" ADD COLUMN "receiver_version" integer DEFAULT 0 NOT NULL;--> statement-breakpoint
+CREATE UNIQUE INDEX "pix_charges_day_key" ON "payments"."pix_charges" USING btree ("loan_id","option","amount_cents","charge_date","account_id","receiver_version") WHERE "payments"."pix_charges"."payment_id" IS NULL;

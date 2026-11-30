@@ -109,6 +109,9 @@ export const pixCharges = paymentsSchema.table(
     amountCents: cents("amount_cents").notNull(),
     txid: text("txid").notNull(),
     chargeDate: date("charge_date").notNull(),
+    // Versão da chave de recebimento que gerou o BR Code (ADR-0020): trocada a chave, a do dia não é reaproveitada.
+    // 0 só nas cobranças anteriores à chave do sistema.
+    receiverVersion: integer("receiver_version").notNull().default(0),
     brCode: text("br_code").notNull(),
     paymentId: uuid("payment_id").references(() => payments.id),
     createdAt: instant("created_at").notNull().defaultNow(),
@@ -118,7 +121,7 @@ export const pixCharges = paymentsSchema.table(
     unique("pix_charges_payment_id_key").on(t.paymentId),
     // Só a cobrança ainda sem aviso é única no dia: depois do "já paguei" a próxima cobrança é outra (ADR-0018).
     uniqueIndex("pix_charges_day_key")
-      .on(t.loanId, t.option, t.amountCents, t.chargeDate, t.accountId)
+      .on(t.loanId, t.option, t.amountCents, t.chargeDate, t.accountId, t.receiverVersion)
       .where(sql`${t.paymentId} IS NULL`),
     index("pix_charges_person_id_charge_date_idx").on(t.personId, t.chargeDate),
     check("pix_charges_amount_cents_check", sql`${t.amountCents} > 0`),

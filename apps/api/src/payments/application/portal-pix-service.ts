@@ -18,11 +18,10 @@ import { DATABASE, type Database } from "../../db/database";
 import { todayInBrasilia } from "../../lending/public/brasilia-today";
 import { loadLoanForPayment, type PaymentLoan } from "../../lending/public/loan-for-payment";
 import { openInstallmentsWithHistory } from "../../lending/public/open-installments";
-import { findPixKeyOwner } from "../../people/public/pix-key-owner";
-import { findAccountPixKey } from "../../treasury/public/account-pix-key";
+import { isActiveAccount } from "../../treasury/public/account-lookup";
 import { BrCodeError } from "../domain/br-code";
 import { pixOptionsOf, type PixOptionFigures } from "../domain/pix-options";
-import type { PixProvider } from "../domain/pix-provider";
+import type { PixChargeInput, PixProvider } from "../domain/pix-provider";
 import {
   findPixChargeById,
   findPixChargeByDay,
@@ -37,6 +36,7 @@ import {
   lockPersonNotices,
 } from "../infra/portal-notice-repository";
 import { findPaymentById } from "../infra/payment-repository";
+import { findPixReceiver } from "../infra/pix-receiver-repository";
 import type { PixChargeRow } from "../infra/schema";
 import { confirmedAllocationsByLoan } from "../public/confirmed-allocations";
 
@@ -56,8 +56,13 @@ const unavailable = (): ProblemException =>
 const alreadyNotified = (): ProblemException =>
   new ProblemException("PAYMENT_ALREADY_NOTIFIED", "O pagamento deste contrato já foi avisado.");
 
-type Receiver = { readonly key: string; readonly name: string; readonly city: string | null };
-type Offer = { readonly accountId: string; readonly receiver: Receiver; readonly options: PixOptionFigures[] };
+type Receiver = PixChargeInput["receiver"];
+type Offer = {
+  readonly accountId: string;
+  readonly receiver: Receiver;
+  readonly receiverVersion: number;
+  readonly options: PixOptionFigures[];
+};
 
 /** Contrato do cliente ou 404; contrato de outra pessoa é igual a inexistente (E15 D10). */
 async function ownLoan(db: Db, personId: string, loanId: string, forUpdate: boolean): Promise<PaymentLoan> {
@@ -69,20 +74,21 @@ async function ownLoan(db: Db, personId: string, loanId: string, forUpdate: bool
 
 /**
  * O que o contrato oferece hoje (E18 D2, D3): `null` se não está disponível (contrato fora de ACTIVE, conta
- * inativa ou sem chave, nada em aberto). O valor usa a mesma leitura da prévia de alocação.
+ * inativa, sistema sem chave de recebimento, nada em aberto). O recebedor é sempre a chave única do sistema
+ * (ADR-0020); a conta do contrato só diz onde o pagamento entra. O valor usa a mesma leitura da prévia de alocação.
  */
 async function offerOf(db: Db, loan: PaymentLoan, today: string): Promise<Offer | null> {
   if (loan.status !== "ACTIVE" || loan.accountId === null) return null;
-  const account = await findAccountPixKey(db, loan.accountId);
-  if (account === null || !account.active || account.pixKeyId === null) return null;
-  const owner = await findPixKeyOwner(db, account.pixKeyId);
-  if (owner === null) return null;
+  if (!(await isActiveAccount(db, loan.accountId))) return null;
+  const receiver = await findPixReceiver(db);
+  if (receiver === null) return null;
   const opens = openInstallmentsWithHistory(loan.installments, await confirmedAllocationsByLoan(db, loan.id));
   const options = pixOptionsOf(opens, loan.lateTerms, isoDate(today));
   if (options.length === 0) return null;
   return {
     accountId: loan.accountId,
-    receiver: { key: owner.key, name: owner.ownerName, city: owner.ownerCity },
+    receiver: { key: receiver.keyValue, name: receiver.receiverName, city: receiver.city },
+    receiverVersion: receiver.version,
     options,
   };
 }
@@ -136,6 +142,7 @@ export class PortalPixService {
         amountCents: chosen.amountCents,
         chargeDate: today,
         accountId: offer.accountId,
+        receiverVersion: offer.receiverVersion,
       };
       const existing = await findPixChargeByDay(tx, key);
       if (existing !== null) return chargeResponse(existing);
