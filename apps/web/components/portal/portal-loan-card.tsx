@@ -16,6 +16,8 @@ interface Props {
   loan: PortalLoanItem;
   /** `null` para contrato quitado ou quando a consulta do Pix falhou. */
   pix: PortalPixOptionsResponse | null;
+  /** Atraso em algum contrato do cliente: nenhum gera Pix. */
+  pixBlocked: boolean;
 }
 
 interface FactProps {
@@ -40,13 +42,13 @@ function Fact({ icon: Icon, label, value, valueClassName }: FactProps): ReactEle
   );
 }
 
-export function PortalLoanCard({ loan, pix }: Props): ReactElement {
+export function PortalLoanCard({ loan, pix, pixBlocked }: Props): ReactElement {
   const t = portalTexts.list;
   const overdue = loan.situation === "OVERDUE";
   const paidOff = loan.situation === "PAID_OFF";
   const payable = paidOff ? null : pix;
   const offersPix = payable !== null && (payable.pendingNotice || payable.options.length > 0);
-  const hasPixToPay = payable !== null && !payable.pendingNotice && payable.options.length > 0;
+  const hasPixToPay = !pixBlocked && payable !== null && !payable.pendingNotice && payable.options.length > 0;
   return (
     <Card className="gap-0 py-0">
       <PortalBalancePanel
@@ -70,7 +72,7 @@ export function PortalLoanCard({ loan, pix }: Props): ReactElement {
           <Fact icon={BanknoteIcon} label={t.borrowedLabel} value={formatReais(loan.principalCents)} />
         </dl>
         {paidOff && <p className="text-base">{t.paidOff}</p>}
-        {offersPix && <PortalPix loanId={loan.id} pix={payable} quick />}
+        {offersPix && <PortalPix loanId={loan.id} pix={payable} blocked={pixBlocked} quick />}
       </CardContent>
       <CardFooter className="sm:justify-end">
         <Button asChild variant={hasPixToPay ? "outline" : "default"} className="h-12 w-full text-base sm:w-auto">

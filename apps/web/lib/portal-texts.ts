@@ -109,6 +109,8 @@ export const portalTexts = {
         review: "Conferência do pagamento",
         balance: "Saldo atualizado",
       },
+      blocked:
+        "Você tem parcela com 5 dias ou mais de atraso. Por isso, não dá para pagar por aqui. Fale com quem fez o seu empréstimo.",
       errors: {
         PAYMENT_ALREADY_NOTIFIED:
           "Este aviso já foi registrado. Confira os pagamentos do contrato ou fale com quem fez o seu empréstimo.",

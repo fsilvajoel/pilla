@@ -4,9 +4,17 @@ import type { PixChargeOption, PixChargeResponse, PixNoticeResponse } from "@pil
 import { pixChargeOptionSchema } from "@pilla/schemas";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { createPortalPixCharge, notifyPortalPixCharge, PORTAL_COOKIE, PORTAL_EXPIRED_PATH } from "@/lib/api/portal";
+import {
+  createPortalPixCharge,
+  getPortalLoans,
+  notifyPortalPixCharge,
+  PORTAL_COOKIE,
+  PORTAL_EXPIRED_PATH,
+} from "@/lib/api/portal";
 import { ApiProblem } from "@/lib/api/problem";
-import { toPortalPixError, type PortalPixActionResult } from "@/lib/portal-pix";
+import { isPixBlocked } from "@/lib/portal-overdue";
+import { portalPixBlocked, toPortalPixError, type PortalPixActionResult } from "@/lib/portal-pix";
+import { todayInBrt } from "@/lib/today";
 
 async function token(): Promise<string | undefined> {
   return (await cookies()).get(PORTAL_COOKIE)?.value;
@@ -18,14 +26,17 @@ function handle(error: unknown): ReturnType<typeof toPortalPixError> {
   return toPortalPixError(error);
 }
 
-/** Gera a cobrança Pix (E18 D1). Só a opção vem do navegador; o valor é do servidor. */
+/** Gera a cobrança Pix (E18 D1). Só a opção vem do navegador; o valor e o bloqueio por atraso são do servidor. */
 export async function createPixChargeAction(
   loanId: string,
   option: PixChargeOption,
 ): Promise<PortalPixActionResult<PixChargeResponse>> {
   try {
     const parsed = pixChargeOptionSchema.parse(option);
-    return { ok: true, data: await createPortalPixCharge(await token(), loanId, parsed) };
+    const session = await token();
+    const { items } = await getPortalLoans(session);
+    if (isPixBlocked(items, todayInBrt(new Date()))) return portalPixBlocked();
+    return { ok: true, data: await createPortalPixCharge(session, loanId, parsed) };
   } catch (error) {
     return handle(error);
   }

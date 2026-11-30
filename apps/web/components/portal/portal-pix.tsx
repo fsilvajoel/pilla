@@ -12,12 +12,15 @@ import { copyText } from "@/lib/copy-text";
 import { formatReais } from "@/lib/portal-format";
 import { portalTexts } from "@/lib/portal-texts";
 import { cn } from "@/lib/utils";
+import { PortalPixBlocked } from "./portal-pix-blocked";
 
 interface Props {
   loanId: string;
   pix: PortalPixOptionsResponse;
   /** Lista de contratos: só a próxima parcela, e um toque gera o código e tenta copiar (RF-65, ADR-0020). */
   quick?: boolean;
+  /** Atraso em algum contrato: não gera Pix; "em conferência" e o código já gerado na tela continuam. */
+  blocked: boolean;
 }
 
 /** Na página do contrato o bloco é um cartão próprio; na lista ele já está dentro do cartão do contrato. */
@@ -40,7 +43,7 @@ function Frame({ quick, status, children }: { quick: boolean; status?: boolean; 
 }
 
 /** Pagamento com Pix no portal (ADR-0018, RF-65, RF-66). A chave só aparece dentro do copia e cola (E18 D8). */
-export function PortalPix({ loanId, pix, quick = false }: Props): ReactElement | null {
+export function PortalPix({ loanId, pix, quick = false, blocked }: Props): ReactElement | null {
   const t = portalTexts.detail.pix;
   const router = useRouter();
   const [charge, setCharge] = useState<PixChargeResponse | null>(null);
@@ -117,6 +120,16 @@ export function PortalPix({ loanId, pix, quick = false }: Props): ReactElement |
     );
   }
   if (next === undefined) return null;
+  if (blocked && charge === null) {
+    // Na lista o aviso é um só, no topo da página.
+    if (quick) return null;
+    return (
+      <Frame quick={false}>
+        <h2 className="text-xl font-semibold">{t.title}</h2>
+        <PortalPixBlocked />
+      </Frame>
+    );
+  }
 
   async function generate(option: PixChargeOption): Promise<void> {
     if (busyRef.current) return;

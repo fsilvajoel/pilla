@@ -12,6 +12,7 @@ import { PortalPix } from "@/components/portal/portal-pix";
 import { PortalBalancePanel } from "@/components/portal/portal-balance-panel";
 import {
   getPortalLoan,
+  getPortalLoans,
   getPortalPixOptions,
   PORTAL_COOKIE,
   PORTAL_EXPIRED_PATH,
@@ -20,7 +21,9 @@ import {
 } from "@/lib/api/portal";
 import { ApiProblem } from "@/lib/api/problem";
 import { formatDate, formatReais } from "@/lib/portal-format";
+import { isPixBlocked } from "@/lib/portal-overdue";
 import { portalTexts } from "@/lib/portal-texts";
+import { todayInBrt } from "@/lib/today";
 
 export const dynamic = "force-dynamic";
 
@@ -43,8 +46,13 @@ export default async function PortalLoanPage({ params }: PageProps): Promise<Rea
 
   // Falha no Pix não derruba a página: o bloco só deixa de aparecer (E18-F04).
   let pix: PortalPixOptionsResponse | null = null;
+  let pixBlocked = false;
   try {
-    pix = await getPortalPixOptions(store.get(PORTAL_COOKIE)?.value, id);
+    const token = store.get(PORTAL_COOKIE)?.value;
+    // O atraso de qualquer contrato bloqueia este também, por isso a lista inteira.
+    const [options, list] = await Promise.all([getPortalPixOptions(token, id), getPortalLoans(token)]);
+    pix = options;
+    pixBlocked = isPixBlocked(list.items, todayInBrt(new Date()));
   } catch {
     pix = null;
   }
@@ -105,7 +113,7 @@ export default async function PortalLoanPage({ params }: PageProps): Promise<Rea
           {t.lateCharges(formatReais(loan.lateChargesCents))}
         </p>
       )}
-      {pix !== null && loan.situation !== "PAID_OFF" && <PortalPix loanId={id} pix={pix} />}
+      {pix !== null && loan.situation !== "PAID_OFF" && <PortalPix loanId={id} pix={pix} blocked={pixBlocked} />}
       <PortalInstallments installments={loan.installments} />
       <PortalPayments payments={loan.payments} />
     </div>
