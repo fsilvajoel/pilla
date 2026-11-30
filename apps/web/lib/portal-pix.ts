@@ -13,6 +13,11 @@ export type PortalPixActionResult<T> =
       readonly message: string;
     };
 
+/** Atraso em algum contrato impede gerar Pix em todos. */
+export function portalPixBlocked(): Extract<PortalPixActionResult<never>, { ok: false }> {
+  return { ok: false, alreadyNotified: false, expired: false, message: portalTexts.detail.pix.blocked };
+}
+
 /** Erro da API vira resultado da tela, sem detalhe interno. 401 é tratado antes, na action. */
 export function toPortalPixError(error: unknown): Extract<PortalPixActionResult<never>, { ok: false }> {
   const t = portalTexts.detail.pix;
