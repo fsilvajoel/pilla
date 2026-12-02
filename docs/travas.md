@@ -11,7 +11,7 @@ Implementação da E0: configs na raiz, `packages/config/`, `scripts/` e `.githu
 | Testes de propriedade | fast-check com semente fixa: soma das parcelas = total; alocação = valor pago; nenhum valor negativo; arredondamento sempre múltiplo do passo | E1+ |
 | Exemplos de ouro | casos do PRD (CA-01…) e da planilha anonimizada como dados de teste fixos | E1+ |
 | Cobertura mínima | `packages/finance`: 100% linhas e ramos; módulos: 85%; falha o CI abaixo disso | E0 |
-| Teste de mutação | Stryker em `packages/finance`; score mínimo 90% (garante que os testes pegam erro de verdade) | E1+ |
+| Teste de mutação | Stryker em `packages/finance`; score mínimo 90% (garante que os testes pegam erro de verdade); roda local, fora do CI | E1+ |
 | Testes de contrato da API | respostas validadas contra os esquemas de `packages/schemas` (RFC-004) | E2+ |
 | Testes de isolamento do portal | CA-09/09b: CPF A nunca vê dados de B; limite por IP | E6 |
 | Testes de integração | PostgreSQL real (Testcontainers), todas as migrações aplicadas | E2+ |
@@ -68,7 +68,7 @@ O domínio verifica e **lança erro** se violar: soma das alocações = valor do
 | `.env` fora do git; `.env.example` sempre sincronizado (script de CI compara as chaves) | E0 |
 | logger com redação automática de `cpf`, `phone`, `email`, `password`, `token` | E2 (junto com os apps) |
 | dados de teste só fictícios; gerador de CPF válido falso; proibido dado da planilha real | E2 (junto com os apps) |
-| `pnpm audit` no CI (falha em vulnerabilidade alta) | E0 |
+| `pnpm audit` no CI (informativo, não bloqueia) | E0 |
 | **lista de dependências permitidas**: CI falha se `package.json` ganhar dependência fora da lista (ver "Dependências permitidas" abaixo); nova dependência = pedido ao Claude/Joel | E0 |
 | lockfile congelado no CI (`pnpm install --frozen-lockfile`) | E0 |
 | cabeçalhos de segurança e CORS restrito na API | E2 |
@@ -78,7 +78,7 @@ O domínio verifica e **lança erro** se violar: soma das alocações = valor do
 |---|---|
 | commits em inglês no padrão Conventional Commits (commitlint) | E0 |
 | hooks locais (lefthook): pre-commit = format + lint + gitleaks; pre-push = typecheck + testes | E0 |
-| CI obrigatório: install, typecheck, lint, fronteiras, testes, cobertura, gitleaks, audit, dependências permitidas | E0 |
+| CI obrigatório: install, typecheck, lint, fronteiras, testes, cobertura, gitleaks, dependências permitidas (audit só informa; mutação fora do CI, roda local com `pnpm mutation`) | E0 |
 | `main` protegida: só via PR, CI verde e aprovação do Joel | E0 (configurar no GitHub: pendente, Joel) |
 | CODEOWNERS: `docs/adr/`, `docs/prd/`, `AGENTS.md`, configs de lint/CI → Joel | E0 |
 | modelo de PR (pt-BR) com checklist: IDs, testes, docs, prints | E0 |

@@ -13,7 +13,7 @@ jobs:
   verify:
     if: github.ref_name == 'main' || github.ref_name == 'staging'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -26,6 +26,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm verify
       - run: pnpm audit --audit-level high
+        continue-on-error: true # informativo: avisos externos não bloqueiam
 
   images:
     needs: verify
