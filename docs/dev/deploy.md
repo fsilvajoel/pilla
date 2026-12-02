@@ -52,6 +52,12 @@ No terminal do container `api` (aba *Terminal* do Coolify):
 node --import tsx scripts/seed-admin.mts --username <nome> --allow-remote
 ```
 
+## Proteções da imagem
+
+- As imagens definem `APP_ENV=production`: a API não sobe com `PILLA_AUTH_ENFORCED=false`, e o web ignora esse valor e `PILLA_COOKIE_SECURE=false`.
+- O web envia cabeçalhos de segurança (`apps/web/lib/security-headers.ts`).
+- `api` e `web` rodam como usuário não root, sem capacidades Linux e sem ganho de privilégio (compose).
+
 ## Operação
 
 - **Migrações** rodam na subida da API.

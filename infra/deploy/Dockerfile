@@ -19,7 +19,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 RUN pnpm --filter @pilla/web build
 
 FROM web-build AS web
-ENV NODE_ENV=production
+ENV NODE_ENV=production APP_ENV=production
 WORKDIR /app/apps/web
 RUN chown -R node:node .next
 USER node
