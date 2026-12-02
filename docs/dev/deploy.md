@@ -1,0 +1,59 @@
+# Deploy: GitHub Actions + Coolify
+
+## Fluxo
+
+`feature` → PR para `staging` → valida em staging → PR de `staging` para `main` → produção.
+
+Cada push em `staging` ou `main` roda `.github/workflows/deploy.yml`: `pnpm verify`, build das imagens `pilla-api` e `pilla-web`, publicação no GHCR (tags: nome da branch e SHA) e chamada ao webhook do Coolify. O Coolify só baixa e sobe; não compila.
+
+## Configuração (uma vez)
+
+### 1. GHCR
+
+Depois do primeiro workflow, em cada pacote (`pilla-api`, `pilla-web`): *Package settings → Change visibility → Public*. Se preferir privado, faça `docker login ghcr.io` no servidor do Coolify com um token `read:packages`.
+
+### 2. Coolify: um recurso por ambiente
+
+No projeto, criar os ambientes `production` e `staging`. Em cada um:
+
+1. *New Resource → Public Repository*, build pack **Docker Compose**.
+2. Branch: `main` (produção) ou `staging`. Compose: `/infra/deploy/docker-compose.yml`.
+3. Variáveis:
+
+| Variável | Valor |
+|---|---|
+| `IMAGE_TAG` | `main` ou `staging` |
+| `POSTGRES_USER` | `pilla` |
+| `POSTGRES_PASSWORD` | senha forte, só letras e números, diferente por ambiente |
+| `POSTGRES_DB` | `pilla` |
+
+4. Domínio **só no serviço `web`**, porta 3000 (na tela: `https://seu-dominio:3000`). `api` e `postgres` ficam sem domínio.
+5. Desligar o *Auto Deploy*: quem dispara é o GitHub, depois das imagens prontas.
+
+O cookie de sessão é `Secure`: o acesso precisa ser por HTTPS.
+
+### 3. API do Coolify
+
+1. *Settings → Advanced*: habilitar o acesso à API.
+2. *Keys & Tokens → API tokens*: criar um token com permissão de deploy.
+3. Em cada recurso, aba *Webhooks*: copiar a URL de deploy, trocando o endereço local pelo endereço público.
+
+### 4. GitHub
+
+Em *Settings → Environments*, criar `production` e `staging`, cada um com os secrets `COOLIFY_WEBHOOK` (URL do recurso daquele ambiente) e `COOLIFY_TOKEN`. O repositório é público: endereços e tokens só em secrets.
+
+Se houver Cloudflare Access ou desafio anti-bot na frente do Coolify, o runner do GitHub é bloqueado: libere o caminho `/api/v1/deploy`.
+
+### 5. Primeiro admin
+
+No terminal do container `api` (aba *Terminal* do Coolify):
+
+```sh
+node --import tsx scripts/seed-admin.mts --username <nome> --allow-remote
+```
+
+## Operação
+
+- **Migrações** rodam na subida da API.
+- **Voltar versão:** trocar `IMAGE_TAG` pelo SHA anterior e fazer *Redeploy* (migrações não são desfeitas).
+- **Backup:** o banco vive no volume `pgdata`; configurar dump periódico antes de usar dados reais.

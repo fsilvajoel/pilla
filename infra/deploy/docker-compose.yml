@@ -1,0 +1,49 @@
+# Stack de staging/produção no Coolify (docs/dev/deploy.md). Imagens compiladas pelo GitHub Actions.
+# Nenhuma porta é publicada no host: o proxy do Coolify alcança só o serviço web (porta 3000).
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: ${POSTGRES_DB:?}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  api:
+    image: ghcr.io/fsilvajoel/pilla-api:${IMAGE_TAG:?}
+    pull_policy: always
+    restart: unless-stopped
+    environment:
+      # A senha entra numa URL: use só letras e números.
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/api/v1/health').then(r=>r.json()).then(b=>process.exit(b.database==='up'?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  web:
+    image: ghcr.io/fsilvajoel/pilla-web:${IMAGE_TAG:?}
+    pull_policy: always
+    restart: unless-stopped
+    environment:
+      PILLA_API_URL: http://api:3001/api/v1
+    expose:
+      - "3000"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  pgdata:

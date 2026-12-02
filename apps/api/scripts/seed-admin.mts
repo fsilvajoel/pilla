@@ -1,6 +1,7 @@
 // Cria ou redefine o primeiro admin (E14 D9). Uso: pnpm --filter @pilla/api db:seed-admin --username <nome>
 // A senha nunca vem de argumento nem de variável de ambiente: sai do terminal sem eco (digitada duas vezes)
-// ou de uma linha da entrada padrão quando não é terminal. Recusa DATABASE_URL fora de localhost, como o seed.mts.
+// ou de uma linha da entrada padrão quando não é terminal. Recusa DATABASE_URL fora de localhost,
+// salvo com --allow-remote (primeiro admin em staging/produção, dentro do container da API).
 import { parseArgs } from "node:util";
 import readline from "node:readline";
 import { createDatabase } from "../src/db/database.ts";
@@ -8,7 +9,7 @@ import { seedAdmin } from "../src/access/application/seed-admin.ts";
 
 const ALLOWED_HOSTS: readonly string[] = ["127.0.0.1", "localhost"];
 
-function readDatabaseUrl(): URL {
+function readDatabaseUrl(allowRemote: boolean): URL {
   const raw = process.env["DATABASE_URL"]?.trim() ?? "";
   if (raw === "") throw new Error("DATABASE_URL ausente ou vazia");
   let url: URL;
@@ -20,7 +21,7 @@ function readDatabaseUrl(): URL {
   if (url.protocol !== "postgres:" && url.protocol !== "postgresql:") {
     throw new Error("DATABASE_URL inválida: o protocolo deve ser postgres://");
   }
-  if (!ALLOWED_HOSTS.includes(url.hostname)) {
+  if (!allowRemote && !ALLOWED_HOSTS.includes(url.hostname)) {
     throw new Error("o seed só roda em banco local: o host deve ser 127.0.0.1 ou localhost");
   }
   return url;
@@ -89,10 +90,13 @@ async function readPassword(): Promise<string> {
 }
 
 async function main(): Promise<void> {
-  const { values } = parseArgs({ options: { username: { type: "string" } }, strict: true });
+  const { values } = parseArgs({
+    options: { username: { type: "string" }, "allow-remote": { type: "boolean" } },
+    strict: true,
+  });
   if (values.username === undefined) throw new Error("informe --username <nome>");
 
-  const url = readDatabaseUrl();
+  const url = readDatabaseUrl(values["allow-remote"] === true);
   const password = await readPassword();
   const handle = createDatabase(url.href);
   try {
