@@ -25,7 +25,7 @@ export default async function EditPersonPage({ params }: PageProps): Promise<Rea
         referrer={person.referrer}
         initialValues={{
           fullName: person.fullName,
-          cpf: person.cpf,
+          cpf: person.cpf ?? "",
           phone: person.phone,
           email: person.email ?? "",
           birthDate: person.birthDate ?? "",

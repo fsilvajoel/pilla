@@ -49,6 +49,22 @@ describe("readApiEnv: PILLA_API_PORT", () => {
   });
 });
 
+describe("readApiEnv: PILLA_API_HOST", () => {
+  const base = { PILLA_API_PORT: "3000", DATABASE_URL: databaseUrl };
+
+  it("aceita 0.0.0.0 (container)", () => {
+    expect(read({ ...base, PILLA_API_HOST: "0.0.0.0" }).host).toBe("0.0.0.0");
+  });
+
+  it.each([undefined, "", "127.0.0.1"])("fica em loopback com %j", (host) => {
+    expect(read({ ...base, PILLA_API_HOST: host }).host).toBe("127.0.0.1");
+  });
+
+  it.each(["localhost", "10.0.0.1", " 0.0.0.0 "])("rejeita %j", (host) => {
+    expect(() => read({ ...base, PILLA_API_HOST: host })).toThrow("PILLA_API_HOST inválida");
+  });
+});
+
 describe("readApiEnv: DATABASE_URL", () => {
   it.each([databaseUrl, "postgresql://u:p@db:5432/pilla"])("C5: aceita e devolve %s igual", (url) => {
     expect(read({ PILLA_API_PORT: "3000", DATABASE_URL: url }).databaseUrl).toBe(url);
