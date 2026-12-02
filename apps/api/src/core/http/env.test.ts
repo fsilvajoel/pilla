@@ -99,3 +99,19 @@ describe("readApiEnv: DATABASE_URL", () => {
     );
   });
 });
+
+describe("readApiEnv: PILLA_AUTH_ENFORCED em produção", () => {
+  const base = { PILLA_API_PORT: "3000", DATABASE_URL: databaseUrl, PILLA_AUTH_ENFORCED: "false" };
+
+  it.each(["production", " production "])("recusa false com APP_ENV=%j", (appEnv) => {
+    expect(() => read({ ...base, APP_ENV: appEnv })).toThrow("PILLA_AUTH_ENFORCED inválida");
+  });
+
+  it.each([undefined, "development", "test"])("aceita false com APP_ENV=%j", (appEnv) => {
+    expect(read({ ...base, APP_ENV: appEnv }).authEnforced).toBe(false);
+  });
+
+  it("sobe com a exigência ligada em produção", () => {
+    expect(read({ ...base, PILLA_AUTH_ENFORCED: "true", APP_ENV: "production" }).authEnforced).toBe(true);
+  });
+});

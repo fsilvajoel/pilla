@@ -48,11 +48,20 @@ function readDatabaseUrl(raw: string | undefined): string {
   return raw;
 }
 
+// Desligar o login é recurso de desenvolvimento: em produção a API não sobe (ADR-0011).
+function readAuthEnforced(raw: string | undefined, appEnv: string | undefined): boolean {
+  if (raw?.trim() !== "false") return true;
+  if (appEnv?.trim() === "production") {
+    throw new Error("PILLA_AUTH_ENFORCED inválida: false não é aceito com APP_ENV=production.");
+  }
+  return false;
+}
+
 export function readApiEnv(env: Readonly<Record<string, string | undefined>>): ApiEnv {
   return {
     host: readHost(env["PILLA_API_HOST"]),
     port: readPort(env["PILLA_API_PORT"]),
     databaseUrl: readDatabaseUrl(env["DATABASE_URL"]),
-    authEnforced: env["PILLA_AUTH_ENFORCED"]?.trim() !== "false",
+    authEnforced: readAuthEnforced(env["PILLA_AUTH_ENFORCED"], env["APP_ENV"]),
   };
 }
