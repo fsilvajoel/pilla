@@ -20,6 +20,10 @@ services:
     image: ghcr.io/fsilvajoel/pilla-api:${IMAGE_TAG:?}
     pull_policy: always
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     environment:
       # A senha entra numa URL: use só letras e números.
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
@@ -37,6 +41,10 @@ services:
     image: ghcr.io/fsilvajoel/pilla-web:${IMAGE_TAG:?}
     pull_policy: always
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     environment:
       PILLA_API_URL: http://api:3001/api/v1
     expose:

@@ -18,3 +18,11 @@ describe("authEnforced", () => {
     expect(authEnforced()).toBe(false);
   });
 });
+
+describe("authEnforced em produção", () => {
+  it("ignora false com APP_ENV=production", () => {
+    vi.stubEnv("APP_ENV", "production");
+    vi.stubEnv("PILLA_AUTH_ENFORCED", "false");
+    expect(authEnforced()).toBe(true);
+  });
+});
