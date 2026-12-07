@@ -133,7 +133,7 @@ test("edita o telefone e vê na ficha", async ({ page }) => {
   await page.getByLabel("Telefone").fill(newPhone);
   await page.getByRole("button", { name: "Salvar" }).click();
   await expect(page).toHaveURL(personUrl);
-  await expect(page.getByTestId("person-phone")).toHaveText(newPhone);
+  await expect(page.getByTestId("person-phone")).toHaveText("(11) 91234-5678");
 });
 
 test("CPF repetido mostra o erro no campo", async ({ page }) => {

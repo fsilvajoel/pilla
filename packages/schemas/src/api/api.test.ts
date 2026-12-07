@@ -4,6 +4,13 @@ import { cpfSchema, loanNumberSchema, phoneSchema } from "../common";
 import { adminLoginRequest } from "./access/admin-login";
 import { adminMeResponse } from "./access/admin-me";
 import { portalAccessRequest, portalAccessResponse, setPortalAccessRequest } from "./access/portal-access";
+import {
+  pixChargeRequest,
+  pixChargeResponse,
+  pixNoticeResponse,
+  portalPixOptionsResponse,
+} from "./payments/portal-pix";
+import { pixReceiverRequest, pixReceiverResponse } from "./payments/pix-receiver";
 import { portalLoanDetailResponse, portalLoanListResponse } from "./access/portal-loans";
 import { createPortalSessionRequest, portalSessionRequest } from "./access/portal-session";
 import { attachmentUploadUrlRequest } from "./core/attachment-upload-url";
@@ -194,6 +201,49 @@ const cases: BodyCase[] = [
     schema: createPortalSessionRequest,
     body: { cpf: "52998224725" },
     invalid: { cpf: "529.982.247-25" },
+  },
+  {
+    name: "pixReceiverRequest",
+    schema: pixReceiverRequest,
+    body: { type: "EMAIL", key: "pix@example.com", receiverName: "Maria Credora", city: "Recife" },
+    invalid: { type: "ALEATORIA", key: " ", receiverName: "a".repeat(26), city: "" },
+  },
+  {
+    name: "pixReceiverResponse",
+    schema: pixReceiverResponse,
+    body: { receiver: null, version: 0 },
+    invalid: { receiver: "nenhum", version: -1 },
+  },
+  {
+    name: "pixChargeRequest",
+    schema: pixChargeRequest,
+    body: { option: "NEXT_INSTALLMENT" },
+    invalid: { option: "ALL" },
+  },
+  {
+    name: "portalPixOptionsResponse",
+    schema: portalPixOptionsResponse,
+    body: { options: [], pendingNotice: false },
+    invalid: { options: "nenhuma", pendingNotice: "sim" },
+  },
+  {
+    name: "pixChargeResponse",
+    schema: pixChargeResponse,
+    body: {
+      id: id(1),
+      option: "OVERDUE_TOTAL",
+      amountCents: 12000,
+      txid: "PL0C1D2E3F4A5B",
+      brCode: "000201",
+      chargeDate: "2026-11-28",
+    },
+    invalid: { id: "x", option: "ALL", amountCents: 0, txid: "pl-1", brCode: "", chargeDate: "28/11/2026" },
+  },
+  {
+    name: "pixNoticeResponse",
+    schema: pixNoticeResponse,
+    body: { paymentId: id(1), status: "PENDING_REVIEW" },
+    invalid: { paymentId: "x", status: "CONFIRMED" },
   },
   {
     name: "portalLoanListResponse",
@@ -576,6 +626,8 @@ const cases: BodyCase[] = [
       amountCents: 115000,
       method: "PIX",
       status: "PENDING_REVIEW",
+      channel: "ADMIN",
+      txid: null,
       isRecovery: false,
       createdAt: "2026-12-13T12:00:00-03:00",
       confirmedAt: null,
@@ -620,7 +672,9 @@ const cases: BodyCase[] = [
   {
     name: "accountListResponse",
     schema: accountListResponse,
-    body: { items: [{ id: id(4), name: "Conta principal", active: true, balanceCents: 1000000 }] },
+    body: {
+      items: [{ id: id(4), name: "Conta principal", active: true, balanceCents: 1000000 }],
+    },
     invalid: { items: [{ id: id(4), name: "", active: true }] },
   },
   {

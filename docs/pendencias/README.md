@@ -8,7 +8,7 @@ para cá.
 
 ## IDs
 
-- `DEF-001`..`DEF-020`: defeitos ([workflow defeito](../../../harness-ada/workflow/defeito.md)). Os antigos `D1`..`D7`,
+- `DEF-001`..`DEF-020`: defeitos (workflow defeito, no repositório `harness-ada`). Os antigos `D1`..`D7`,
   na mesma ordem (D1 vira DEF-001, e assim por diante).
 - `DEC-E<n>-<nn>`: decisão de PM do épico `E<n>`, numerada na ordem em que aparece (ex.: `DEC-E12-01` = antigo "D7" da
   E12, perda bruta x abatida).
@@ -39,6 +39,7 @@ para cá.
 | DEF-018 | defeito | E9 / pessoas | Chave PIX sem validação por tipo | fechado | orquestrador | correção (severidade média) | [DEF-018.md](DEF-018.md) |
 | DEF-019 | defeito | Geral | Menus sem contraste com a área útil | fechado | orquestrador | correção (severidade baixa) | [DEF-019.md](DEF-019.md) |
 | DEF-020 | defeito | E10 / novo contrato | Atalho D+30 no 1º vencimento (dia útil) | fechado | orquestrador | correção (severidade baixa) | [DEF-020.md](DEF-020.md) |
+| DEF-022 | defeito | E18 / E18-F04 | Portal mostra "em conferência" para aviso Pix já conferido | fechado | orquestrador | correção (severidade baixa) | [DEF-022.md](DEF-022.md) |
 | DEC-E10-01 | decisão | E10 / E10-F04 | Conta na ativação de renovação e renegociação | fechado | Joel (PM) | b) herdar a conta do contrato de origem | [DEC-E10-01.md](DEC-E10-01.md) |
 | DEC-E10-02 | decisão | E10 / E10-F03, E10-F12 | Trocar a pessoa de um rascunho | fechado | Joel (PM) | a) não trocar (cancela e cria outro) | [DEC-E10-02.md](DEC-E10-02.md) |
 | DEC-E10-03 | decisão | E10 / E10-F03 | PATCH sem `If-Match` | fechado | Joel (PM) | b) 409 `VERSION_CONFLICT` | [DEC-E10-03.md](DEC-E10-03.md) |

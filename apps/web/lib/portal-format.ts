@@ -19,3 +19,9 @@ export function formatDate(iso: string): string {
 export function stripCpfPunctuation(raw: string): string {
   return raw.replace(/\D/g, "");
 }
+
+/** Percentual pago para a barra de progresso, de 0 a 100; total zerado vira 0. Só exibição. */
+export function paidPercent(paidCents: number, totalCents: number): number {
+  if (totalCents <= 0) return 0;
+  return Math.min(100, Math.max(0, (paidCents / totalCents) * 100));
+}

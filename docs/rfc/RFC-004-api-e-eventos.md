@@ -81,6 +81,7 @@ Campos calculados ([ADR-0005](../adr/0005-valores-derivados.md)) aparecem nas re
 | `POST /payments/{id}/reverse` `{reason}` | estorna (só CONFIRMED) | RF-22, RN-R07/R10/R11 |
 | `POST /payments/{id}/reject` `{reason}` | rejeita um pagamento PENDING_REVIEW lançado por engano: vai a REJECTED, sem efeito financeiro, sem evento, com auditoria; estado final | RF-20, RF-21, ADR-0006 |
 | `GET /payments?status=&loanId=` | lista | |
+| `GET /settings/pix-key` · `PUT` `{type, key, receiverName, city}` | chave Pix de recebimento do sistema; só ADMIN; `PUT` exige `If-Match` (versão `0` antes do primeiro cadastro) | RF-67 |
 
 ### Anexos (`core`)
 | Método e rota | Faz |
@@ -111,6 +112,9 @@ Campos calculados ([ADR-0005](../adr/0005-valores-derivados.md)) aparecem nas re
 | `DELETE /portal/session` | sai | |
 | `GET /portal/loans` | contratos da pessoa da sessão | RF-61 |
 | `GET /portal/loans/{id}` | detalhe para o cliente (DTO próprio, sem dados internos) | RF-62/63 |
+| `GET /portal/loans/{id}/pix` | opções de cobrança com valor e aviso em conferência | RF-65 |
+| `POST /portal/loans/{id}/pix-charges` `{option}` | gera ou devolve a cobrança do dia | RF-65 |
+| `POST /portal/pix-charges/{id}/notify` | avisa o pagamento (`PENDING_REVIEW`) | RF-66 |
 
 Nenhum endpoint do portal recebe `personId`: a pessoa vem **só** da sessão ([ADR-0007](../adr/0007-controle-de-acesso-por-papeis.md)).
 
@@ -169,6 +173,9 @@ Resposta `200`:
 | 409 | `PAYMENT_NOT_CONFIRMED` | estornar pagamento que não está CONFIRMED |
 | 409 | `IMPORT_ALREADY_DONE` | importar planilha cujo conteúdo (SHA-256) já foi importado; devolve o id do lote existente |
 | 409 | `IDEMPOTENCY_KEY_REUSED` | mesma `Idempotency-Key` reenviada com conta, tipo, valor, data ou justificativa diferentes (inclui a corrida de duas requisições); só repetir o mesmo pedido devolve a mesma resposta |
+| 409 | `PIX_CHARGE_EXPIRED` | avisar pagamento de cobrança de outro dia |
+| 409 | `PAYMENT_ALREADY_NOTIFIED` | contrato já tem aviso do portal em conferência |
+| 422 | `PIX_CHARGE_UNAVAILABLE` | contrato, conta ou chave de recebimento não permite gerar cobrança |
 | 422 | `LOAN_NOT_EDITABLE` | editar, ativar ou cancelar contrato fora de DRAFT |
 | 422 | `INSUFFICIENT_ACCOUNT_BALANCE` | RN-C10 |
 | 422 | `FIRST_DUE_DATE_BEFORE_DISBURSEMENT` | RN-C04 |

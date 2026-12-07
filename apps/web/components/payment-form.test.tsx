@@ -49,7 +49,14 @@ const exampleLoanDetail: LoanDetailResponse = {
   ],
 };
 
-const accounts = [{ id: "01936f8e-7b2c-7cde-8f00-000000000003", name: "Conta base", active: true, balanceCents: 0 }];
+const accounts = [
+  {
+    id: "01936f8e-7b2c-7cde-8f00-000000000003",
+    name: "Conta base",
+    active: true,
+    balanceCents: 0,
+  },
+];
 
 const payment = {
   loanId: "01936f8e-7b2c-7cde-8f00-000000000002",

@@ -26,6 +26,9 @@ const MESSAGES: Readonly<Record<string, string>> = {
   PAYMENT_NOT_CONFIRMED: "Este pagamento não está confirmado, então não pode ser estornado.",
   REVERSAL_BLOCKED_BY_SUCCESSOR:
     "O contrato foi renovado ou renegociado depois deste pagamento. Estorne o contrato novo antes.",
+  PIX_CHARGE_EXPIRED: "Este Pix venceu. Gere um novo para avisar o pagamento.",
+  PAYMENT_ALREADY_NOTIFIED: "Já existe um aviso de pagamento aguardando conferência neste contrato.",
+  PIX_CHARGE_UNAVAILABLE: "O Pix não está disponível para este contrato no momento.",
   VERSION_CONFLICT: "Este pagamento foi alterado por outra pessoa. Recarregue a página e tente de novo.",
 };
 

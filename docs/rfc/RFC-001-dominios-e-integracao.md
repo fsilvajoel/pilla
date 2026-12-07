@@ -49,10 +49,10 @@ Futuro: M5 Risco (Score), Cobrança, Relatórios → só ouvem eventos (ADR-0009
 | **M0 Núcleo** | tipos de valor, funções puras, infraestrutura de eventos/auditoria/anexos | nada | conter regra específica de empréstimo além das funções de cálculo |
 | **M1 Pessoas** | Pessoa, Endereço, ChavePix | M0 | conhecer contratos |
 | **M2 Crédito** | Contrato, Parcela, Parâmetros de encargo | M0, M1 (por id) | registrar dinheiro recebido |
-| **M3 Recebimentos** | Pagamento, Alocação | M0, M2 (interface pública) | alterar contrato diretamente |
+| **M3 Recebimentos** | Pagamento, Alocação, Cobrança Pix, Chave Pix de recebimento | M0, M1, M2, M4 (interface pública; ADR-0018 e ADR-0020) | alterar contrato diretamente |
 | **M4 Tesouraria** | Conta, Movimentação | M0; ouve M2 e M3 | alterar contratos ou pagamentos |
 | **M6 Acesso** | Usuário, Papel, Sessão, AcessoPortal, RegistroAcesso | M0, M1 (por id) | conter regra financeira |
-| **Portal** | nada (só lê) | interfaces de consulta de M1–M3 | gravar |
+| **Portal** | nada (só lê; a cobrança Pix é gravada por M3, ADR-0018) | interfaces de consulta de M1–M3 | gravar |
 
 **Regra de dependência:** só no sentido das setas. Sentido contrário = **evento**. Um módulo só acessa outro pela sua **interface pública** (serviço/consulta exportados), nunca pelas tabelas.
 
@@ -72,7 +72,7 @@ Futuro: M5 Risco (Score), Cobrança, Relatórios → só ouvem eventos (ADR-0009
 **Pessoa**: id, nome, cpf (único, só dígitos), telefone, email, data_nascimento, indicado_por_id (→ Pessoa), observacoes, ativo, criado_em.
 **Endereco**: id, pessoa_id, logradouro, numero, complemento, bairro, cidade, uf, cep, principal.
 **ChavePix**: id, titular_id (→ Pessoa), tipo (CPF, CNPJ, EMAIL, TELEFONE, ALEATORIA), valor, principal.
-> ChavePix é reusada pela Tesouraria (conta base), sem duplicar o conceito.
+> A chave de recebimento do sistema não é uma ChavePix de pessoa: é a **ChaveRecebimento** de M3 ([ADR-0020](../adr/0020-chave-pix-de-recebimento-do-sistema.md)).
 
 ### M2 — Crédito
 **Contrato**: id, numero (ex.: 2026-0012), pessoa_id, modalidade, principal, taxa_juros, numero_parcelas, regra_vencimento (1º vencimento + unidade + intervalo, negociados), data_contratacao, data_desembolso, conta_id, contrato_origem_id, tipo_origem (RENOVACAO, RENEGOCIACAO, IMPORTACAO), status, multa_pct, mora_pct_mes, carencia_dias, observacoes_internas.
@@ -98,9 +98,10 @@ RASCUNHO ──ativar──► ATIVO ──saldo = 0──► QUITADO
 ### M3 — Recebimentos
 **Pagamento**: id, contrato_id, data_pagamento, valor, metodo (PIX, BOLETO, ESPECIE, TRANSFERENCIA), comprovante_id (→ Anexo), id_transacao_pix (opcional; evita registrar o mesmo comprovante duas vezes), canal_origem (ADMIN, futuro WHATSAPP), conta_id, status (`PENDENTE_CONFERENCIA` → `CONFIRMADO` → `ESTORNADO`), motivo_estorno, observacoes.
 **Alocacao**: id, pagamento_id, parcela_id, valor_encargos, valor_juros, valor_principal, estornada.
+**ChaveRecebimento** (única do sistema, ADR-0020): tipo, valor, nome_recebedor, cidade.
 
 ### M4 — Tesouraria
-**Conta**: id, nome, chave_pix_id (→ ChavePix), descricao, limite_comprometido_pct (opcional), ativa.
+**Conta**: id, nome, descricao, limite_comprometido_pct (opcional), ativa.
 **Movimentacao** (append-only): id, conta_id, tipo (APORTE, RETIRADA, DESEMBOLSO, RECEBIMENTO, ESTORNO, AJUSTE), valor (com sinal), componente (PRINCIPAL, JUROS, ENCARGOS, —), referencia (tipo + id de origem), data, justificativa.
 *(calc)* saldo_em_caixa, capital_emprestado, capital_total, pct_comprometido, pct_disponivel, juros_recebidos, previsao_mes.
 
@@ -140,7 +141,7 @@ Eventos são **contrato público**: mudar o formato = nova versão, nunca quebra
 | Datas de vencimento | M0 Datas/RegraVencimento |
 | Arquivos (comprovante, contrato assinado) | M0 Anexo |
 | Trilha de alterações | M0 Auditoria |
-| Chave PIX | M1 ChavePix (pessoas e contas) |
+| Chave PIX | M1 ChavePix (pessoas); a chave de recebimento única do sistema é de M3 (ADR-0020) |
 | Pessoa (cliente, indicador, usuário) | M1 Pessoa |
 
 ## 7. Canais de atendimento (preparação para WhatsApp)

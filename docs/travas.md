@@ -11,7 +11,7 @@ Implementação da E0: configs na raiz, `packages/config/`, `scripts/` e `.githu
 | Testes de propriedade | fast-check com semente fixa: soma das parcelas = total; alocação = valor pago; nenhum valor negativo; arredondamento sempre múltiplo do passo | E1+ |
 | Exemplos de ouro | casos do PRD (CA-01…) e da planilha anonimizada como dados de teste fixos | E1+ |
 | Cobertura mínima | `packages/finance`: 100% linhas e ramos; módulos: 85%; falha o CI abaixo disso | E0 |
-| Teste de mutação | Stryker em `packages/finance`; score mínimo 90% (garante que os testes pegam erro de verdade) | E1+ |
+| Teste de mutação | Stryker em `packages/finance`; score mínimo 90% (garante que os testes pegam erro de verdade); roda local, fora do CI | E1+ |
 | Testes de contrato da API | respostas validadas contra os esquemas de `packages/schemas` (RFC-004) | E2+ |
 | Testes de isolamento do portal | CA-09/09b: CPF A nunca vê dados de B; limite por IP | E6 |
 | Testes de integração | PostgreSQL real (Testcontainers), todas as migrações aplicadas | E2+ |
@@ -68,7 +68,7 @@ O domínio verifica e **lança erro** se violar: soma das alocações = valor do
 | `.env` fora do git; `.env.example` sempre sincronizado (script de CI compara as chaves) | E0 |
 | logger com redação automática de `cpf`, `phone`, `email`, `password`, `token` | E2 (junto com os apps) |
 | dados de teste só fictícios; gerador de CPF válido falso; proibido dado da planilha real | E2 (junto com os apps) |
-| `pnpm audit` no CI (falha em vulnerabilidade alta) | E0 |
+| `pnpm audit` no CI (informativo, não bloqueia) | E0 |
 | **lista de dependências permitidas**: CI falha se `package.json` ganhar dependência fora da lista (ver "Dependências permitidas" abaixo); nova dependência = pedido ao Claude/Joel | E0 |
 | lockfile congelado no CI (`pnpm install --frozen-lockfile`) | E0 |
 | cabeçalhos de segurança e CORS restrito na API | E2 |
@@ -78,7 +78,7 @@ O domínio verifica e **lança erro** se violar: soma das alocações = valor do
 |---|---|
 | commits em inglês no padrão Conventional Commits (commitlint) | E0 |
 | hooks locais (lefthook): pre-commit = format + lint + gitleaks; pre-push = typecheck + testes | E0 |
-| CI obrigatório: install, typecheck, lint, fronteiras, testes, cobertura, gitleaks, audit, dependências permitidas | E0 |
+| CI obrigatório: install, typecheck, lint, fronteiras, testes, cobertura, gitleaks, dependências permitidas (audit só informa; mutação fora do CI, roda local com `pnpm mutation`) | E0 |
 | `main` protegida: só via PR, CI verde e aprovação do Joel | E0 (configurar no GitHub: pendente, Joel) |
 | CODEOWNERS: `docs/adr/`, `docs/prd/`, `AGENTS.md`, configs de lint/CI → Joel | E0 |
 | modelo de PR (pt-BR) com checklist: IDs, testes, docs, prints | E0 |
@@ -89,7 +89,7 @@ O domínio verifica e **lança erro** se violar: soma das alocações = valor do
 Qualquer outra exige aprovação (Claude propõe, Joel aprova) e atualização desta lista.
 
 - **Runtime API/worker**: `@nestjs/*`, `drizzle-orm`, `pg`, `zod`, `nestjs-zod`, `pino`, `nestjs-pino`, `argon2`, `pg-boss`, `@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner`, `@nestjs/throttler`, `uuidv7`, `reflect-metadata` e `rxjs` (peers do Nest; aprovados pelo Joel em 19/11, E9-F02 / E9-T03)
-- **Runtime web**: `next`, `react`, `react-dom`, `tailwindcss`, `react-hook-form`, `@hookform/resolvers`, `@tanstack/react-query`, `zustand`, `@pilla/schemas` e `@pilla/finance` (workspace), componentes shadcn/ui (código no repo) e suas dependências (`@radix-ui/*`, `radix-ui`, `class-variance-authority`, `clsx`, `tailwind-merge`, `lucide-react`, `tw-animate-css`, `sonner` e `next-themes` (aprovados pelo Joel em 19/11, E9-F06 / E9-T11), `date-fns` e `react-day-picker` (Calendar do shadcn, DEF-016, 25/11), `cmdk` (Command do shadcn, E17-F06, aprovado pelo Joel em 25/11), `recharts` (chart do shadcn, E17-F05, aprovado pelo Joel em 25/11))
+- **Runtime web**: `next`, `react`, `react-dom`, `tailwindcss`, `react-hook-form`, `@hookform/resolvers`, `@tanstack/react-query`, `zustand`, `@pilla/schemas` e `@pilla/finance` (workspace), componentes shadcn/ui (código no repo) e suas dependências (`@radix-ui/*`, `radix-ui`, `class-variance-authority`, `clsx`, `tailwind-merge`, `lucide-react`, `tw-animate-css`, `sonner` e `next-themes` (aprovados pelo Joel em 19/11, E9-F06 / E9-T11), `date-fns` e `react-day-picker` (Calendar do shadcn, DEF-016, 25/11), `cmdk` (Command do shadcn, E17-F06, aprovado pelo Joel em 25/11), `recharts` (chart do shadcn, E17-F05, aprovado pelo Joel em 25/11), `qrcode.react` (QR Code do Pix no portal, E18, aprovado pelo Joel em 30/11))
 - **`packages/finance`**: nenhuma
 - **Dev**: `typescript`, `vitest`, `@vitest/coverage-v8`, `fast-check`, `@fast-check/vitest` (aprovado pelo Joel em 20/11, E9-F02; testes de propriedade com o Vitest), `@stryker-mutator/*`, `testcontainers`, `@testcontainers/postgresql`, `@playwright/test`, `eslint`, `typescript-eslint`, `dependency-cruiser`, `prettier`, `drizzle-kit`, `@electric-sql/pglite` (PostgreSQL em processo para testes de banco, sem Docker), `turbo`, `lefthook`, `@commitlint/*`, `tsx`, `@types/node` (tipos do Node só no código Node, ADR-0010 emenda 2026-11-15), `@types/pg` (aprovado pelo Joel em 19/11, E9-F01 / E9-T01); `supertest` e `@types/supertest` (aprovados pelo Joel em 19/11, E9-F02 / E9-T02 e E9-T03); web (RFC-003 §4.4): `@types/react`, `@types/react-dom`, `@tailwindcss/postcss`, `postcss`, `shadcn` (CLI e `shadcn/tailwind.css`), `@next/eslint-plugin-next`, `eslint-plugin-react-hooks`, `@testing-library/react`, `@testing-library/dom`, `@testing-library/jest-dom`, `jsdom`
 

@@ -1,8 +1,8 @@
-import { and, asc, desc, eq, isNull, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { recordAudit, type AuditEntry } from "../../core/public/audit";
 import type { Database } from "../../db/database";
-import { paymentAllocations, payments, type PaymentRow } from "./schema";
+import { paymentAllocations, payments, pixCharges, type PaymentRow } from "./schema";
 
 export type NewPaymentRow = typeof payments.$inferInsert;
 
@@ -85,6 +85,12 @@ export async function selectPaymentPage(db: Database, params: PaymentPageParams)
 }
 
 export type NewAllocationRow = typeof paymentAllocations.$inferInsert;
+
+/** Pagamento por id, sem travar a linha. */
+export async function findPaymentById(db: PgDatabase<PgQueryResultHKT>, id: string): Promise<PaymentRow | null> {
+  const rows = await db.select().from(payments).where(eq(payments.id, id));
+  return rows[0] ?? null;
+}
 
 /** Lê o pagamento travando a linha até o fim da transação de quem chama (confirmação, E11 D4). */
 export async function findPaymentForUpdate(tx: PgDatabase<PgQueryResultHKT>, id: string): Promise<PaymentRow | null> {
@@ -192,4 +198,18 @@ export async function selectConfirmedPayments(
     .from(payments)
     .where(and(eq(payments.loanId, loanId), eq(payments.status, "CONFIRMED"), isNull(payments.reversedAt)))
     .orderBy(asc(payments.paidAt), asc(payments.id));
+}
+
+/** txid da cobrança Pix de cada pagamento avisado pelo portal, numa só consulta (sem N+1); ausente = sem txid. */
+export async function findTxidsByPaymentIds(
+  db: PgDatabase<PgQueryResultHKT>,
+  paymentIds: readonly string[],
+): Promise<Map<string, string>> {
+  if (paymentIds.length === 0) return new Map();
+  const rows = await db
+    .select({ paymentId: payments.id, txid: pixCharges.txid })
+    .from(pixCharges)
+    .innerJoin(payments, eq(payments.id, pixCharges.paymentId))
+    .where(inArray(pixCharges.paymentId, [...paymentIds]));
+  return new Map(rows.map((row) => [row.paymentId, row.txid]));
 }

@@ -27,8 +27,11 @@ describe("formatPhone", () => {
   it("ignora máscara existente", () => {
     expect(formatPhone("(11) 98765-4321")).toBe("(11) 98765-4321");
   });
+  it("E.164 brasileiro perde o +55", () => {
+    expect(formatPhone("+5511987654321")).toBe("(11) 98765-4321");
+    expect(formatPhone("+551134567890")).toBe("(11) 3456-7890");
+  });
   it("inválido devolve o original", () => {
-    expect(formatPhone("+5511987654321")).toBe("+5511987654321");
     expect(formatPhone("123")).toBe("123");
   });
 });

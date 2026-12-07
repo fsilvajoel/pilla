@@ -51,12 +51,12 @@ describe("payment views: dado que falta em outro módulo", () => {
   it("toListItem fails when the loan number or the person name is missing", () => {
     const names = new Map([[row.personId, "Ana Souza"]]);
     const numbers = new Map([[row.loanId, "2026-0001"]]);
-    expect(toListItem(row, numbers, names).personName).toBe("Ana Souza");
-    expect(toListItem({ ...row, version: 3 }, numbers, names).version).toBe(3);
-    expect(detailOf(() => toListItem(row, new Map(), names))).toBe(
+    expect(toListItem(row, numbers, names, new Map()).personName).toBe("Ana Souza");
+    expect(toListItem({ ...row, version: 3 }, numbers, names, new Map()).version).toBe(3);
+    expect(detailOf(() => toListItem(row, new Map(), names, new Map()))).toBe(
       "INTERNAL_ERROR: Número do contrato do pagamento não encontrado.",
     );
-    expect(detailOf(() => toListItem(row, numbers, new Map()))).toBe(
+    expect(detailOf(() => toListItem(row, numbers, new Map(), new Map()))).toBe(
       "INTERNAL_ERROR: Pessoa do pagamento não encontrado.",
     );
   });

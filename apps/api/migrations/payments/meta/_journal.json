@@ -15,6 +15,27 @@
       "when": 1795292321430,
       "tag": "0001_payments_rejection",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795918996593,
+      "tag": "0002_payments_pix_charges",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796005385627,
+      "tag": "0003_payments_pix_receiver",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796005570290,
+      "tag": "0004_payments_pix_charge_receiver",
+      "breakpoints": true
     }
   ]
 }

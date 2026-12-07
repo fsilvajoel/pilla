@@ -1,9 +1,11 @@
 import {
+  paymentChannelSchema,
   paymentMethodSchema,
   paymentStatusSchema,
   type PaymentAllocation,
   type PaymentListItem,
   type PaymentResponse,
+  pixTxidSchema,
 } from "@pilla/schemas";
 import { ProblemException } from "../../core/http/problem-exception";
 import type { PaymentLoan } from "../../lending/public/loan-for-payment";
@@ -23,7 +25,9 @@ export function toListItem(
   row: PaymentRow,
   loanNumbers: ReadonlyMap<string, string>,
   personNames: ReadonlyMap<string, string>,
+  txids: ReadonlyMap<string, string>,
 ): PaymentListItem {
+  const txid = txids.get(row.id);
   return {
     id: row.id,
     loanId: row.loanId,
@@ -35,6 +39,8 @@ export function toListItem(
     amountCents: row.amountCents,
     method: paymentMethodSchema.parse(row.method),
     status: paymentStatusSchema.parse(row.status),
+    channel: paymentChannelSchema.parse(row.channel),
+    txid: txid === undefined ? null : pixTxidSchema.parse(txid),
     isRecovery: row.isRecovery,
     version: row.version,
     createdAt: row.createdAt.toISOString(),
@@ -48,9 +54,10 @@ export function toPaymentResponse(
   row: PaymentRow,
   loan: PaymentLoan,
   personNames: ReadonlyMap<string, string>,
+  txids: ReadonlyMap<string, string>,
   allocations: readonly PaymentAllocation[],
 ): PaymentResponse {
-  const item = toListItem(row, new Map([[loan.id, loan.loanNumber]]), personNames);
+  const item = toListItem(row, new Map([[loan.id, loan.loanNumber]]), personNames, txids);
   return {
     ...item,
     reversalReason: row.reversalReason,

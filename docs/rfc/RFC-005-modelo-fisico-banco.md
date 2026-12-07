@@ -127,23 +127,27 @@
 | method | text | `PIX`, `BOLETO`, `CASH`, `BANK_TRANSFER` |
 | receipt_attachment_id | uuid null | obrigatório exceto `CASH` (RN-R06; validado na aplicação) |
 | pix_end_to_end_id | text null | `UNIQUE` parcial `WHERE pix_end_to_end_id IS NOT NULL` |
-| channel | text | `ADMIN` (futuro `WHATSAPP`) |
+| channel | text | `ADMIN`, `PORTAL` (futuro `WHATSAPP`) |
 | status | text | `PENDING_REVIEW`, `CONFIRMED`, `REVERSED`, `REJECTED` (pendente descartado; estado final, sem alocação) |
 | is_recovery | boolean default false | RN-C20 |
 | idempotency_key | text null unique | |
 | confirmed_at/by, reversed_at/by, reversal_reason | | |
 | rejected_at/by, rejection_reason | | preenchidos só em `REJECTED` (motivo obrigatório) |
-| created_at, created_by | | |
+| created_at, created_by | | `created_by` nulo só em `PORTAL` |
 
-Índices: `(loan_id, status)`, `(status) WHERE status = 'PENDING_REVIEW'`, `(person_id)`.
+Índices: `(loan_id, status)`, `UNIQUE (loan_id) WHERE status = 'PENDING_REVIEW' AND channel = 'PORTAL'`, `(status) WHERE status = 'PENDING_REVIEW'`, `(person_id)`.
 
 **payment_allocations** (append-only)
 `id`, `payment_id FK`, `loan_id uuid`, `installment_id uuid`, `late_charges_cents`, `interest_cents`, `principal_cents` (todos `>= 0`), `reversed_at timestamptz null`, `created_at` · índices `(installment_id) WHERE reversed_at IS NULL`, `(loan_id)`.
 > Valor pago de uma parcela = soma das alocações não estornadas (calculado).
 
+**pix_charges** (ADR-0018): `id`, `loan_id uuid`, `person_id uuid`, `account_id uuid`, `option` (`NEXT_INSTALLMENT`, `OVERDUE_TOTAL`), `amount_cents > 0`, `txid text unique`, `charge_date date`, `br_code text`, `payment_id FK null unique`, `receiver_version integer` (versão da chave de recebimento usada; `0` nas cobranças anteriores à ADR-0020), `created_at` · `UNIQUE (loan_id, option, amount_cents, charge_date, account_id, receiver_version) WHERE payment_id IS NULL`.
+
+**pix_receiver** (ADR-0020, no máximo uma linha): `id`, `singleton boolean unique` (CHECK verdadeiro), `key_type` (`CPF`, `CNPJ`, `EMAIL`, `PHONE`, `RANDOM`), `key_value text`, `receiver_name text`, `city text`, `version`, `created_at`, `updated_at`, `updated_by uuid`.
+
 ## 6. `treasury`
 
-**accounts**: `id`, `name`, `pix_key_id uuid null` (→ people), `description`, `max_committed_bps integer null`, `active`, `created_at`, `updated_at`, `version`.
+**accounts**: `id`, `name`, `pix_key_id uuid null` (sem uso desde a ADR-0020; mantida para não haver migração destrutiva), `description`, `max_committed_bps integer null`, `active`, `created_at`, `updated_at`, `version`.
 
 **ledger_entries** (append-only)
 | Coluna | Tipo | Regra |

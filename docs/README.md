@@ -10,6 +10,7 @@ O pilla é um **produto de estudo**: um sistema de gestão de empréstimos usado
 | **RFC** (Request for Comments) | [rfc/](rfc/) | *Como* (proposta técnica detalhada, aberta a discussão) | discutida; aprovada pelo Joel |
 | **ADR** (Architecture Decision Record) | [adr/](adr/) | *Qual decisão* arquitetural foi tomada, por quê e com que consequências | aceita pelo Joel |
 | **Legal** | [legal/](legal/) | Pontos jurídicos/regulatórios anotados, separados do produto | — |
+| **Exploração** (EXP) | [exploracao/](exploracao/) | Pesquisa e opções para passos futuros; não autoriza implementar | Joel |
 
 Fluxo: **PRD** define a necessidade → **RFC** propõe a solução → as decisões estruturais da RFC viram **ADRs** curtas e definitivas.
 
@@ -55,6 +56,14 @@ Fluxo: **PRD** define a necessidade → **RFC** propõe a solução → as decis
 | [0013](adr/0013-estado-no-frontend.md) | Gerenciamento de estado no frontend | Aceito |
 | [0014](adr/0014-orquestracao-por-feature.md) | Orquestração dos agentes por feature | Substituída por ADR-0015 |
 | [0015](adr/0015-harness-ada-externo-agnostico.md) | Harness Ada externo e agnóstico ao modelo | Aceito (suspenso na entrega do MVP) |
+| [0016](adr/0016-issues-do-github-em-ptbr-espelhando-docs.md) | Issues do GitHub em pt-BR espelhando os docs | Aceito (V2) |
+| [0017](adr/0017-estrategia-de-testes.md) | Estratégia de testes: quando usar TDD e contrato primeiro | Aceito |
+| [0018](adr/0018-cobranca-pix-no-portal.md) | Cobrança Pix no portal com aviso de pagamento | Aceito |
+| [0019](adr/0019-lembretes-na-agenda-do-cliente.md) | Lembretes de pagamento na agenda do cliente | Aceito |
+| [0020](adr/0020-chave-pix-de-recebimento-do-sistema.md) | Chave Pix de recebimento única do sistema (altera a 0018) | Aceito |
+
+### Exploração
+- [EXP-001 — Validação do pagamento Pix e comprovante pelo portal](exploracao/EXP-001-validacao-pagamento-pix.md) · Exploração
 
 ### Glossário
 - [Glossário português → código](glossario.md) — nomes obrigatórios no código

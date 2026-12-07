@@ -6,7 +6,8 @@ import { cents, instant } from "../../db/columns";
 // O read model loan_positions fica fora do MVP (RFC-005 §9: começar por consulta pública de `lending`).
 export const treasurySchema = pgSchema("treasury");
 
-// Conta de capital (RFC-005 §6). A chave Pix é de `people`: só uuid e índice (ADR-0002).
+// Conta de capital (RFC-005 §6). `pix_key_id` está sem uso: a chave Pix de recebimento é única do sistema e fica em
+// `payments` (ADR-0020); remover a coluna seria migração destrutiva.
 export const accounts = treasurySchema.table(
   "accounts",
   {

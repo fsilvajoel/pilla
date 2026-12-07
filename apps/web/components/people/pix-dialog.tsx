@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { FormField } from "@/components/shared/form-field";
-import { maskPixKey, pixKeyError, pixKeyToSend } from "./masks";
+import { maskPixKey, pixKeyError, pixKeyPlaceholder, pixKeyToSend, pixKeyTypes } from "./masks";
 import type { CreatePixKeyRequest, PixKey, PixKeyType } from "@pilla/schemas";
 
 type FieldErrors = Partial<Record<keyof CreatePixKeyRequest, string>>;
@@ -21,22 +21,6 @@ interface PixDialogProps {
   /** Erro devolvido pela API no último envio (campo e/ou mensagem geral). */
   serverError?: { readonly message: string; readonly fieldErrors: Readonly<Record<string, string>> } | null;
 }
-
-const pixKeyTypes: readonly { value: PixKeyType; label: string }[] = [
-  { value: "CPF", label: "CPF" },
-  { value: "CNPJ", label: "CNPJ" },
-  { value: "EMAIL", label: "E-mail" },
-  { value: "PHONE", label: "Telefone" },
-  { value: "RANDOM", label: "Chave aleatória" },
-];
-
-const pixKeyPlaceholder: Record<PixKeyType, string> = {
-  CPF: "000.000.000-00",
-  CNPJ: "00.000.000/0000-00",
-  EMAIL: "nome@exemplo.com",
-  PHONE: "(00) 00000-0000",
-  RANDOM: "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
-};
 
 function valueError(message: string | null): FieldErrors {
   return message === null ? {} : { value: message };

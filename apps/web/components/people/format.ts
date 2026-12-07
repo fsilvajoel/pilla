@@ -8,7 +8,9 @@ export function formatCpf(cpf: string | null): string {
 
 /** Telefone no formato (00) 00000-0000 ou (00) 0000-0000. */
 export function formatPhone(phone: string): string {
-  const digits = phone.replace(/\D/g, "");
+  const all = phone.replace(/\D/g, "");
+  // E.164 brasileiro (+55...) chega da API: tira o código do país.
+  const digits = phone.startsWith("+55") ? all.slice(2) : all;
   if (digits.length === 11) return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`;
   if (digits.length === 10) return `(${digits.slice(0, 2)}) ${digits.slice(2, 6)}-${digits.slice(6)}`;
   return phone;
