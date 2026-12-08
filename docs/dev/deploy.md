@@ -83,3 +83,12 @@ Arquivos em `infra/observability/`. Endereços e tokens ficam fora do repositór
 - **Coletor:** no servidor do Coolify, copie `config.alloy` e `docker-compose.yml` para uma pasta e rode `LOKI_PUSH_URL=<url>/loki/api/v1/push PILLA_LOG_HOST=<nome> docker compose up -d`. Ele lê só os containers do projeto `pilla`; os ambientes precisam se chamar `staging` e `production`. O Loki não deve ser exposto na internet sem autenticação.
 - **Dashboard:** `GRAFANA_URL=<url> infra/observability/import-grafana.sh`, com um token de service account (papel *Editor*) em `~/.config/pilla/grafana.token` (modo 600).
 - **Dados pessoais:** o coletor descarta parâmetros de consulta e detalhes do Postgres e mascara documentos, e-mails, telefones e segredos. É uma rede de segurança por padrão de texto (não pega nomes nem endereços): a aplicação não deve logar esses dados.
+
+## Problemas comuns
+
+O job `deploy` imprime o código HTTP, o cabeçalho `server` e o começo da resposta.
+
+- **403 com `server: cloudflare`** (página HTML): a Cloudflare bloqueou o runner do GitHub. Liberar `/api/v1/deploy` no Access/WAF (regra *Bypass* ou *Skip*).
+- **403 do Coolify** (JSON): API desligada (*Settings → Advanced*), token sem permissão `deploy`, token de outro time, ou lista de IPs permitidos da API que não inclui o GitHub (deixe vazia ou `0.0.0.0/0`; o token continua obrigatório).
+- **401**: token inválido. Cole só o token, sem `Bearer`.
+- **404**: URL do webhook errada (copie da aba *Webhooks* do recurso, trocando o endereço local pelo público).
