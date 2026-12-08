@@ -75,3 +75,11 @@ A variável vem desligada por padrão; em desenvolvimento, deixe assim.
 - **Migrações** rodam na subida da API.
 - **Voltar versão:** trocar `IMAGE_TAG` pelo SHA anterior e fazer *Redeploy* (migrações não são desfeitas).
 - **Backup:** o banco vive no volume `pgdata`; configurar dump periódico antes de usar dados reais.
+
+## Logs (Grafana + Loki)
+
+Arquivos em `infra/observability/`. Endereços e tokens ficam fora do repositório.
+
+- **Coletor:** no servidor do Coolify, copie `config.alloy` e `docker-compose.yml` para uma pasta e rode `LOKI_PUSH_URL=<url>/loki/api/v1/push PILLA_LOG_HOST=<nome> docker compose up -d`. Ele lê só os containers do projeto `pilla`; os ambientes precisam se chamar `staging` e `production`. O Loki não deve ser exposto na internet sem autenticação.
+- **Dashboard:** `GRAFANA_URL=<url> infra/observability/import-grafana.sh`, com um token de service account (papel *Editor*) em `~/.config/pilla/grafana.token` (modo 600).
+- **Dados pessoais:** o coletor descarta parâmetros de consulta e detalhes do Postgres e mascara documentos, e-mails, telefones e segredos. É uma rede de segurança por padrão de texto (não pega nomes nem endereços): a aplicação não deve logar esses dados.
