@@ -7,7 +7,7 @@ import { adminUsers } from "../infra/schema";
 export type SeedAdminInput = { readonly username: string; readonly password: string };
 
 const USERNAME_MAX = 100;
-const PASSWORD_MIN = 12;
+const PASSWORD_MIN = 6;
 const PASSWORD_MAX = 200;
 
 // Conta caracteres como pontos de código (acentos e emojis contam uma vez).

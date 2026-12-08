@@ -25,7 +25,16 @@ describe("proxy com autenticação ligada", () => {
     expect(call("/").location).toBe("http://localhost:3000/login");
   });
 
-  it.each(["/login", "/portal", "/portal/contrato", "/_next/static/a.js", "/logo.png"])("deixa passar %s", (path) => {
+  it.each([
+    "/login",
+    "/portal",
+    "/portal/contrato",
+    "/_next/static/a.js",
+    "/logo.png",
+    "/icon.svg",
+    "/favicon.ico",
+    "/apple-icon.png",
+  ])("deixa passar %s sem sessão (ícones e arquivos estáticos)", (path) => {
     expect(call(path).status).toBe(200);
   });
 

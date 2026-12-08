@@ -10,6 +10,7 @@ import {
   SidebarFooter,
 } from "@/components/ui/sidebar";
 import { Toaster } from "@/components/ui/sonner";
+import { PillaLogo } from "./pilla-logo";
 import { AdminNav, type NavCounts } from "./admin-nav";
 import { GlobalSearch } from "./global-search";
 import { LogoutButton } from "./logout-button";
@@ -22,6 +23,7 @@ export function AdminShell({ username, counts, children }: AdminShellProps): Rea
       <Sidebar>
         <SidebarHeader>
           <div className="flex h-16 items-center gap-2 px-4">
+            <PillaLogo size={28} />
             <span className="font-semibold text-lg">pilla</span>
           </div>
         </SidebarHeader>
