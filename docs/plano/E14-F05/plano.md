@@ -16,14 +16,14 @@ Fora: tela de cadastro de admin, troca de senha pela tela, recuperação por e-m
 | Campo | Válido | Rejeitado | Erro | Fonte |
 |---|---|---|---|---|
 | `username` | 1 a 100 após aparar | vazio, 101+ | erro sem escrita | `admin_users.username` |
-| `password` | 12 a 200 caracteres, sem regra de composição | 11 ou menos, 201+ | erro sem escrita | D9, pendência E14-T09 |
+| `password` | 6 a 200 caracteres, sem regra de composição | 5 ou menos, 201+ | erro sem escrita | D9, pendência E14-T09 (revisada pelo dono, 08/12) |
 | confirmação (TTY) | igual à primeira | diferente | script sai com código 1 | D9 |
 | `DATABASE_URL` | host localhost ou 127.0.0.1 | outro host | script sai com código 1 | `seed.mts` |
 
 ## Critérios de aceite
 - A1: tabela vazia → um admin ativo, hash que confere, retorno "created".
 - A2: nome existente (mesmo inativo) → hash trocado, ativo, `version` + 1, id mantido, retorno "updated"; outros admins intactos.
-- A3: senha fora de 12..200 ou nome fora de 1..100 → erro e nada gravado; nome aparado.
+- A3: senha fora de 6..200 ou nome fora de 1..100 → erro e nada gravado; nome aparado.
 - A4: nenhuma mensagem de erro contém a senha.
 
 ## Casos de teste
@@ -40,3 +40,5 @@ F01 (`hashPassword`).
 ## Resposta do PM (24/11)
 
 E14-T09 resolvida (opção a): senha de 12 a 200 caracteres sem regra de composição; criar e recuperar admin só pelo `db:seed-admin`. E14 (esqueleto): RF-60 fica fora da E14 e vai com o portal. Sem mudança no plano.
+
+**Revisão (dono, 08/12):** mínimo da senha do ADMIN passa de 12 para 6 caracteres; máximo de 200 mantido. Sem regra de composição.

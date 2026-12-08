@@ -32,7 +32,7 @@ function seedAdmin(password: string): Promise<void> {
 }
 
 export default async function globalSetup(config: FullConfig): Promise<void> {
-  const password = randomBytes(24).toString("base64url"); // 32 caracteres, dentro da política de 12 a 200
+  const password = randomBytes(24).toString("base64url"); // 32 caracteres, dentro da política de 6 a 200
   await seedAdmin(password);
   process.env[PASSWORD_ENV] = password;
 

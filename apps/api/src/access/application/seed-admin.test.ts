@@ -54,14 +54,14 @@ describe("seedAdmin (E14 D9)", () => {
     expect(after).toEqual(before);
   });
 
-  it("accepts a password of exactly 12 and exactly 200 characters (A3, C5)", async () => {
-    expect(await seedAdmin(test.db, { username: "min12", password: "a".repeat(12) })).toBe("created");
+  it("accepts a password of exactly 6 and exactly 200 characters (A3, C5)", async () => {
+    expect(await seedAdmin(test.db, { username: "min6", password: "a".repeat(6) })).toBe("created");
     expect(await seedAdmin(test.db, { username: "max200", password: "b".repeat(200) })).toBe("created");
   });
 
-  it("rejects a password of 11 or 201 characters and writes nothing (A3, C6)", async () => {
+  it("rejects a password of 5 or 201 characters and writes nothing (A3, C6)", async () => {
     const before = await count();
-    await expect(seedAdmin(test.db, { username: "curta", password: "a".repeat(11) })).rejects.toThrow();
+    await expect(seedAdmin(test.db, { username: "curta", password: "a".repeat(5) })).rejects.toThrow();
     await expect(seedAdmin(test.db, { username: "longa", password: "a".repeat(201) })).rejects.toThrow();
     expect(await count()).toBe(before);
   });
@@ -93,7 +93,7 @@ describe("seedAdmin (E14 D9)", () => {
   });
 
   it("never puts the password in an error message (A4, C9)", async () => {
-    const shortPassword = "onze chars";
+    const shortPassword = "cinco";
     const longPassword = "x".repeat(201);
     const messages: string[] = [];
     for (const [username, password] of [
