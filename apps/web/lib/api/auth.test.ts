@@ -9,7 +9,8 @@ const store = { value: "tok" as string | undefined };
 vi.mock("next/navigation", () => ({ redirect }));
 vi.mock("next/headers", () => ({
   cookies: () => Promise.resolve({ get: () => (store.value === undefined ? undefined : { value: store.value }) }),
-  headers: () => Promise.resolve(new Headers({ "x-forwarded-for": "203.0.113.9" })),
+  headers: () =>
+    Promise.resolve(new Headers({ "x-forwarded-for": "203.0.113.9", "cf-connecting-ip": "198.51.100.20" })),
 }));
 
 const { getMe, loginAdmin, logoutAdmin } = await import("./auth");
@@ -91,5 +92,22 @@ describe("apiFetch com 401", () => {
     const { z } = await import("zod");
     fetchMock.mockResolvedValue(Response.json({}, { status: 401 }));
     await expect(apiFetch({ path: "/x", schema: z.unknown() })).rejects.toThrow("redirect:/login");
+  });
+});
+
+describe("IP do cliente atrás da Cloudflare", () => {
+  beforeEach(() => {
+    vi.stubEnv("PILLA_TRUST_CF_CONNECTING_IP", "true");
+    fetchMock.mockResolvedValue(Response.json(ADMIN));
+  });
+
+  it("chamadas autenticadas levam o IP do cf-connecting-ip (auditoria)", async () => {
+    await getMe();
+    expect(new Headers(lastInit().headers).get("x-forwarded-for")).toBe("198.51.100.20");
+  });
+
+  it("o logout também leva", async () => {
+    await logoutAdmin();
+    expect(new Headers(lastInit().headers).get("x-forwarded-for")).toBe("198.51.100.20");
   });
 });

@@ -27,6 +27,8 @@ services:
     environment:
       # A senha entra numa URL: use só letras e números.
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      # IP do cliente via Cloudflare Tunnel (docs/dev/deploy.md): só vale se a aplicação for alcançável apenas por ele.
+      PILLA_TRUST_CF_CONNECTING_IP: "true"
     depends_on:
       postgres:
         condition: service_healthy
@@ -47,6 +49,7 @@ services:
       - ALL
     environment:
       PILLA_API_URL: http://api:3001/api/v1
+      PILLA_TRUST_CF_CONNECTING_IP: "true"
     expose:
       - "3000"
     depends_on:
