@@ -29,7 +29,8 @@
     "check:status": "python3 \"${ADA_HARNESS_DIR:-../harness-ada}\"/script/check_status_consistency.py .",
     "check:pendencias": "node scripts/check-pendencias.mjs docs/pendencias",
     "check:tests": "node scripts/check-test-quality.mjs $(git ls-files '*.test.ts' '*.test.tsx' '*.test.mts')",
-    "verify": "pnpm check:deps && pnpm check:env && pnpm check:tests && pnpm check:schemas && pnpm check:lint-sheet && pnpm check:pendencias && pnpm test:scripts && pnpm lint && pnpm typecheck && pnpm depcruise && pnpm test",
+    "verify": "pnpm verify:static && pnpm test",
+    "verify:static": "pnpm check:deps && pnpm check:env && pnpm check:tests && pnpm check:schemas && pnpm check:lint-sheet && pnpm check:pendencias && pnpm test:scripts && pnpm lint && pnpm typecheck && pnpm depcruise",
     "prepare": "lefthook install"
   },
   "devDependencies": {

@@ -1,24 +1,19 @@
-# CI obrigatório (docs/travas.md §8): install, dependências permitidas, env, lint, typecheck, fronteiras, testes+cobertura, gitleaks; audit só informa.
+# CI obrigatório (docs/travas.md §8): job static (checks, lint, typecheck, fronteiras, gitleaks) e job test (testes+cobertura) em paralelo; audit só informa.
 name: ci
 on:
   pull_request:
 permissions:
   contents: read
 jobs:
-  verify:
+  static:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
-      - uses: pnpm/action-setup@v6.1.1
-      - uses: actions/setup-node@v7.1.0
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm verify
+      - uses: ./.github/actions/setup
+      - run: pnpm verify:static
       - run: pnpm audit --audit-level high
         continue-on-error: true # informativo: avisos externos não bloqueiam
       - name: gitleaks
@@ -36,3 +31,11 @@ jobs:
           n=$(git diff --numstat "origin/${{ github.base_ref }}...HEAD" -- . ':!pnpm-lock.yaml' ':!**/*.png' | awk '{s+=$1+$2} END {print s+0}')
           echo "linhas alteradas: $n"
           if [ "$n" -gt 400 ]; then echo "::warning::PR com $n linhas alteradas (> 400). Considere dividir."; fi
+
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: ./.github/actions/setup
+      - run: pnpm test
