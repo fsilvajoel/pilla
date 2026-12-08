@@ -9,7 +9,9 @@ import { simulate } from "@/lib/simulation";
 import type { SimulationResult } from "@/lib/simulation";
 import { normalizeSimulationValues, toSimulateRequest } from "@/lib/simulation-form";
 import type { SimulationFormValues } from "@/lib/simulation-form";
-import { validateMoney, validateRate, validateRequiredDate, validateWholeNumber } from "@/lib/decimal-input";
+import { validateRequiredDate, validateWholeNumber } from "@pilla/schemas";
+import { MoneyField, moneyRule } from "@/components/shared/money-field";
+import { RateField, rateRule } from "@/components/shared/rate-field";
 import { FirstDueDateField } from "@/components/shared/first-due-date-field";
 import { FormField } from "@/components/shared/form-field";
 import { FrequencySelect } from "@/components/shared/frequency-select";
@@ -81,13 +83,19 @@ export function LoanSimulation({ disbursementDate }: LoanSimulationProps): JSX.E
         noValidate
         className="grid max-w-xl gap-4 sm:grid-cols-2"
       >
-        <FormField id="simulation-amount" label="Valor emprestado" error={errors.amount?.message}>
-          <Input inputMode="decimal" {...register("amount", { validate: validateMoney })} />
-        </FormField>
+        <MoneyField
+          id="simulation-amount"
+          label="Valor emprestado"
+          error={errors.amount?.message}
+          {...register("amount", moneyRule)}
+        />
 
-        <FormField id="simulation-rate" label="Taxa ao mês (%)" error={errors.monthlyRate?.message}>
-          <Input inputMode="decimal" {...register("monthlyRate", { validate: validateRate })} />
-        </FormField>
+        <RateField
+          id="simulation-rate"
+          label="Taxa ao mês (%)"
+          error={errors.monthlyRate?.message}
+          {...register("monthlyRate", rateRule)}
+        />
 
         <FormField id="simulation-count" label="Nº de parcelas" error={errors.installmentCount?.message}>
           <Input inputMode="numeric" {...register("installmentCount", { validate: validateWholeNumber(1) })} />

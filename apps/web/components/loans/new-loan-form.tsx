@@ -10,7 +10,9 @@ import { FormField } from "@/components/shared/form-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { validateMoney, validateRate, validateRequiredDate, validateWholeNumber } from "@/lib/decimal-input";
+import { validateRequiredDate, validateWholeNumber } from "@pilla/schemas";
+import { MoneyField, moneyRule } from "@/components/shared/money-field";
+import { RateField, rateRule } from "@/components/shared/rate-field";
 import { describeNewLoanError, newLoanFormDefaults, toCreateLoanRequest, type NewLoanFormValues } from "@/lib/new-loan";
 import type { LoanActionResult } from "./loan-actions";
 import { FirstDueDateField } from "@/components/shared/first-due-date-field";
@@ -89,12 +91,18 @@ export function NewLoanForm({ people, defaults, onCreate, onSearch }: NewLoanFor
         search={onSearch}
         {...errorProp(personError)}
       />
-      <FormField id="amount" label="Valor emprestado" error={errors.amount?.message}>
-        <Input type="text" inputMode="decimal" {...register("amount", { validate: validateMoney })} />
-      </FormField>
-      <FormField id="monthlyRate" label="Taxa ao mês (%)" error={errors.monthlyRate?.message}>
-        <Input type="text" inputMode="decimal" {...register("monthlyRate", { validate: validateRate })} />
-      </FormField>
+      <MoneyField
+        id="amount"
+        label="Valor emprestado"
+        error={errors.amount?.message}
+        {...register("amount", moneyRule)}
+      />
+      <RateField
+        id="monthlyRate"
+        label="Taxa ao mês (%)"
+        error={errors.monthlyRate?.message}
+        {...register("monthlyRate", rateRule)}
+      />
       <FormField id="installmentCount" label="Nº de parcelas" error={errors.installmentCount?.message}>
         <Input
           type="text"
