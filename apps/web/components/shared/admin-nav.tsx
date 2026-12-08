@@ -15,7 +15,6 @@ import {
 } from "lucide-react";
 import { usePathname } from "next/navigation";
 import {
-  Sidebar,
   SidebarContent,
   SidebarGroup,
   SidebarGroupContent,
@@ -92,20 +91,19 @@ export function AdminNav({ counts }: { readonly counts?: NavCounts | null }): Re
   };
 
   return (
-    <Sidebar>
-      <SidebarContent>
-        <SidebarGroup>
-          <SidebarGroupContent>
-            <SidebarMenu>{ADMIN_NAV_ITEMS.map(renderItem)}</SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-        <SidebarGroup>
-          <SidebarGroupLabel>Ferramentas</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>{ADMIN_TOOL_ITEMS.map(renderItem)}</SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-      </SidebarContent>
-    </Sidebar>
+    // Sem <Sidebar> próprio: já está dentro do <Sidebar> da casca (admin-shell). Um segundo aninhado cobria o cabeçalho com o nome e o ícone no celular.
+    <SidebarContent>
+      <SidebarGroup>
+        <SidebarGroupContent>
+          <SidebarMenu>{ADMIN_NAV_ITEMS.map(renderItem)}</SidebarMenu>
+        </SidebarGroupContent>
+      </SidebarGroup>
+      <SidebarGroup>
+        <SidebarGroupLabel>Ferramentas</SidebarGroupLabel>
+        <SidebarGroupContent>
+          <SidebarMenu>{ADMIN_TOOL_ITEMS.map(renderItem)}</SidebarMenu>
+        </SidebarGroupContent>
+      </SidebarGroup>
+    </SidebarContent>
   );
 }
