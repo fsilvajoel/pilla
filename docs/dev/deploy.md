@@ -92,3 +92,5 @@ O job `deploy` imprime o código HTTP, o cabeçalho `server` e o começo da resp
 - **403 do Coolify** (JSON): API desligada (*Settings → Advanced*), token sem permissão `deploy`, token de outro time, ou lista de IPs permitidos da API que não inclui o GitHub (deixe vazia ou `0.0.0.0/0`; o token continua obrigatório).
 - **401**: token inválido. Cole só o token, sem `Bearer`.
 - **404**: URL do webhook errada (copie da aba *Webhooks* do recurso, trocando o endereço local pelo público).
+- **405** (`This endpoint has changed to a POST request.`): o webhook foi chamado com GET; o Coolify 4.x exige POST.
+- **Bot Fight Mode** da Cloudflare (plano free) não pode ser pulado por regra; por isso o webhook usa um hostname *somente DNS* (`hook.`), que no proxy reverso só encaminha `/api/v1/deploy` e devolve 404 no resto.
