@@ -20,3 +20,11 @@ describe("cookieSecure", () => {
     expect(cookieSecure()).toBe(false);
   });
 });
+
+describe("cookieSecure em produção", () => {
+  it("ignora false com APP_ENV=production", () => {
+    vi.stubEnv("APP_ENV", "production");
+    vi.stubEnv("PILLA_COOKIE_SECURE", "false");
+    expect(cookieSecure()).toBe(true);
+  });
+});

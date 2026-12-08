@@ -1,6 +1,6 @@
 import { adminMeResponse, type AdminLoginRequest, type AdminMeResponse } from "@pilla/schemas";
 import { apiFetch, apiUrl } from "./client";
-import { forwardedForHeader } from "./forwarded-for";
+import { forwardedForHeader, trustedClientIpHeader } from "./forwarded-for";
 import { parseProblem } from "./problem";
 import { SESSION_COOKIE, readSessionToken } from "./session";
 
@@ -55,7 +55,7 @@ export async function logoutAdmin(): Promise<void> {
   if (token === undefined) return;
   await fetch(apiUrl("/auth/admin/logout"), {
     method: "POST",
-    headers: { cookie: `${SESSION_COOKIE}=${token}` },
+    headers: { cookie: `${SESSION_COOKIE}=${token}`, ...(await trustedClientIpHeader()) },
     cache: "no-store",
   });
 }

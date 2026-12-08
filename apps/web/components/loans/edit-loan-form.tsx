@@ -13,7 +13,9 @@ import { editLoanFormDefaults, toUpdateLoanRequest, type EditLoanFormValues } fr
 import type { LoanActionResult } from "./loan-actions";
 import { DateField } from "@/components/shared/date-field";
 import { FrequencySelect } from "@/components/shared/frequency-select";
-import { validateMoney, validateRate, validateRequiredDate, validateWholeNumber } from "@/lib/decimal-input";
+import { validateRequiredDate, validateWholeNumber } from "@pilla/schemas";
+import { MoneyField, moneyRule } from "@/components/shared/money-field";
+import { RateField, rateRule } from "@/components/shared/rate-field";
 
 export type EditLoanFormProps = {
   readonly loan: LoanDetailResponse;
@@ -70,16 +72,18 @@ export function EditLoanForm({ loan, onUpdate }: EditLoanFormProps): ReactElemen
         void handleSubmit(onValid)(event);
       }}
     >
-      <FormField id="amount" label="Valor emprestado" {...err(errors.amount?.message, "principalCents")}>
-        <Input type="text" inputMode="decimal" {...register("amount", { validate: validateMoney })} />
-      </FormField>
-      <FormField
+      <MoneyField
+        id="amount"
+        label="Valor emprestado"
+        {...err(errors.amount?.message, "principalCents")}
+        {...register("amount", moneyRule)}
+      />
+      <RateField
         id="monthlyRate"
         label="Taxa ao mês (%)"
         {...err(errors.monthlyRate?.message, "monthlyInterestRateBps")}
-      >
-        <Input type="text" inputMode="decimal" {...register("monthlyRate", { validate: validateRate })} />
-      </FormField>
+        {...register("monthlyRate", rateRule)}
+      />
       {!single && (
         <FormField
           id="installmentCount"

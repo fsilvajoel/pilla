@@ -52,8 +52,34 @@ No terminal do container `api` (aba *Terminal* do Coolify):
 node --import tsx scripts/seed-admin.mts --username <nome> --allow-remote
 ```
 
+## IP do cliente (Cloudflare Tunnel)
+
+O limite de tentativas, os registros de acesso, a auditoria e as sessões usam o IP do cliente. O caminho é Cloudflare Tunnel → proxy do Coolify → `web` → `api`, e o compose liga `PILLA_TRUST_CF_CONNECTING_IP=true` nos dois serviços:
+
+- o `web` lê só `CF-Connecting-IP`, aceita apenas um IP válido e descarta o `X-Forwarded-For` recebido;
+- a `api` aceita o valor repassado só quando a conexão vem do loopback ou de rede privada;
+- sem o cabeçalho (ou inválido), vale o IP do container `web`: o limite passa a ser compartilhado, nunca contornado.
+
+**Premissa obrigatória:** a aplicação só pode ser alcançável pelo túnel. Se o proxy do Coolify estiver acessível direto pela internet, qualquer pessoa envia `CF-Connecting-IP` e falsifica o IP, contornando os limites e sujando a auditoria. Antes de publicar, feche o acesso direto (firewall) ou retire a variável do compose. A `api` continua sem porta publicada e sem domínio.
+
+A variável vem desligada por padrão; em desenvolvimento, deixe assim.
+
+## Proteções da imagem
+
+- As imagens definem `APP_ENV=production`: a API não sobe com `PILLA_AUTH_ENFORCED=false`, e o web ignora esse valor e `PILLA_COOKIE_SECURE=false`.
+- O web envia cabeçalhos de segurança (`apps/web/lib/security-headers.ts`).
+- `api` e `web` rodam como usuário não root, sem capacidades Linux e sem ganho de privilégio (compose).
+
 ## Operação
 
 - **Migrações** rodam na subida da API.
 - **Voltar versão:** trocar `IMAGE_TAG` pelo SHA anterior e fazer *Redeploy* (migrações não são desfeitas).
 - **Backup:** o banco vive no volume `pgdata`; configurar dump periódico antes de usar dados reais.
+
+## Logs (Grafana + Loki)
+
+Arquivos em `infra/observability/`. Endereços e tokens ficam fora do repositório.
+
+- **Coletor:** no servidor do Coolify, copie `config.alloy` e `docker-compose.yml` para uma pasta e rode `LOKI_PUSH_URL=<url>/loki/api/v1/push PILLA_LOG_HOST=<nome> docker compose up -d`. Ele lê só os containers do projeto `pilla`; os ambientes precisam se chamar `staging` e `production`. O Loki não deve ser exposto na internet sem autenticação.
+- **Dashboard:** `GRAFANA_URL=<url> infra/observability/import-grafana.sh`, com um token de service account (papel *Editor*) em `~/.config/pilla/grafana.token` (modo 600).
+- **Dados pessoais:** o coletor descarta parâmetros de consulta e detalhes do Postgres e mascara documentos, e-mails, telefones e segredos. É uma rede de segurança por padrão de texto (não pega nomes nem endereços): a aplicação não deve logar esses dados.

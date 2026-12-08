@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import { authEnforced } from "../auth-enforced";
+import { trustedClientIpHeader } from "./forwarded-for";
 import { ApiProblem, parseProblem } from "./problem";
 import { SESSION_COOKIE, readSessionToken, redirectToLogin } from "./session";
 
@@ -59,6 +60,7 @@ export async function apiFetch<T>(req: ApiRequest<T>): Promise<T> {
       accept: "application/json, application/problem+json",
       ...(token === undefined ? {} : { cookie: `${SESSION_COOKIE}=${token}` }),
       ...req.headers,
+      ...(await trustedClientIpHeader()),
       ...(req.body === undefined ? {} : { "content-type": "application/json" }),
     },
     body: req.body === undefined ? null : JSON.stringify(req.body),

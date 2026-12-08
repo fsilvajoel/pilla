@@ -3,7 +3,8 @@ import { MoneyError } from "@pilla/finance";
 import { ZodError } from "zod";
 import type { DefaultTermsResponse } from "@pilla/schemas";
 import type { NewLoanFormValues } from "./new-loan";
-import { describeNewLoanError, newLoanFormDefaults, normalizeDecimalText, toCreateLoanRequest } from "./new-loan";
+import { normalizeDecimalText } from "@pilla/schemas";
+import { describeNewLoanError, newLoanFormDefaults, toCreateLoanRequest } from "./new-loan";
 
 const mockDefaultTerms: DefaultTermsResponse = {
   lateFeeBps: 200,

@@ -1,0 +1,129 @@
+// Coletor de logs do pilla: roda no servidor do Coolify e envia ao Loki.
+// Coleta só os containers do projeto "pilla" no Coolify. Rótulos: stack, env, service, container, level.
+
+loki.write "loki" {
+	endpoint {
+		url = sys.env("LOKI_PUSH_URL")
+	}
+	external_labels = {
+		host = sys.env("PILLA_LOG_HOST"),
+	}
+}
+
+discovery.docker "coolify" {
+	host = "unix:///var/run/docker.sock"
+
+	filter {
+		name   = "label"
+		values = ["coolify.managed=true"]
+	}
+}
+
+discovery.relabel "pilla" {
+	targets = discovery.docker.coolify.targets
+
+	rule {
+		source_labels = ["__meta_docker_container_label_coolify_projectName"]
+		regex         = "(?i)pilla"
+		action        = "keep"
+	}
+
+	rule {
+		source_labels = ["__meta_docker_container_label_coolify_environmentName"]
+		target_label  = "env"
+	}
+
+	rule {
+		source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+		target_label  = "service"
+	}
+
+	rule {
+		source_labels = ["__meta_docker_container_name"]
+		regex         = "/(.*)"
+		target_label  = "container"
+	}
+
+	rule {
+		target_label = "stack"
+		replacement  = "pilla"
+	}
+
+	rule {
+		target_label = "job"
+		replacement  = "docker"
+	}
+}
+
+loki.source.docker "pilla" {
+	host       = "unix:///var/run/docker.sock"
+	targets    = discovery.relabel.pilla.output
+	forward_to = [loki.process.pilla.receiver]
+}
+
+// Segunda barreira contra dado pessoal. A primeira é a aplicação não escrever o dado no log.
+loki.process "pilla" {
+	forward_to = [loki.write.loki.receiver]
+
+	stage.decolorize { }
+
+	// Parâmetros de consulta que o Drizzle anexa à mensagem de erro.
+	stage.drop {
+		expression          = "^\\s*params:"
+		drop_counter_reason = "query_params"
+	}
+
+	// Postgres repete valores de linhas nestes campos e nas linhas de continuação.
+	stage.match {
+		selector = "{service=\"postgres\"}"
+
+		stage.drop {
+			expression          = "(DETAIL|STATEMENT|CONTEXT|QUERY):|^\\s"
+			drop_counter_reason = "postgres_values"
+		}
+	}
+
+	stage.replace {
+		expression = "(\\b\\d{3}\\.?\\d{3}\\.?\\d{3}-?\\d{2}\\b)"
+		replace    = "[doc]"
+	}
+
+	stage.replace {
+		expression = "(\\b\\d{2}\\.?\\d{3}\\.?\\d{3}/?\\d{4}-?\\d{2}\\b)"
+		replace    = "[doc]"
+	}
+
+	stage.replace {
+		expression = "([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,})"
+		replace    = "[email]"
+	}
+
+	stage.replace {
+		expression = "(\\(?\\b\\d{2}\\)?[ -]?9\\d{4}[ -]?\\d{4}\\b)"
+		replace    = "[phone]"
+	}
+
+	stage.replace {
+		expression = "postgres(?:ql)?://[^:/\\s]+:([^@\\s]+)@"
+		replace    = "[secret]"
+	}
+
+	stage.replace {
+		expression = "(?i)(?:bearer\\s+|(?:token|password|senha|secret|session)=)([^\\s;,&\"]+)"
+		replace    = "[secret]"
+	}
+
+	// Nest: "[Nest] 1 - <data>  ERROR [Contexto] ..."; Postgres: "... ERROR:  ..."; Next: "⨯ ..." e "⚠ ...".
+	stage.regex {
+		expression = "(?:^\\[Nest\\].*?\\s(?P<nest>ERROR|FATAL|WARN)\\s)|(?:\\s(?P<pg>ERROR|FATAL|PANIC|WARNING):\\s)|(?:^\\s*(?P<next>⨯|⚠|Error:|\\w+Error:))"
+	}
+
+	stage.template {
+		source   = "level"
+		template = "{{ $v := print .nest .pg .next }}{{ if or (contains \"WARN\" $v) (contains \"⚠\" $v) }}warning{{ else if or (contains \"ERROR\" $v) (contains \"FATAL\" $v) (contains \"PANIC\" $v) (contains \"Error\" $v) (contains \"⨯\" $v) }}error{{ else }}info{{ end }}"
+	}
+
+	stage.labels {
+		values = {level = ""}
+	}
+}
