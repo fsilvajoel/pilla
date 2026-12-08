@@ -1,0 +1,24 @@
+# Coletor de logs no servidor do Coolify (docs/dev/deploy.md, "Logs").
+# LOKI_PUSH_URL e PILLA_LOG_HOST vêm do ambiente; nunca grave o endereço no repositório.
+# O socket do Docker dá controle total do host: mantenha o coletor sem porta publicada.
+name: pilla-logs
+
+services:
+  alloy:
+    image: grafana/alloy:v1.22.0
+    restart: unless-stopped
+    command:
+      - run
+      - --storage.path=/var/lib/alloy/data
+      - --disable-reporting
+      - /etc/alloy/config.alloy
+    environment:
+      LOKI_PUSH_URL: ${LOKI_PUSH_URL:?}
+      PILLA_LOG_HOST: ${PILLA_LOG_HOST:?}
+    volumes:
+      - ./config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - alloy-data:/var/lib/alloy/data
+
+volumes:
+  alloy-data:
