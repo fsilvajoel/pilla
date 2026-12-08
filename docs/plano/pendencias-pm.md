@@ -325,7 +325,7 @@ Formato de cada entrada:
 - pergunta: valores do acesso do portal (RN-A04, CA-09b). O PRD fixa só "30 consultas de CPFs diferentes em 1 minuto do mesmo IP = bloqueio temporário". Faltam: quanto dura o bloqueio, quanto dura a sessão do cliente, e como o servidor enxerga o IP.
 - opções: a) 30 tentativas por IP em janela de 60 s; o bloqueio dura até a janela esvaziar (no máximo 60 s); sessão com 30 min de inatividade e teto de 2 h; IP lido de `request.ip` (atrás de proxy o deploy precisa de `trust proxy`, decisão de infra); b) outros valores, a informar por item
 - sugestão padrão: a)
-- resposta: a) com corte a 1/3 (Joel achou as janelas amplas demais para um sistema pequeno): 10 tentativas por IP em janela de 60 s (era 30); bloqueio até a janela esvaziar, no máximo 60 s (mantido); sessão do cliente com 10 min de inatividade (era 30) e teto de 40 min (era 2 h); IP de `request.ip`, atrás de proxy o deploy precisa de `trust proxy` (decisão de infra, registrada). (24/11)
+- resposta: a) com corte a 1/3 (Joel achou as janelas amplas demais para um sistema pequeno): 10 tentativas por IP em janela de 60 s (era 30); bloqueio até a janela esvaziar, no máximo 60 s (mantido); sessão do cliente com 10 min de inatividade (era 30) e teto de 40 min (era 2 h); IP de `request.ip`, atrás de proxy o deploy precisa de `trust proxy` (decisão de infra, registrada). (24/11) Atualização do deploy (Joel): o IP vem de `CF-Connecting-IP`, com opt-in `PILLA_TRUST_CF_CONNECTING_IP` e a aplicação alcançável só pelo Cloudflare Tunnel (`docs/dev/deploy.md`); `trust proxy` não é usado.
 
 ## E15-T03 (E15-F02)
 - status: resolvida

@@ -2,6 +2,7 @@
 export * from "./common";
 export * from "./fake-cpf";
 export * from "./pix-key-value";
+export * from "./input-rules";
 export { eventV1 } from "./events/envelope";
 export * from "./events/payment-confirmed";
 export * from "./events/loan-activated";

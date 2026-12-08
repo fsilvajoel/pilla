@@ -1,7 +1,6 @@
 import { cents, formatReais, MoneyError, parseReais } from "@pilla/finance";
-import { createLoanRequest } from "@pilla/schemas";
+import { createLoanRequest, normalizeDecimalText } from "@pilla/schemas";
 import type { CreateLoanRequest, DefaultTermsResponse } from "@pilla/schemas";
-import { normalizeDecimalText } from "./decimal-input";
 import { FormInputError, normalizeSimulationValues, toSimulateRequest } from "./simulation-form";
 import type { SimulationFormValues } from "./simulation-form";
 import { ZodError } from "zod";
@@ -44,9 +43,6 @@ export function newLoanFormDefaults(defaults: DefaultTermsResponse): NewLoanForm
     internalNotes: "",
   };
 }
-
-// `normalizeDecimalText` mora em ./decimal-input (entrada numérica única da UI); reexportado por compatibilidade.
-export { normalizeDecimalText };
 
 /**
  * Converte os campos no corpo de POST /loans (RF-11, decisões do Joel de 17/11). A parte da simulação vem de

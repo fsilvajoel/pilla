@@ -66,3 +66,17 @@ export const lowercaseUuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-
 export const unmaskedPhonePattern = /^\+?\d+$/;
 /** Telefone nacional brasileiro: DDD + 8 dígitos (fixo, começa em 2-8) ou 9 dígitos (celular, começa em 9). */
 export const brazilianNationalPhonePattern = /^[1-9]\d(?:[2-8]\d{7}|9\d{8})$/;
+
+// Entrada numérica digitada pelo ADMIN (input-rules.ts): valor em reais, taxa em % e inteiro.
+/** Só dígitos ("5000"). */
+export const wholeDigitsPattern = /^\d+$/;
+/** Milhares com ponto, sem decimais ("5.000"). */
+export const thousandsDigitsPattern = /^\d{1,3}(?:\.\d{3})+$/;
+/** Inteiro mais vírgula e uma casa ("6,5"). */
+export const oneDecimalCommaPattern = /^\d+,\d$/;
+/** Inteiro mais ponto e uma ou duas casas ("6.5"). */
+export const dotDecimalPattern = /^\d+\.\d{1,2}$/;
+/** Taxa canônica em % com duas casas, de 0,00 a 99,99 ("6,33"). */
+export const ratePercentPattern = /^\d{1,2},\d{2}$/;
+/** Valor em reais canônico: inteiro (com ou sem milhar) e vírgula com até duas casas opcionais ("1.234,5"). */
+export const reaisTextPattern = /^(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?$/;

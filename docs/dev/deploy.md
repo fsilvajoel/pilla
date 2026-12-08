@@ -52,6 +52,18 @@ No terminal do container `api` (aba *Terminal* do Coolify):
 node --import tsx scripts/seed-admin.mts --username <nome> --allow-remote
 ```
 
+## IP do cliente (Cloudflare Tunnel)
+
+O limite de tentativas, os registros de acesso, a auditoria e as sessões usam o IP do cliente. O caminho é Cloudflare Tunnel → proxy do Coolify → `web` → `api`, e o compose liga `PILLA_TRUST_CF_CONNECTING_IP=true` nos dois serviços:
+
+- o `web` lê só `CF-Connecting-IP`, aceita apenas um IP válido e descarta o `X-Forwarded-For` recebido;
+- a `api` aceita o valor repassado só quando a conexão vem do loopback ou de rede privada;
+- sem o cabeçalho (ou inválido), vale o IP do container `web`: o limite passa a ser compartilhado, nunca contornado.
+
+**Premissa obrigatória:** a aplicação só pode ser alcançável pelo túnel. Se o proxy do Coolify estiver acessível direto pela internet, qualquer pessoa envia `CF-Connecting-IP` e falsifica o IP, contornando os limites e sujando a auditoria. Antes de publicar, feche o acesso direto (firewall) ou retire a variável do compose. A `api` continua sem porta publicada e sem domínio.
+
+A variável vem desligada por padrão; em desenvolvimento, deixe assim.
+
 ## Proteções da imagem
 
 - As imagens definem `APP_ENV=production`: a API não sobe com `PILLA_AUTH_ENFORCED=false`, e o web ignora esse valor e `PILLA_COOKIE_SECURE=false`.

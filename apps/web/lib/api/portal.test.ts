@@ -82,6 +82,14 @@ describe("createPortalSession", () => {
     expect(new Headers(last().init.headers).has("x-forwarded-for")).toBe(false);
   });
 
+  it("atrás da Cloudflare, as demais chamadas do portal também levam o IP do cliente", async () => {
+    vi.stubEnv("PILLA_TRUST_CF_CONNECTING_IP", "true");
+    incoming.value = new Headers({ "cf-connecting-ip": "198.51.100.20" });
+    respond(null, 204, {});
+    await deletePortalSession("tok");
+    expect(new Headers(last().init.headers).get("x-forwarded-for")).toBe("198.51.100.20");
+  });
+
   it("sem Set-Cookie do portal vira erro 500", async () => {
     respond(null, 204, {});
     const error: unknown = await createPortalSession("52998224725").catch((e: unknown) => e);

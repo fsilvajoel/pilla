@@ -16,7 +16,7 @@ import {
   type PortalSessionRequest,
 } from "@pilla/schemas";
 import { z } from "zod";
-import { forwardedForHeader } from "./forwarded-for";
+import { forwardedForHeader, trustedClientIpHeader } from "./forwarded-for";
 import { ApiProblem, parseProblem } from "./problem";
 
 // Só roda no servidor (ADR-0013), como o resto de lib/api.
@@ -71,7 +71,7 @@ interface PortalRequest<T> {
   /** Token da sessão (valor do cookie `pilla_portal`), repassado à API no cabeçalho Cookie. */
   token?: string | undefined;
   schema?: z.ZodType<T>;
-  /** Repassa o IP do cliente (`x-forwarded-for`) à API; só a entrada por CPF precisa, para o limite por IP (RN-A04). */
+  /** Entrada por CPF: repassa o IP mesmo sem o opt-in da Cloudflare, para o limite por IP (RN-A04). */
   forwardClientIp?: boolean;
 }
 
@@ -87,7 +87,7 @@ async function portalFetch<T>(req: PortalRequest<T>): Promise<PortalResponse<T |
     headers: {
       accept: "application/json, application/problem+json",
       ...(req.token === undefined ? {} : { cookie: `${PORTAL_COOKIE}=${req.token}` }),
-      ...(req.forwardClientIp === true ? await forwardedForHeader() : {}),
+      ...(req.forwardClientIp === true ? await forwardedForHeader() : await trustedClientIpHeader()),
       ...(req.body === undefined ? {} : { "content-type": "application/json" }),
     },
     body: req.body === undefined ? null : JSON.stringify(req.body),
