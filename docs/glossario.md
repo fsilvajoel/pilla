@@ -43,6 +43,8 @@ Fonte única dos nomes usados no código ([ADR-0012](adr/0012-idioma-codigo-ingl
 | Passo de arredondamento | `roundingStep` | centavos; padrão 500 |
 | Renovação | `Renewal` (`renew`) | |
 | Renegociação | `Renegotiation` (`renegotiate`) | |
+| Edição de contrato ativo | `LoanAmendment` (`amend`) | contrato ACTIVE sem pagamento ([ADR-0021](adr/0021-edicao-de-contrato-ativo-sem-pagamento.md), Proposto) |
+| Motivo do bloqueio da edição | `LoanAmendBlock` | |
 | Quitação / quitação antecipada | `payoff` / `earlyPayoff` | |
 | Baixa como perda | `writeOff` | |
 | Contrato de origem | `originLoanId` | |
@@ -105,6 +107,8 @@ Fonte única dos nomes usados no código ([ADR-0012](adr/0012-idioma-codigo-ingl
 | ContratoRenegociado | `LoanRenegotiated` |
 | ContratoBaixado | `LoanWrittenOff` |
 | ContratoReaberto | `LoanReopened` |
+| ContratoEditado | `LoanAmended` |
+| DesembolsoEstornado | `LoanDisbursementReversed` |
 | PagamentoConfirmado | `PaymentConfirmed` |
 | PagamentoEstornado | `PaymentReversed` |
 | ParcelaPaga | `InstallmentPaid` |
