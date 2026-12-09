@@ -19,10 +19,10 @@ export function normalizePersonMasks(input: unknown): unknown {
   );
 }
 
-/** Campos de criação da pessoa; base de `createPersonRequest` e de `updatePersonRequest`. */
+/** Campos de criação da pessoa; base de `createPersonRequest` e de `updatePersonRequest`. CPF e e-mail são opcionais no cadastro (caminho B: quem não informa recebe coringa na API). */
 export const personFields = z.strictObject({
   fullName: z.string().trim().min(1).max(150),
-  cpf: cpfSchema,
+  cpf: cpfSchema.optional(),
   phone: phoneSchema,
   email: z.email().max(254).optional(),
   birthDate: isoDateSchema.optional(),

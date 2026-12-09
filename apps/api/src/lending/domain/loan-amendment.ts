@@ -1,4 +1,4 @@
-// Quando um contrato ativo pode ser editado no próprio contrato (ADR-0022, Proposto; exceção à RN-C06).
+// Quando um contrato ativo pode ser editado no próprio contrato (ADR-0022; exceção à RN-C06).
 
 /** Glossário: motivo do bloqueio da edição (`LoanAmendBlock`); a mesma lista de `loanAmendBlockSchema`. */
 export type LoanAmendBlock = "NOT_ACTIVE" | "FROM_ROLLOVER" | "HAS_SUCCESSOR" | "HAS_PAYMENTS" | "HAS_PIX_CHARGES";

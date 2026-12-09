@@ -20,6 +20,8 @@ import { FrequencySelect } from "@/components/shared/frequency-select";
 
 export type NewLoanFormProps = {
   readonly people: readonly PersonSummary[];
+  /** cliente já escolhido, quando o ADMIN vem da ficha da pessoa */
+  readonly initialPerson?: PersonSummary | null;
   readonly defaults: DefaultTermsResponse;
   readonly onCreate: (input: unknown) => Promise<LoanActionResult>;
   readonly onSearch: (term: string) => Promise<readonly PersonSummary[]>;
@@ -30,11 +32,17 @@ function errorProp(message: string | undefined): { error?: string } {
 }
 
 /** Novo contrato (RF-11, RF-41): encargos vêm do padrão da API; grava por Server Action e abre o detalhe. */
-export function NewLoanForm({ people, defaults, onCreate, onSearch }: NewLoanFormProps): ReactElement {
+export function NewLoanForm({
+  people,
+  initialPerson = null,
+  defaults,
+  onCreate,
+  onSearch,
+}: NewLoanFormProps): ReactElement {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [formError, setFormError] = useState<string | null>(null);
-  const [person, setPerson] = useState<PersonSummary | null>(null);
+  const [person, setPerson] = useState<PersonSummary | null>(initialPerson);
   const [personError, setPersonError] = useState<string | undefined>(undefined);
   const {
     register,

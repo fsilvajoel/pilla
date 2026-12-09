@@ -119,6 +119,12 @@ describe("contratos de apoio (C2, C3, C7, C11)", () => {
     expect(updatePersonRequest.safeParse({ version: 1, birthDate: null }).success).toBe(true);
   });
 
+  it("caminho B: CPF é opcional no create (ausente passa); CPF vazio ou nulo não", () => {
+    expect(createPersonRequest.safeParse({ fullName: "Ana Costa", phone: ANA_PHONE }).success).toBe(true);
+    expect(createPersonRequest.safeParse({ fullName: "Ana Costa", cpf: "", phone: ANA_PHONE }).success).toBe(false);
+    expect(createPersonRequest.safeParse({ fullName: "Ana Costa", cpf: null, phone: ANA_PHONE }).success).toBe(false);
+  });
+
   it("C2 (A2): create normaliza máscara, recusa nulo em opcional; update aceita o mesmo CPF mascarado", () => {
     const masked = createPersonRequest.safeParse({ fullName: "Ana Costa", cpf: "529.982.247-25", phone: ANA_PHONE });
     expect(masked.success).toBe(true);

@@ -44,9 +44,11 @@ Em *Settings → Environments*, criar `production` e `staging`, cada um com os s
 
 Se houver Cloudflare Access ou desafio anti-bot na frente do Coolify, o runner do GitHub é bloqueado: libere o caminho `/api/v1/deploy`.
 
-### 5. Primeiro admin
+### 5. Dados iniciais e primeiro admin
 
-No terminal do container `api` (aba *Terminal* do Coolify):
+Os dados mínimos (parâmetros padrão de empréstimo e a conta "Conta principal") são criados sozinhos na subida da API, junto das migrações, só se ainda não existirem ([ADR-0021](../adr/0021-dados-iniciais-no-comando-de-migracao.md)). Nada é sobrescrito.
+
+O primeiro admin continua manual. No terminal do container `api` (aba *Terminal* do Coolify):
 
 ```sh
 node --import tsx scripts/seed-admin.mts --username <nome> --allow-remote
@@ -72,7 +74,7 @@ A variável vem desligada por padrão; em desenvolvimento, deixe assim.
 
 ## Operação
 
-- **Migrações** rodam na subida da API.
+- **Migrações** e os dados iniciais rodam na subida da API.
 - **Voltar versão:** trocar `IMAGE_TAG` pelo SHA anterior e fazer *Redeploy* (migrações não são desfeitas).
 - **Backup:** o banco vive no volume `pgdata`; configurar dump periódico antes de usar dados reais.
 
@@ -92,3 +94,5 @@ O job `deploy` imprime o código HTTP, o cabeçalho `server` e o começo da resp
 - **403 do Coolify** (JSON): API desligada (*Settings → Advanced*), token sem permissão `deploy`, token de outro time, ou lista de IPs permitidos da API que não inclui o GitHub (deixe vazia ou `0.0.0.0/0`; o token continua obrigatório).
 - **401**: token inválido. Cole só o token, sem `Bearer`.
 - **404**: URL do webhook errada (copie da aba *Webhooks* do recurso, trocando o endereço local pelo público).
+- **405** (`This endpoint has changed to a POST request.`): o webhook foi chamado com GET; o Coolify 4.x exige POST.
+- **Bot Fight Mode** da Cloudflare (plano free) não pode ser pulado por regra; por isso o webhook usa um hostname *somente DNS* (`hook.`), que no proxy reverso só encaminha `/api/v1/deploy` e devolve 404 no resto.

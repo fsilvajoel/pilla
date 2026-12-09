@@ -49,9 +49,9 @@ function digitsOf(value: string): string {
 export function toCreateBody(values: PersonFormValues): Record<string, string> {
   const body: Record<string, string> = {
     fullName: values.fullName,
-    cpf: digitsOf(values.cpf),
     phone: phoneToE164(values.phone),
   };
+  if (values.cpf !== "") body.cpf = digitsOf(values.cpf);
   if (values.email !== "") body.email = values.email;
   if (values.birthDate !== "") body.birthDate = values.birthDate;
   if (values.referredById !== "") body.referredById = values.referredById;
@@ -59,17 +59,18 @@ export function toCreateBody(values: PersonFormValues): Record<string, string> {
   return body;
 }
 
-/** Corpo bruto de PATCH /people/{id}: opcionais vazios viram null (limpam a coluna); indicador não muda. */
+/** Corpo bruto de PATCH /people/{id}: opcionais vazios viram null (limpam a coluna); CPF vazio fica de fora (não pode ser limpo); indicador não muda. */
 export function toUpdateBody(values: PersonFormValues, version: number): Record<string, string | number | null> {
-  return {
+  const body: Record<string, string | number | null> = {
     fullName: values.fullName,
-    cpf: digitsOf(values.cpf),
     phone: phoneToE164(values.phone),
     email: values.email === "" ? null : values.email,
     birthDate: values.birthDate === "" ? null : values.birthDate,
     notes: values.notes === "" ? null : values.notes,
     version,
   };
+  if (values.cpf !== "") body.cpf = digitsOf(values.cpf);
+  return body;
 }
 
 /** Valida o corpo de criação com o schema da API (nenhuma regra copiada para o web). */

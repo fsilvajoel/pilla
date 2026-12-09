@@ -280,7 +280,7 @@ export class LoansService {
     });
   }
 
-  // Edição de contrato ativo (ADR-0022, Proposto): só sem pagamento, sem cobrança Pix e fora de renovação ou
+  // Edição de contrato ativo (ADR-0022): só sem pagamento, sem cobrança Pix e fora de renovação ou
   // renegociação. Com o contrato travado: refaz as parcelas, grava a auditoria com antes e depois (inclusive o
   // cronograma) e, no outbox, o estorno do desembolso antigo e o desembolso novo para o Caixa (treasury).
   async amend(

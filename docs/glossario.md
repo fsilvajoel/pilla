@@ -43,7 +43,7 @@ Fonte única dos nomes usados no código ([ADR-0012](adr/0012-idioma-codigo-ingl
 | Passo de arredondamento | `roundingStep` | centavos; padrão 500 |
 | Renovação | `Renewal` (`renew`) | |
 | Renegociação | `Renegotiation` (`renegotiate`) | |
-| Edição de contrato ativo | `LoanAmendment` (`amend`) | contrato ACTIVE sem pagamento ([ADR-0022](adr/0022-edicao-de-contrato-ativo-sem-pagamento.md), Proposto) |
+| Edição de contrato ativo | `LoanAmendment` (`amend`) | contrato ACTIVE sem pagamento ([ADR-0022](adr/0022-edicao-de-contrato-ativo-sem-pagamento.md)) |
 | Motivo do bloqueio da edição | `LoanAmendBlock` | |
 | Quitação / quitação antecipada | `payoff` / `earlyPayoff` | |
 | Baixa como perda | `writeOff` | |
@@ -52,6 +52,9 @@ Fonte única dos nomes usados no código ([ADR-0012](adr/0012-idioma-codigo-ingl
 | Recuperação (pagamento após baixa) | `recovery` | |
 | Pagamento | `Payment` | |
 | Alocação (distribuição do pagamento) | `PaymentAllocation` (`allocate`) | |
+| Desconto (na quitação) | `discount` (`discountCents`, `discountReason`) | só na quitação total, abate juros e encargos ([ADR-0024](adr/0024-desconto-na-quitacao-antecipada.md)) |
+| Alocação do desconto | `DiscountAllocation` (`discountAllocations`) | por parcela: juros e encargos; principal nunca |
+| Descontos concedidos | `discountsGranted` (`discountsGrantedCents`) | indicador da tesouraria (calculado) |
 | Comprovante | `receipt` (arquivo: `Attachment`) | |
 | Identificador da transação PIX | `pixEndToEndId` | |
 | Estorno | `reversal` (`reverse`) | |
@@ -63,6 +66,13 @@ Fonte única dos nomes usados no código ([ADR-0012](adr/0012-idioma-codigo-ingl
 | Copia e cola | `brCode` | |
 | Lembrete de pagamento | `PaymentReminder` | evento na agenda do cliente; não é mensagem ativa (ADR-0019) |
 | Canal do pagamento | `PaymentChannel`: `ADMIN` \| `PORTAL` | |
+| Reforço (amortização extra do principal) | `prepayment` | pagamento `PREPAYMENT` em juros mensais ([RFC-006](rfc/RFC-006-juros-mensais-com-reforco.md)) |
+| Parcela fixa | `fixedInstallment` (`fixedInstallmentCents`) | juros mensais; congelada no contrato |
+| Principal não parcelado | `unscheduledPrincipal` | calculado: principal − parcelas gravadas − reforços |
+| Dívida base | `baseDebt` | calculado: principal não parcelado logo depois do último reforço (sem reforço: o principal); fixa entre reforços (base B) |
+| Base de juros | `interestBase`: `InterestBase` | ver enums; congelada no contrato |
+| Cotação de reforço | `prepaymentQuote` | simulação antes/depois, sem gravar |
+| Alocação sem parcela | `PaymentAllocation` com `installmentId` nulo | só principal (ADR-0023) |
 | Conta base | `Account` | |
 | Movimentação | `LedgerEntry` | |
 | Aporte / Retirada | `CAPITAL_IN` / `CAPITAL_OUT` | |
@@ -79,7 +89,7 @@ Fonte única dos nomes usados no código ([ADR-0012](adr/0012-idioma-codigo-ingl
 | **Modalidade** | `LoanType` |
 | Parcelado com juros simples | `INSTALLMENT` |
 | Parcela única | `SINGLE_PAYMENT` |
-| Só juros | `INTEREST_ONLY` |
+| Só juros · na tela: Juros mensais (com reforço) | `INTEREST_ONLY` |
 | Personalizado | `CUSTOM` |
 | **Status do contrato** | `LoanStatus` |
 | Rascunho · Ativo · Quitado | `DRAFT` · `ACTIVE` · `PAID_OFF` |
@@ -90,12 +100,19 @@ Fonte única dos nomes usados no código ([ADR-0012](adr/0012-idioma-codigo-ingl
 | Vencida · Vencida parcial | `OVERDUE` · `OVERDUE_PARTIAL` |
 | **Status do pagamento** | `PaymentStatus` |
 | Pendente de conferência · Confirmado · Estornado | `PENDING_REVIEW` · `CONFIRMED` · `REVERSED` |
+| **Base de juros** (RFC-006) | `InterestBase` |
+| A: saldo atual · B: dívida base | `CURRENT_BALANCE` · `BASE_DEBT` |
+| **Tipo do pagamento** (RFC-006) | `PaymentKind` |
+| Normal · Reforço | `REGULAR` · `PREPAYMENT` |
+| **Opção da cobrança Pix** de reforço (RFC-006) | `PixChargeOption` `PREPAYMENT` |
 | **Método** | `PaymentMethod` |
 | PIX · Boleto · Espécie · Transferência | `PIX` · `BOLETO` · `CASH` · `BANK_TRANSFER` |
 | **Tipo de movimentação** | `LedgerEntryType` |
 | Aporte · Retirada · Desembolso | `CAPITAL_IN` · `CAPITAL_OUT` · `DISBURSEMENT` |
 | Recebimento · Estorno · Ajuste | `REPAYMENT` · `REVERSAL` · `ADJUSTMENT` |
 | **Papel** | `Role`: `ADMIN` · `CLIENT` |
+| **Tipo de alocação** | `AllocationKind` |
+| Pagamento (dinheiro) · Desconto | `PAYMENT` · `DISCOUNT` |
 
 ## Eventos
 
@@ -126,7 +143,15 @@ Fonte única dos nomes usados no código ([ADR-0012](adr/0012-idioma-codigo-ingl
 | `alocar` | `allocatePayment` |
 | `saldo_devedor` | `outstandingBalance` |
 | `valor_quitacao` | `payoffAmount` |
+| `desconto_maximo` | `maxDiscount` |
+| `alocar_quitacao_com_desconto` | `allocatePayoffWithDiscount` |
 | `situacao` | `loanStanding` |
 | `taxa_do_periodo` | `periodRate` |
 | `arred` | `roundHalfUp` |
 | `arred_passo` | `roundToStep` |
+| parcela do período em juros mensais (RFC-006) | `nextOpenEndedInstallment` |
+| gravar parcelas do período (lending) | `ensureOpenEndedInstallments` |
+| projeção de juros mensais | `projectOpenEnded` |
+| alocar em juros mensais | `allocateOpenEndedPayment` |
+| saldo em juros mensais | `openEndedBalance` |
+| reforço para quitar em N parcelas | `prepaymentToFinishIn` |

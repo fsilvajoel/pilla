@@ -13,7 +13,7 @@ import { migratedTestDb } from "../../db/test-db";
 import { treasuryOutboxConsumers } from "../../treasury/public/outbox-consumers";
 import { AMEND_BLOCK_DETAIL } from "../application/amend-messages";
 
-// ADR-0022 (Proposto): edição de contrato ACTIVE sem pagamento. Refaz as parcelas, estorna o desembolso antigo e
+// ADR-0022: edição de contrato ACTIVE sem pagamento. Refaz as parcelas, estorna o desembolso antigo e
 // lança o novo pelo outbox, e guarda antes e depois na auditoria.
 const env: ApiEnv = {
   host: "127.0.0.1",

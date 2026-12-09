@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Status | Proposto |
+| Status | Aceito (09/12/2026) |
 | Data | 2026-12-08 |
 | Origem | Pedido do dono do produto (Joel, 08/12/2026): erro de digitação em contrato já ativado fica preso. Altera [PRD-001](../prd/PRD-001-mvp-gestao-emprestimos.md) RN-C06, [ADR-0006](0006-registros-imutaveis-e-auditoria.md) ("Contrato ATIVO não é editado") e [ADR-0008](0008-condicoes-congeladas-no-contrato.md) ("Ajustes por contrato são permitidos só em RASCUNHO"); [RFC-005](../rfc/RFC-005-modelo-fisico-banco.md) §4 (`installments` "fato imutável") |
 
@@ -57,8 +57,8 @@ refazê-lo é seguro, desde que o Caixa e a auditoria contem o que aconteceu.
   (`PRINCIPAL`) não entra como recebimento.
 - O que ficou bloqueado (contrato com qualquer pagamento ou cobrança Pix) continua só por renegociação (RN-C06).
 - Lembretes da agenda do cliente (ADR-0019) e a ficha leem o cronograma na hora: refletem as parcelas novas.
-- Precisa de aceite do Joel; até lá PRD RN-C06, ADR-0006 e ADR-0008 seguem como estão e esta ADR as altera só no caso
-  descrito.
+- Aceita pelo Joel em 09/12/2026. Altera PRD RN-C06, ADR-0006 e ADR-0008 só no caso descrito (emendas de 09/12/2026
+  registradas nelas).
 
 ## Alternativas consideradas
 - **Renegociar sempre (RN-C06 atual)**: deixa o contrato errado no histórico e cria um segundo contrato para corrigir
