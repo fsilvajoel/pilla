@@ -1,7 +1,8 @@
-import type { ComponentProps, ReactElement } from "react";
+import type { ChangeEvent, ComponentProps, ReactElement } from "react";
 import { validateMoney } from "@pilla/schemas";
 import { FormField } from "@/components/shared/form-field";
 import { Input } from "@/components/ui/input";
+import { maskMoneyInput } from "@/lib/currency-input";
 
 /**
  * Regra de validação do campo (Valor em reais positivo), vinda de `@pilla/schemas`: use em `register(campo, moneyRule)`.
@@ -17,13 +18,25 @@ export interface MoneyFieldProps extends Omit<ComponentProps<"input">, "id" | "t
 }
 
 /**
- * Valor em reais positivo. Fino sobre `FormField` + `Input`: texto com teclado decimal; `onChange`, `onBlur` e `ref`
- * (do `register` ou controlados) vão direto para o input.
+ * Valor em reais positivo com máscara de moeda enquanto digita (estilo caixa, ver `lib/currency-input.ts`): o campo
+ * mostra "1.000,00" e o texto segue para a API como antes, pelo `parseReais` de cada formulário. Fino sobre
+ * `FormField` + `Input`; `onChange`, `onBlur` e `ref` (do `register` ou controlados) vão direto para o input.
  */
-export function MoneyField({ id, label, error, description, ...input }: MoneyFieldProps): ReactElement {
+export function MoneyField({ id, label, error, description, onChange, ...input }: MoneyFieldProps): ReactElement {
   return (
     <FormField id={id} label={label} error={error} {...(description ? { description } : {})}>
-      <Input type="text" inputMode="decimal" {...input} />
+      <Input
+        type="text"
+        inputMode="numeric"
+        autoComplete="off"
+        {...input}
+        onChange={(event: ChangeEvent<HTMLInputElement>) => {
+          // Troca o texto antes de avisar o formulário; o navegador põe o cursor no fim quando o valor muda.
+          const masked = maskMoneyInput(event.currentTarget.value);
+          if (event.currentTarget.value !== masked) event.currentTarget.value = masked;
+          onChange?.(event);
+        }}
+      />
     </FormField>
   );
 }

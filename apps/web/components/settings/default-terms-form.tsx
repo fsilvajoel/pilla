@@ -5,6 +5,7 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import type { DefaultTermsResponse } from "@pilla/schemas";
 import { FormField } from "@/components/shared/form-field";
+import { MoneyField } from "@/components/shared/money-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FIELD_OF_API, toFormValues, toUpdateRequest, type DefaultTermsFormValues } from "./default-terms-values";
@@ -104,9 +105,12 @@ export function DefaultTermsForm({ terms, onSave }: DefaultTermsFormProps): Reac
       >
         <Input type="text" inputMode="decimal" {...register("suggestedRate")} />
       </FormField>
-      <FormField id="roundingStep" label="Passo de arredondamento (R$)" {...errorProp(errors.roundingStep?.message)}>
-        <Input type="text" inputMode="decimal" {...register("roundingStep")} />
-      </FormField>
+      <MoneyField
+        id="roundingStep"
+        label="Passo de arredondamento (R$)"
+        {...errorProp(errors.roundingStep?.message)}
+        {...register("roundingStep")}
+      />
       {formError && (
         <p role="alert" className="text-sm text-destructive">
           {formError}
