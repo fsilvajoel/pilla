@@ -4,7 +4,7 @@
 
 `feature` → PR para `staging` → valida em staging → PR de `staging` para `main` → produção.
 
-Cada push em `staging` ou `main` roda `.github/workflows/deploy.yml`: `pnpm verify`, build das imagens `pilla-api` e `pilla-web`, publicação no GHCR (tags: nome da branch e SHA) e chamada ao webhook do Coolify. O Coolify só baixa e sobe; não compila. `pnpm audit` é só informativo (não bloqueia) e o teste de mutação não roda no CI (`pnpm mutation` local).
+Cada push em `staging` ou `main` roda `.github/workflows/deploy.yml`: `pnpm verify:static` e `pnpm test` (jobs paralelos), build das imagens (em paralelo com a verificação; o webhook só dispara com os três verdes) `pilla-api` e `pilla-web`, publicação no GHCR (tags: nome da branch e SHA) e chamada ao webhook do Coolify. O Coolify só baixa e sobe; não compila. `pnpm audit` é só informativo (não bloqueia) e o teste de mutação não roda no CI (`pnpm mutation` local).
 
 ## Configuração (uma vez)
 
