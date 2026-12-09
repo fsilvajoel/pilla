@@ -24,7 +24,7 @@ describe("renegotiateLoanRequest (E10-F06, A9)", () => {
     expect(
       renegotiateLoanRequest.safeParse({ ...base, personId: "01970000-0000-7000-8000-000000000001" }).success,
     ).toBe(false);
-    expect(renegotiateLoanRequest.safeParse({ ...base, type: "INSTALLMENT" }).success).toBe(false);
+    expect(renegotiateLoanRequest.safeParse({ ...base, loanNumber: "2027-0001" }).success).toBe(false);
     expect(renegotiateLoanRequest.safeParse({ ...base, capitalizedAmountCents: 100 }).success).toBe(false);
   });
 

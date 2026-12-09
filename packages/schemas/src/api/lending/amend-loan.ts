@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { bpsSchema, idSchema, isoDateSchema, positiveCentsSchema } from "../../common";
-import { frequencySchema, loanTypeSchema } from "./simulate-loan";
+import { frequencySchema, interestBaseSchema, loanTypeSchema } from "./simulate-loan";
 
 /**
  * POST /loans/{id}/amend (ADR-0022): edição de contrato ACTIVE sem pagamento. Os campos do rascunho mais cliente,
@@ -13,6 +13,8 @@ export const amendLoanRequest = z
     principalCents: positiveCentsSchema.optional(),
     monthlyInterestRateBps: bpsSchema.optional(),
     installmentCount: z.int().positive().optional(),
+    fixedInstallmentCents: positiveCentsSchema.optional(),
+    interestBase: interestBaseSchema.optional(),
     frequency: frequencySchema.optional(),
     firstDueDate: isoDateSchema.optional(),
     lateFeeBps: bpsSchema.optional(),

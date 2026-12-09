@@ -32,6 +32,8 @@ const preview = {
   outstandingBeforeCents: 613500,
   outstandingAfterCents: 463500,
   paysOff: false,
+  prepaymentPrincipalCents: 0,
+  autoPrepayment: false,
   discountCents: 0,
   discountAllocations: [],
   totalDueCents: 613500,

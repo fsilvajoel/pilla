@@ -26,6 +26,7 @@ const detail = {
   nextInstallment: { number: 2, dueDate: "2027-01-14", amountCents: 115000 },
   installments: [installment, { ...installment, number: 2, dueDate: "2027-01-14", paidCents: 0, status: "OPEN" }],
   payments: [payment],
+  openEnded: null,
 };
 const listItem = {
   id: ID,

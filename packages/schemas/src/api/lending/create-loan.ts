@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { bpsSchema, idSchema, isoDateSchema, positiveCentsSchema } from "../../common";
-import { frequencySchema, loanTypeSchema } from "./simulate-loan";
+import { checkTerms, frequencySchema, interestBaseSchema, loanTypeSchema } from "./simulate-loan";
 
 /** Resposta 200 de GET /settings/default-terms (RFC-004, RF-40; RFC-005 `default_terms`). */
 export const defaultTermsResponse = z.strictObject({
@@ -22,7 +22,10 @@ export const createLoanRequest = z
     type: loanTypeSchema,
     principalCents: positiveCentsSchema,
     monthlyInterestRateBps: bpsSchema,
-    installmentCount: z.int().positive(),
+    installmentCount: z.int().positive().optional(),
+    /** RFC-006 RN-C21: parcela fixa e base de juros, só em INTEREST_ONLY. */
+    fixedInstallmentCents: positiveCentsSchema.optional(),
+    interestBase: interestBaseSchema.optional(),
     frequency: frequencySchema,
     firstDueDate: isoDateSchema,
     lateFeeBps: bpsSchema,
@@ -30,8 +33,7 @@ export const createLoanRequest = z
     gracePeriodDays: z.int().nonnegative(),
     internalNotes: z.string().trim().min(1).max(2000).optional(),
   })
-  .refine((r) => r.type === "INSTALLMENT" || r.installmentCount === 1, {
-    message: "SINGLE_PAYMENT has exactly one installment",
-    path: ["installmentCount"],
+  .superRefine((r, ctx) => {
+    checkTerms(r, ctx, true);
   });
 export type CreateLoanRequest = z.infer<typeof createLoanRequest>;

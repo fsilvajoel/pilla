@@ -19,6 +19,7 @@ const item = {
   paidAt: "2026-11-20",
   amountCents: 115000,
   method: "PIX",
+  kind: "REGULAR",
   status: "PENDING_REVIEW",
   channel: "ADMIN",
   txid: null,
@@ -31,7 +32,14 @@ const item = {
   reversedAt: null,
 };
 
-const detail = { ...item, version: 1, reversalReason: null, loanStatus: "ACTIVE", allocations: [] };
+const detail = {
+  ...item,
+  version: 1,
+  reversalReason: null,
+  loanStatus: "ACTIVE",
+  allocations: [],
+  prepaymentPrincipalCents: 0,
+};
 
 describe("paymentStatusSchema", () => {
   it.each(["PENDING_REVIEW", "CONFIRMED", "REVERSED"])("C28 (A20): accepts %s", (status) => {

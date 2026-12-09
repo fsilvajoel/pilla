@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { bpsSchema, isoDateSchema, positiveCentsSchema } from "../../common";
-import { frequencySchema, loanTypeSchema } from "./simulate-loan";
+import { frequencySchema, interestBaseSchema, loanTypeSchema } from "./simulate-loan";
 
 /**
  * PATCH /loans/{id} (RFC-004, RF-11): parcial dos campos de criação, sem `personId`; só vale em DRAFT.
@@ -12,6 +12,8 @@ export const updateLoanRequest = z
     principalCents: positiveCentsSchema.optional(),
     monthlyInterestRateBps: bpsSchema.optional(),
     installmentCount: z.int().positive().optional(),
+    fixedInstallmentCents: positiveCentsSchema.optional(),
+    interestBase: interestBaseSchema.optional(),
     frequency: frequencySchema.optional(),
     firstDueDate: isoDateSchema.optional(),
     lateFeeBps: bpsSchema.optional(),

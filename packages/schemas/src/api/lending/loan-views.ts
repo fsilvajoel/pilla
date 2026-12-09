@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { bpsSchema, centsSchema, idSchema, isoDateSchema, loanNumberSchema, positiveCentsSchema } from "../../common";
-import { frequencySchema, loanTypeSchema } from "./simulate-loan";
+import { frequencySchema, interestBaseSchema, loanTypeSchema } from "./simulate-loan";
 
 /** Glossário: status do contrato (RFC-005 `loans.status`). */
 export const loanStatusSchema = z.enum([
@@ -51,6 +51,31 @@ export const loanInstallmentSchema = z.strictObject({
 });
 export type LoanInstallment = z.infer<typeof loanInstallmentSchema>;
 
+/** Reforço no histórico do contrato (RFC-006 §3.10): juros por parcela antes e depois e quando passa a valer. */
+export const loanPrepaymentSchema = z.strictObject({
+  paymentId: idSchema,
+  paidAt: isoDateSchema,
+  amountCents: positiveCentsSchema,
+  principalCents: positiveCentsSchema,
+  interestBeforeCents: centsSchema,
+  interestAfterCents: centsSchema,
+  effectiveFromDueDate: isoDateSchema.nullable(),
+});
+export type LoanPrepayment = z.infer<typeof loanPrepaymentSchema>;
+
+/** Bloco `openEnded` do detalhe de INTEREST_ONLY (RFC-006 §3.10); todos os valores são calculados (ADR-0005). */
+export const loanOpenEndedSchema = z.strictObject({
+  unscheduledPrincipalCents: centsSchema,
+  baseDebtCents: centsSchema,
+  nextDueDate: isoDateSchema.nullable(),
+  nextInterestCents: centsSchema,
+  nextAmortizationCents: centsSchema,
+  projectedPayoffDate: isoDateSchema.nullable(),
+  interestReceivedCents: centsSchema,
+  prepayments: z.array(loanPrepaymentSchema),
+});
+export type LoanOpenEnded = z.infer<typeof loanOpenEndedSchema>;
+
 /**
  * Resposta 200 de GET /loans/{id} (RFC-004, RF-18): condições copiadas (ADR-0008) e calculados (ADR-0005).
  * `interestCents` é a soma dos juros das parcelas (decisões do Joel de 17/11).
@@ -68,7 +93,11 @@ export const loanDetailResponse = z.strictObject({
   standing: loanStandingSchema.nullable(),
   principalCents: positiveCentsSchema,
   monthlyInterestRateBps: bpsSchema,
-  installmentCount: z.int().positive(),
+  /** nulo em INTEREST_ONLY: contrato aberto, sem data final (RFC-006 §3.1) */
+  installmentCount: z.int().positive().nullable(),
+  /** RFC-006 §3.1: só em INTEREST_ONLY */
+  fixedInstallmentCents: positiveCentsSchema.nullable(),
+  interestBase: interestBaseSchema.nullable(),
   frequency: frequencySchema,
   firstDueDate: isoDateSchema,
   contractedAt: isoDateSchema,
@@ -84,5 +113,6 @@ export const loanDetailResponse = z.strictObject({
   discountCents: centsSchema,
   outstandingCents: centsSchema,
   installments: z.array(loanInstallmentSchema),
+  openEnded: loanOpenEndedSchema.nullable(),
 });
 export type LoanDetailResponse = z.infer<typeof loanDetailResponse>;

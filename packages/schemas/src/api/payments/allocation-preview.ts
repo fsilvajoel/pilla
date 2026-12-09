@@ -1,12 +1,15 @@
 import { z } from "zod";
 import { centsSchema, idSchema, isoDateSchema, positiveCentsSchema } from "../../common";
 import { loanStatusSchema } from "../lending/loan-views";
+import { paymentKindSchema } from "./create-payment";
 
 /** POST /payments/allocation-preview (RFC-004). */
 export const allocationPreviewRequest = z.strictObject({
   loanId: idSchema,
   amountCents: positiveCentsSchema,
   paidAt: isoDateSchema,
+  /** RFC-006: `REGULAR` (padrão) ou `PREPAYMENT`. */
+  kind: paymentKindSchema.optional(),
   /** RF-24: desconto em centavos; a prévia não grava, então não leva o motivo. */
   discountCents: positiveCentsSchema.optional(),
 });
@@ -56,6 +59,9 @@ export const allocationPreviewResponse = z
     outstandingBeforeCents: centsSchema.nullable(),
     outstandingAfterCents: centsSchema.nullable(),
     paysOff: z.boolean(),
+    /** RFC-006 §3.5: principal que abate o não parcelado (sem parcela) e se virou reforço sem o ADMIN pedir. */
+    prepaymentPrincipalCents: centsSchema,
+    autoPrepayment: z.boolean(),
     /** RF-24: desconto aplicado (0 sem desconto) e sua distribuição (vazia sem desconto). */
     discountCents: centsSchema,
     discountAllocations: z.array(previewDiscountAllocationSchema),
@@ -69,7 +75,10 @@ export const allocationPreviewResponse = z
     const sum = (pick: (a: { lateChargesCents: number; interestCents: number; principalCents: number }) => number) =>
       preview.allocations.reduce((total, allocation) => total + pick(allocation), 0);
     const totals = preview.totals;
-    if (totals.lateChargesCents + totals.interestCents + totals.principalCents !== preview.amountCents) {
+    if (
+      totals.lateChargesCents + totals.interestCents + totals.principalCents + preview.prepaymentPrincipalCents !==
+      preview.amountCents
+    ) {
       ctx.addIssue({ code: "custom", path: ["totals"], message: "totals must add up to amountCents" });
     }
     if (

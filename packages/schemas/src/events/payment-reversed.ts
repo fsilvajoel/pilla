@@ -3,7 +3,7 @@ import { eventV1 } from "./envelope";
 import { idSchema, positiveCentsSchema, reasonSchema } from "../common";
 import {
   allocationSchema,
-  allocationsTotal,
+  allocationsAddUp,
   discountAllocationSchema,
   discountIsConsistent,
 } from "./payment-confirmed";
@@ -14,14 +14,16 @@ export const paymentReversedPayload = z
     loanId: idSchema,
     accountId: idSchema,
     amountCents: positiveCentsSchema,
-    allocations: z.array(allocationSchema).min(1),
+    allocations: z.array(allocationSchema),
+    /** RFC-006: espelha o reforço do pagamento estornado (omitido quando zero). */
+    prepaymentPrincipalCents: positiveCentsSchema.optional(),
     reason: reasonSchema,
     /** RFC-007: desconto estornado junto; `allocations` e `amountCents` continuam só dinheiro. */
     discountCents: positiveCentsSchema.optional(),
     discountAllocations: z.array(discountAllocationSchema).min(1).optional(),
   })
-  .refine((p) => allocationsTotal(p.allocations) === p.amountCents, {
-    message: "allocations must sum to amountCents",
+  .refine(allocationsAddUp, {
+    message: "allocations plus prepaymentPrincipalCents must sum to amountCents",
     path: ["allocations"],
   })
   .refine(discountIsConsistent, {

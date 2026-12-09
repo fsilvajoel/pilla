@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { centsSchema, idSchema, isoDateSchema, loanNumberSchema } from "../../common";
 import { installmentStatusSchema } from "../lending/loan-views";
+import { interestBaseSchema } from "../lending/simulate-loan";
 import { paymentMethodSchema } from "../payments/create-payment";
 
 /** Situação do contrato para o cliente (E15 D2, D9). */
@@ -53,6 +54,25 @@ export const portalPayment = z.strictObject({
   method: portalPaymentMethodSchema,
 });
 
+/** Reforço no portal (RF-81): sem dados internos. */
+export const portalPrepayment = z.strictObject({
+  paidAt: isoDateSchema,
+  amountCents: centsSchema,
+  interestBeforeCents: centsSchema,
+  interestAfterCents: centsSchema,
+});
+
+/** RF-80: bloco de juros mensais; mostra "sobre o saldo atual" ou "sobre a dívida base", nunca o código técnico. */
+export const portalOpenEnded = z.strictObject({
+  fixedInstallmentCents: centsSchema,
+  interestBase: interestBaseSchema,
+  unscheduledPrincipalCents: centsSchema,
+  nextInterestCents: centsSchema,
+  nextAmortizationCents: centsSchema,
+  projectedPayoffDate: isoDateSchema.nullable(),
+  prepayments: z.array(portalPrepayment),
+});
+
 /** GET /portal/loans/{id} (RF-62, RFC-004 §5). */
 export const portalLoanDetailResponse = z.strictObject({
   id: idSchema,
@@ -68,5 +88,6 @@ export const portalLoanDetailResponse = z.strictObject({
   nextInstallment: portalNextInstallment.nullable(),
   installments: z.array(portalInstallment),
   payments: z.array(portalPayment),
+  openEnded: portalOpenEnded.nullable(),
 });
 export type PortalLoanDetailResponse = z.infer<typeof portalLoanDetailResponse>;
