@@ -150,7 +150,7 @@ IDs estáveis: agentes devem citá-los em commits/PRs.
   - A data do 1º vencimento deve ser posterior à data de desembolso.
   - A tela pode usar um componente de calendário para escolher/visualizar as datas (UX em aberto — PEND-06).
 - **RN-C05** Contrato só fica ATIVO com desembolso registrado.
-- **RN-C06** Contrato ATIVO **não é editado**; mudança = renegociação (novo contrato vinculado).
+- **RN-C06** Contrato ATIVO **não é editado**; mudança = renegociação (novo contrato vinculado). Exceção (09/12/2026, [ADR-0022](../adr/0022-edicao-de-contrato-ativo-sem-pagamento.md)): contrato ATIVO **sem nenhum pagamento** (em qualquer status) nem cobrança Pix, e fora de renovação/renegociação, é editado no próprio contrato: parcelas refeitas, desembolso estornado e lançado de novo no Caixa, antes e depois na auditoria.
 - **RN-C07** Renovação (não existe em juros mensais, RN-C27): exige juros do período pagos; contrato atual → RENOVADO; novo contrato com o mesmo principal (ou ajustado) vinculado ao anterior. Sem limite no MVP.
 - **RN-C08** Quitação antecipada: valor devido = saldo devedor total (inclui juros contratados das parcelas futuras). O ADMIN pode conceder desconto na quitação conforme RN-D01 a RN-D10 (09/12/2026, [ADR-0024](../adr/0024-desconto-na-quitacao-antecipada.md); antes: "sem desconto"). Exceção: juros mensais (RN-C26), que não têm juros futuros contratados; o desconto incide sobre o devido de RN-C26.
 - **RN-C09** Contrato vai para QUITADO automaticamente quando o saldo devedor chega a zero.

@@ -1,11 +1,13 @@
 import {
   activateLoanRequest,
+  amendLoanRequest,
   createLoanRequest,
   renegotiateLoanRequest,
   renewLoanRequest,
   updateLoanRequest,
   writeOffLoanRequest,
   type ActivateLoanRequest,
+  type AmendLoanRequest,
   type CreateLoanRequest,
   type LoanStatus,
   type RenegotiateLoanRequest,
@@ -39,6 +41,11 @@ export function canEdit(status: LoanStatus): boolean {
   return status === "DRAFT";
 }
 
+/** Edição de contrato ativo (ADR-0022): só ACTIVE; se há pagamento, a API diz em GET /loans/{id}/amendment. */
+export function canAmend(status: LoanStatus): boolean {
+  return status === "ACTIVE";
+}
+
 /** Só renderiza o link de pagamento em contrato ACTIVE. */
 export function canRegisterPayment(status: LoanStatus): boolean {
   return status === "ACTIVE";
@@ -65,6 +72,15 @@ export function toLoanActionError(error: unknown): Extract<LoanActionResult, { o
   return own === undefined ? result : { ...result, message: own };
 }
 
+/**
+ * Erro da edição de contrato ativo (ADR-0022): no bloqueio (LOAN_NOT_EDITABLE) a API explica o motivo no `detail`,
+ * e é esse texto que a tela mostra; os demais códigos seguem a tradução comum.
+ */
+export function toAmendActionError(error: unknown): Extract<LoanActionResult, { ok: false }> {
+  const result = toActionError(error);
+  return result.code === "LOAN_NOT_EDITABLE" ? result : toLoanActionError(error);
+}
+
 function fieldErrorsOf(
   issues: readonly { readonly path: readonly PropertyKey[]; readonly message: string }[],
 ): Record<string, string> {
@@ -89,6 +105,13 @@ export function checkCreateLoan(input: unknown): Checked<CreateLoanRequest> {
 
 export function checkUpdateLoan(input: unknown): Checked<UpdateLoanRequest> {
   const parsed = updateLoanRequest.safeParse(input);
+  return parsed.success
+    ? { ok: true, data: parsed.data }
+    : { ok: false, fieldErrors: fieldErrorsOf(parsed.error.issues) };
+}
+
+export function checkAmendLoan(input: unknown): Checked<AmendLoanRequest> {
+  const parsed = amendLoanRequest.safeParse(input);
   return parsed.success
     ? { ok: true, data: parsed.data }
     : { ok: false, fieldErrors: fieldErrorsOf(parsed.error.issues) };

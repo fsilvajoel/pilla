@@ -23,3 +23,10 @@ Dinheiro exige rastreabilidade: quem lançou, quando, e o que mudou. Apagar ou e
 ## Alternativas consideradas
 - **CRUD com update/delete livre**: simples, sem rastreabilidade.
 - **Event sourcing completo**: mais poderoso, mas complexo demais para o MVP; pode ser estudado num módulo depois.
+
+## Emenda 09/12/2026 ([ADR-0022](0022-edicao-de-contrato-ativo-sem-pagamento.md))
+- Contrato ATIVO **sem nenhum pagamento** nem cobrança Pix, e fora de renovação/renegociação, pode ser editado no próprio
+  contrato. O Caixa continua append-only: o desembolso antigo é estornado e o novo lançado; antes e depois vão para a
+  auditoria.
+- Exceção à "nenhuma exclusão física": o cronograma antigo desse contrato é apagado e regerado (sem pagamento não há
+  alocação apontando para ele); a cópia completa fica na auditoria.

@@ -2,11 +2,13 @@ import { describe, expect, it } from "vitest";
 import { parseProblem } from "@/lib/api/problem";
 import {
   canActivate,
+  canAmend,
   canCancel,
   canEdit,
   canRegisterPayment,
   canRollover,
   checkActivateLoan,
+  checkAmendLoan,
   checkCreateLoan,
   checkRenegotiateLoan,
   checkRenewLoan,
@@ -14,6 +16,7 @@ import {
   checkWriteOffLoan,
   formatDateBr,
   parseLoanFilters,
+  toAmendActionError,
   toLoanActionError,
 } from "./loan-actions";
 
@@ -138,5 +141,32 @@ describe("loan-actions", () => {
     const notAnObject = checkUpdateLoan("texto");
     expect(notAnObject.ok).toBe(false);
     if (!notAnObject.ok) expect(notAnObject.fieldErrors).toEqual({});
+  });
+});
+
+describe("loan-actions: edição de contrato ativo (ADR-0022)", () => {
+  it("Editar contrato ativo só em ACTIVE", () => {
+    expect(canAmend("ACTIVE")).toBe(true);
+    for (const s of ["DRAFT", "PAID_OFF", "RENEWED", "RENEGOTIATED", "WRITTEN_OFF", "CANCELLED"] as const) {
+      expect(canAmend(s)).toBe(false);
+    }
+  });
+
+  it("valida o corpo da edição", () => {
+    expect(checkAmendLoan({ disbursedAt: "2026-11-20", accountId: ID }).ok).toBe(true);
+    const bad = checkAmendLoan({ personId: "x" });
+    expect(bad.ok).toBe(false);
+    if (!bad.ok) expect(Object.keys(bad.fieldErrors)).toEqual(["personId"]);
+  });
+
+  it("mostra o motivo do bloqueio vindo da API e traduz os demais códigos", () => {
+    const blocked = toAmendActionError(
+      parseProblem(422, { title: "x", status: 422, code: "LOAN_NOT_EDITABLE", detail: "Contrato com pagamento." }),
+    );
+    expect(blocked.message).toBe("Contrato com pagamento.");
+    const conflict = toAmendActionError(
+      parseProblem(409, { title: "x", status: 409, code: "VERSION_CONFLICT", detail: "d" }),
+    );
+    expect(conflict.message).toBe("Este contrato foi alterado por outra pessoa. Recarregue a página e tente de novo.");
   });
 });

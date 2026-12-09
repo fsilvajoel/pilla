@@ -64,6 +64,7 @@ Fluxo: **PRD** define a necessidade → **RFC** propõe a solução → as decis
 | [0019](adr/0019-lembretes-na-agenda-do-cliente.md) | Lembretes de pagamento na agenda do cliente | Aceito |
 | [0020](adr/0020-chave-pix-de-recebimento-do-sistema.md) | Chave Pix de recebimento única do sistema (altera a 0018) | Aceito |
 | [0021](adr/0021-dados-iniciais-no-comando-de-migracao.md) | Dados iniciais criados pelo comando de migração | Proposto |
+| [0022](adr/0022-edicao-de-contrato-ativo-sem-pagamento.md) | Edição de contrato ativo sem pagamento (altera a 0006 e a 0008) | Aceito (09/12/2026) |
 | [0023](adr/0023-parcelas-por-periodo-e-alocacao-sem-parcela.md) | Parcelas gravadas por período e alocação sem parcela (altera a 0018) | Aceito |
 | [0024](adr/0024-desconto-na-quitacao-antecipada.md) | Desconto na quitação antecipada (altera RN-C08 e RN-R05) | Aceito (09/12/2026) |
 

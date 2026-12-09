@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { LoanDetailResponse } from "@pilla/schemas";
 import { updateLoanRequest } from "@pilla/schemas";
-import { editLoanFormDefaults, presetOfFrequency, toUpdateLoanRequest } from "./edit-loan";
+import { editLoanFormDefaults, presetOfFrequency, toAmendLoanRequest, toUpdateLoanRequest } from "./edit-loan";
 
 const loan = {
   principalCents: 500000,
@@ -89,5 +89,42 @@ describe("edit loan form", () => {
     expect(Object.keys(body).every((key) => allowed.includes(key))).toBe(true);
     expect(allowed).not.toContain("personId");
     expect(body).not.toHaveProperty("personId");
+  });
+});
+
+describe("amend loan form (ADR-0022)", () => {
+  const ACCOUNT = "01890a5d-ac96-774b-bcce-b302099a8057";
+  const OTHER = "01890a5d-ac96-774b-bcce-b302099a8058";
+  const current = { accountId: ACCOUNT, disbursedAt: "2026-11-20" };
+
+  it("sends the draft fields plus the disbursement date, and the account and person only when they change", () => {
+    const body = toAmendLoanRequest(editLoanFormDefaults(loan), "INSTALLMENT", current, {
+      personId: null,
+      accountId: ACCOUNT,
+      disbursedAt: "2026-11-20",
+    });
+    expect(body).toEqual({
+      ...toUpdateLoanRequest(editLoanFormDefaults(loan), "INSTALLMENT"),
+      disbursedAt: "2026-11-20",
+    });
+  });
+
+  it("adds a new person and a new account", () => {
+    const body = toAmendLoanRequest(editLoanFormDefaults(loan), "INSTALLMENT", current, {
+      personId: OTHER,
+      accountId: OTHER,
+      disbursedAt: "2026-11-21",
+    });
+    expect(body).toMatchObject({ personId: OTHER, accountId: OTHER, disbursedAt: "2026-11-21" });
+  });
+
+  it("rejects an invalid disbursement date", () => {
+    expect(() =>
+      toAmendLoanRequest(editLoanFormDefaults(loan), "INSTALLMENT", current, {
+        personId: null,
+        accountId: ACCOUNT,
+        disbursedAt: "20/11/2026",
+      }),
+    ).toThrow();
   });
 });

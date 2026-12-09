@@ -301,10 +301,12 @@ describe("treasury-ledger: estorno (E12-F01 C19, C20, A6, A7)", () => {
 });
 
 describe("treasury-ledger: tipos ignorados e payload inválido (E12-F01 C21, C22, A8, A10)", () => {
-  it("C21 (A8): subscribes exactly to LoanActivated, PaymentConfirmed and PaymentReversed", () => {
+  it("C21 (A8): subscribes exactly to the loan disbursement events (ADR-0022) and the payment events", () => {
     expect(treasuryLedgerConsumer.name).toBe("treasury-ledger");
     expect([...treasuryLedgerConsumer.eventTypes].sort()).toEqual([
       "LoanActivated",
+      "LoanAmended",
+      "LoanDisbursementReversed",
       "PaymentConfirmed",
       "PaymentReversed",
     ]);
@@ -344,5 +346,123 @@ describe("treasury-ledger: tipos ignorados e payload inválido (E12-F01 C21, C22
     expect(await outboxState(badId)).toEqual({ published: false, attempts: 1, failed: true });
     expect(await outboxState(goodId)).toEqual(PUBLISHED);
     expect((await entries()).map((e) => e.source_event_id)).toEqual([goodId]);
+  });
+});
+
+// ADR-0022: edição de contrato ativo. Cada evento leva os próprios números, então a soma não depende da ordem.
+const OTHER_ACCOUNT = uuid(8);
+
+const disbursementReversed = (accountId: string, principalCents: number) => ({
+  loanId: LOAN,
+  accountId,
+  principalCents,
+  reversedAt: TODAY_BRASILIA,
+});
+
+const loanAmended = (accountId: string, principalCents: number, disbursedAt: string) => ({
+  loanId: LOAN,
+  personId: PERSON,
+  accountId,
+  principalCents,
+  disbursedAt,
+});
+
+async function loanBalanceByAccount(): Promise<Record<string, number>> {
+  const result = await client.query<{ account_id: string; total: number }>(
+    `select account_id, sum(amount_cents)::int as total from treasury.ledger_entries
+     where source_type = 'LOAN' and source_id = $1 group by account_id order by account_id`,
+    [LOAN],
+  );
+  return Object.fromEntries(result.rows.map((row) => [row.account_id, row.total]));
+}
+
+describe("treasury-ledger: edição de contrato ativo (ADR-0022)", () => {
+  beforeEach(async () => {
+    await client.query("insert into treasury.accounts (id, name, active) values ($1, 'Outra conta', true)", [
+      OTHER_ACCOUNT,
+    ]);
+  });
+
+  it("LoanDisbursementReversed returns the old principal to the old account as a LOAN REVERSAL", async () => {
+    const eventId = await emit("LoanDisbursementReversed", disbursementReversed(ACCOUNT, 500000));
+    expect(await run()).toEqual({ published: 1, failed: 0 });
+    expect(await entries()).toEqual([
+      {
+        account_id: ACCOUNT,
+        type: "REVERSAL",
+        component: "PRINCIPAL",
+        amount_cents: 500000,
+        source_type: "LOAN",
+        source_id: LOAN,
+        source_event_id: eventId,
+        entry_date: TODAY_BRASILIA,
+        created_by: SYSTEM_ACTOR_ID,
+      },
+    ]);
+  });
+
+  it("LoanAmended writes the new DISBURSEMENT in the new account on the new disbursement date", async () => {
+    const eventId = await emit("LoanAmended", loanAmended(OTHER_ACCOUNT, 480000, "2026-11-12"));
+    expect(await run()).toEqual({ published: 1, failed: 0 });
+    expect(await entries()).toEqual([
+      {
+        account_id: OTHER_ACCOUNT,
+        type: "DISBURSEMENT",
+        component: "PRINCIPAL",
+        amount_cents: -480000,
+        source_type: "LOAN",
+        source_id: LOAN,
+        source_event_id: eventId,
+        entry_date: "2026-11-12",
+        created_by: SYSTEM_ACTOR_ID,
+      },
+    ]);
+  });
+
+  it("two amendments leave only the last disbursement, whatever the order and delay of consumption", async () => {
+    // Ordem de gravação: ativação, 1ª edição (conta e valor), 2ª edição (valor). Consumo: de trás para frente,
+    // um evento por rodada, como se os primeiros tivessem falhado e voltado depois.
+    const events: [string, unknown][] = [
+      ["LoanActivated", loanActivated()],
+      ["LoanDisbursementReversed", disbursementReversed(ACCOUNT, 500000)],
+      ["LoanAmended", loanAmended(OTHER_ACCOUNT, 480000, "2026-11-14")],
+      ["LoanDisbursementReversed", disbursementReversed(OTHER_ACCOUNT, 480000)],
+      ["LoanAmended", loanAmended(OTHER_ACCOUNT, 470000, "2026-11-15")],
+    ];
+    for (const [type, payload] of [...events].reverse()) {
+      await emit(type, payload);
+      expect(await run()).toEqual({ published: 1, failed: 0 });
+    }
+    expect(await loanBalanceByAccount()).toEqual({ [ACCOUNT]: 0, [OTHER_ACCOUNT]: -470000 });
+    expect(await entries()).toHaveLength(5);
+  });
+
+  it("reprocessing an amendment writes nothing twice (processed_events and the ledger unique key)", async () => {
+    const reversedId = await emit("LoanDisbursementReversed", disbursementReversed(ACCOUNT, 500000));
+    const amendedId = await emit("LoanAmended", loanAmended(ACCOUNT, 480000, "2026-11-14"));
+    expect(await run()).toEqual({ published: 2, failed: 0 });
+
+    // Reentrega com o registro de consumo: o despachante pula o consumidor e só publica de novo.
+    await client.query("update core.outbox set published_at = null");
+    expect(await run()).toEqual({ published: 2, failed: 0 });
+    expect(await entries()).toHaveLength(2);
+
+    // Sem o registro de consumo, a chave única do livro-caixa recusa o segundo lançamento de cada evento.
+    await client.query("update core.outbox set published_at = null");
+    await client.query("delete from core.processed_events");
+    expect(await run()).toEqual({ published: 0, failed: 2 });
+    expect(await outboxState(reversedId)).toMatchObject({ published: false, failed: true });
+    expect(await outboxState(amendedId)).toMatchObject({ published: false, failed: true });
+    expect(await loanBalanceByAccount()).toEqual({ [ACCOUNT]: 20000 });
+  });
+
+  it.each([
+    ["LoanDisbursementReversed", { ...disbursementReversed(ACCOUNT, 500000), principalCents: 0 }],
+    ["LoanAmended", { ...loanAmended(ACCOUNT, 480000, "2026-11-14"), disbursedAt: "14/11/2026" }],
+  ])("an invalid %s payload fails only that event", async (type, payload) => {
+    const badId = await emit(type, payload);
+    expect(await run()).toEqual({ published: 0, failed: 1 });
+    expect(await outboxState(badId)).toEqual({ published: false, attempts: 1, failed: true });
+    expect(await entries()).toEqual([]);
   });
 });
