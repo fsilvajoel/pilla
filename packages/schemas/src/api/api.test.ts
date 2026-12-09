@@ -428,8 +428,15 @@ const cases: BodyCase[] = [
   {
     name: "createPersonRequest",
     schema: createPersonRequest,
-    body: { fullName: "Maria da Silva", cpf: "52998224725", phone: "+5511987654321" },
-    optional: { email: "maria@example.com", birthDate: "1980-05-20", referredById: id(3), notes: "indicada" },
+    // cpf é opcional no cadastro (caminho B): sem ele a API põe o coringa.
+    body: { fullName: "Maria da Silva", phone: "+5511987654321" },
+    optional: {
+      cpf: "52998224725",
+      email: "maria@example.com",
+      birthDate: "1980-05-20",
+      referredById: id(3),
+      notes: "indicada",
+    },
     invalid: {
       fullName: " ",
       cpf: "52998224726",

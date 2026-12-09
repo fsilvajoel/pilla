@@ -17,6 +17,14 @@ describe("person-form-request", () => {
     expect(check.ok && check.data.cpf).toBe("52998224725");
   });
 
+  it("CPF vazio fica de fora da criação (caminho B: a API põe o coringa) e da edição (não limpa)", () => {
+    const semCpf = { ...valid, cpf: "" };
+    expect(toCreateBody(semCpf)).toEqual({ fullName: "Ana Costa", phone: "+5511987654321" });
+    expect(checkCreateRequest(toCreateBody(semCpf)).ok).toBe(true);
+    expect(toUpdateBody(semCpf, 2)).not.toHaveProperty("cpf");
+    expect(checkUpdateRequest(toUpdateBody(semCpf, 2)).ok).toBe(true);
+  });
+
   it("telefone mascarado vai em E.164", () => {
     const body = toCreateBody({ ...valid, phone: "(11) 98765-4321" });
     expect(body.phone).toBe("+5511987654321");

@@ -74,8 +74,9 @@ jobs:
             exit 0
           fi
           token="${COOLIFY_TOKEN#Bearer }"
+          # Coolify 4.x só aceita POST no /api/v1/deploy (GET responde 405).
           code=$(curl --silent --show-error --max-time 60 --retry 3 --retry-all-errors \
-            -o body.txt -D headers.txt -w '%{http_code}' \
+            -X POST -o body.txt -D headers.txt -w '%{http_code}' \
             -H "Authorization: Bearer $token" -H "Accept: application/json" "$COOLIFY_WEBHOOK")
           echo "HTTP $code"
           # Diagnóstico sem segredo: de onde veio a resposta (Cloudflare ou Coolify) e a mensagem.
