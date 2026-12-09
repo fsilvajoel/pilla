@@ -119,7 +119,7 @@ export function PersonForm(props: PersonFormProps): ReactElement {
       <FormField id="fullName" label="Nome completo" {...errorProp(errors.fullName?.message)}>
         <Input type="text" autoComplete="off" {...register("fullName")} />
       </FormField>
-      <FormField id="cpf" label="CPF" {...errorProp(errors.cpf?.message)}>
+      <FormField id="cpf" label="CPF" description="Opcional" {...errorProp(errors.cpf?.message)}>
         <Input
           type="text"
           inputMode="numeric"
@@ -147,7 +147,7 @@ export function PersonForm(props: PersonFormProps): ReactElement {
           })}
         />
       </FormField>
-      <FormField id="email" label="E-mail" {...errorProp(errors.email?.message)}>
+      <FormField id="email" label="E-mail" description="Opcional" {...errorProp(errors.email?.message)}>
         <Input type="email" {...register("email")} />
       </FormField>
       <FormField id="birthDate" label="Nascimento" {...errorProp(errors.birthDate?.message)}>

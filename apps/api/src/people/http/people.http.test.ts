@@ -182,22 +182,24 @@ function expectValidationFailed(res: HttpResult, fields: readonly string[]): voi
 }
 
 const validBody = { fullName: "Ana Costa", cpf: ANA_CPF, phone: ANA_PHONE };
+// Sem e-mail informado, a API grava o coringa derivado do id (caminho B).
+const anaCreated = { ...anaBasic, email: `sem-email-${ANA_ID}@pilla.invalid` };
 
 describe("POST /api/v1/people", () => {
-  it("C1 (A1): cria com 201, Location e PersonResponse exato; opcionais ficam nulos no banco", async () => {
+  it("C1 (A1): cria com 201, Location e PersonResponse exato; opcionais sem valor ficam nulos, e-mail vira coringa", async () => {
     idQueue.ids.push(ANA_ID);
     const res = await send("post", "/api/v1/people", validBody);
 
     expect(res.status).toBe(201);
     expect(res.contentType).toMatch(/^application\/json/);
     expect(res.location).toBe(`/api/v1/people/${ANA_ID}`);
-    expect(res.body).toEqual(anaBasic);
+    expect(res.body).toEqual(anaCreated);
     const rows = await rowsById(ANA_ID);
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({
       active: true,
       version: 1,
-      email: null,
+      email: `sem-email-${ANA_ID}@pilla.invalid`,
       birth_date: null,
       referred_by_id: null,
       notes: null,
@@ -233,7 +235,7 @@ describe("POST /api/v1/people", () => {
     });
 
     expect(res.status).toBe(201);
-    expect(res.body).toEqual(anaBasic);
+    expect(res.body).toEqual(anaCreated);
   });
 
   const invalidCases: ReadonlyArray<readonly [string, object, string]> = [
@@ -281,8 +283,24 @@ describe("POST /api/v1/people", () => {
     const res = await send("post", "/api/v1/people", { ...validBody, referredById: REFERRER_ID });
 
     expect(res.status).toBe(201);
-    expect(res.body).toEqual(anaBasic);
+    expect(res.body).toEqual(anaCreated);
     expect((await rowsById(ANA_ID))[0]?.referred_by_id).toBe(REFERRER_ID);
+  });
+
+  it("caminho B: sem CPF, a API sorteia um CPF coringa válido e único; sem e-mail, grava o coringa", async () => {
+    idQueue.ids.push(ANA_ID, SECOND_ID);
+    const first = await send("post", "/api/v1/people", { fullName: "Sem Documento", phone: ANA_PHONE });
+    const second = await send("post", "/api/v1/people", { fullName: "Outro Sem Documento", phone: OTHER_PHONE });
+
+    expect(first.status).toBe(201);
+    expect(second.status).toBe(201);
+    const firstCpf = (first.body as { cpf: string }).cpf;
+    const secondCpf = (second.body as { cpf: string }).cpf;
+    expect(firstCpf).toMatch(/^\d{11}$/);
+    expect(secondCpf).toMatch(/^\d{11}$/);
+    expect(firstCpf).not.toBe(secondCpf);
+    expect(first.body).toMatchObject({ email: `sem-email-${ANA_ID}@pilla.invalid` });
+    expect((await rowsById(ANA_ID))[0]?.cpf).toBe(firstCpf);
   });
 
   it("C4 (A4): indicador inexistente dá 404 NOT_FOUND e não cria a pessoa", async () => {
@@ -449,6 +467,19 @@ describe("GET /api/v1/people/:id", () => {
 });
 
 describe("PATCH /api/v1/people/:id", () => {
+  it("caminho B: PATCH troca o CPF coringa pelo CPF válido e a pessoa fica com o real", async () => {
+    idQueue.ids.push(ANA_ID);
+    const created = await send("post", "/api/v1/people", { fullName: "Ana Costa", phone: ANA_PHONE });
+    const coringa = (created.body as { cpf: string }).cpf;
+    expect(coringa).not.toBe(ANA_CPF);
+
+    const res = await send("patch", `/api/v1/people/${ANA_ID}`, { version: 1, cpf: ANA_CPF });
+
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ cpf: ANA_CPF, version: 2 });
+    expect((await rowsById(ANA_ID))[0]?.cpf).toBe(ANA_CPF);
+  });
+
   async function seedFull(version: number): Promise<void> {
     await seed({
       id: ANA_ID,
