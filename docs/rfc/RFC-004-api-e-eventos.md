@@ -69,6 +69,9 @@ Campos calculados ([ADR-0005](../adr/0005-valores-derivados.md)) aparecem nas re
 | `GET /loans?personId=&status=&standing=` | lista | |
 | `GET /loans/{id}` | contrato + cronograma + calculados | RF-18 |
 | `GET /settings/default-terms` · `PUT` | parâmetros padrão | RF-40 |
+| `GET /loans/{id}/prepayment-quote?amountCents=&date=` | *(Aprovado em 09/12/2026, RFC-006)* simula reforço sem gravar: alocação, antes/depois e atalhos | RF-26 |
+
+> *(Aprovado em 09/12/2026, [RFC-006](RFC-006-juros-mensais-com-reforco.md) §3.10)* `INTEREST_ONLY`: `simulate` devolve as projeções das bases A e B lado a lado; `POST /loans`/`PATCH` exigem `fixedInstallmentCents` e `interestBase`; `activate` grava só a 1ª parcela; `GET /loans/{id}` ganha o bloco `openEnded`; `renew` é recusado; `renegotiate` aceita `type`; `GET /dashboard/portfolio` ganha o bloco `openEnded`.
 
 > Renovar/renegociar devolvem o **novo** contrato em DRAFT; o anterior só muda de status quando o novo é ativado (evita contrato "pendurado" se a operação for abandonada).
 
@@ -82,6 +85,7 @@ Campos calculados ([ADR-0005](../adr/0005-valores-derivados.md)) aparecem nas re
 | `POST /payments/{id}/reverse` `{reason}` | estorna (só CONFIRMED) | RF-22, RN-R07/R10/R11 |
 | `POST /payments/{id}/reject` `{reason}` | rejeita um pagamento PENDING_REVIEW lançado por engano: vai a REJECTED, sem efeito financeiro, sem evento, com auditoria; estado final | RF-20, RF-21, ADR-0006 |
 | `GET /payments?status=&loanId=` | lista | |
+| *(Aprovado em 09/12/2026, RFC-006)* `kind` em `POST /payments` e `POST /payments/allocation-preview` | `REGULAR` (padrão) \| `PREPAYMENT`; a prévia devolve `prepaymentPrincipalCents` e `autoPrepayment` | RF-25, RN-R12–R14 |
 | `GET /settings/pix-key` · `PUT` `{type, key, receiverName, city}` | chave Pix de recebimento do sistema; só ADMIN; `PUT` exige `If-Match` (versão `0` antes do primeiro cadastro) | RF-67 |
 
 ### Anexos (`core`)
@@ -116,6 +120,8 @@ Campos calculados ([ADR-0005](../adr/0005-valores-derivados.md)) aparecem nas re
 | `GET /portal/loans/{id}/pix` | opções de cobrança com valor e aviso em conferência | RF-65 |
 | `POST /portal/loans/{id}/pix-charges` `{option}` | gera ou devolve a cobrança do dia | RF-65 |
 | `POST /portal/pix-charges/{id}/notify` | avisa o pagamento (`PENDING_REVIEW`) | RF-66 |
+| `GET /portal/loans/{id}/prepayment-quote?amountCents=` | *(Aprovado em 09/12/2026, RFC-006 §3.14)* simulação de reforço do cliente, data = hoje | RF-80 |
+| `POST /portal/loans/{id}/pix-charges` `{option: "PREPAYMENT", amountCents}` | *(Aprovado em 09/12/2026, RFC-006 §3.14)* cobrança de reforço com valor do cliente, validado entre 1 centavo e a quitação do dia; o aviso cria pagamento com `kind PREPAYMENT` | RF-81 |
 
 Nenhum endpoint do portal recebe `personId`: a pessoa vem **só** da sessão ([ADR-0007](../adr/0007-controle-de-acesso-por-papeis.md)).
 
@@ -190,6 +196,11 @@ Resposta `200`:
 | 422 | `RECEIPT_REQUIRED` | RN-R06 |
 | 422 | `DUPLICATE_PIX_TRANSACTION` | mesmo `pixEndToEndId` já registrado |
 | 422 | `PERSON_WITHOUT_CPF` | habilitar o acesso ao portal de pessoa sem CPF (RF-60) |
+| 422 | `FIXED_INSTALLMENT_BELOW_INTEREST` | *(Aprovado em 09/12/2026, RFC-006)* parcela fixa menor que os juros do 1º período (RN-C21) |
+| 422 | `PREPAYMENT_NOT_ALLOWED` | *(Aprovado em 09/12/2026)* reforço fora de `INTEREST_ONLY` (RN-C27) |
+| 422 | `REVERSAL_BLOCKED_BY_LATER_INSTALLMENT` | *(Aprovado em 09/12/2026)* estorno de reforço com parcela gravada depois (RN-R15) |
+| 422 | `RENEWAL_NOT_ALLOWED_FOR_TYPE` | *(Aprovado em 09/12/2026)* renovar `INTEREST_ONLY` (RN-C27) |
+| 422 | `PREPAYMENT_AMOUNT_OUT_OF_RANGE` | *(Aprovado em 09/12/2026)* valor do reforço no portal fora da faixa (RN-R17) |
 | 429 | `TOO_MANY_REQUESTS` | limite do portal/login |
 | 500 | `INTERNAL_ERROR` | erro inesperado; o `detail` é fixo ("Erro interno do servidor."), sem mensagem interna nem stack |
 
@@ -216,6 +227,8 @@ Envelope (todos):
 | `InstallmentOverdue` | lending (rotina diária) | `installmentId, loanId, personId, dueDate, outstandingCents` | — (futuro: messaging, risk) |
 
 Desconto na quitação ([RFC-007](RFC-007-desconto-na-quitacao.md)): `PaymentConfirmed` e `PaymentReversed` ganham os opcionais `discountCents` e `discountAllocations: [{installmentId, lateChargesCents, interestCents}]` (soma = `discountCents`), compatíveis com a versão 1; `allocations` continua só dinheiro e somando `amountCents`, e a tesouraria não lança desconto.
+
+*(Aprovado em 09/12/2026, [RFC-006](RFC-006-juros-mensais-com-reforco.md) §3.11)* `PaymentConfirmed` e `PaymentReversed` ganham `prepaymentPrincipalCents?` (principal não parcelado abatido; omitido quando zero): `Σ allocations + prepaymentPrincipalCents = amountCents`, e `allocations` pode ser vazia. Continua v1 (campo opcional); treasury soma ao componente `PRINCIPAL`.
 
 Regras: payload só com ids e valores (sem dados pessoais); mudança incompatível → `version` 2 publicada em paralelo até os consumidores migrarem.
 
