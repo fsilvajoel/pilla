@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import {
   activateLoan,
+  amendLoan,
   cancelLoan,
   createLoanDraft,
   renegotiateLoan,
@@ -12,11 +13,13 @@ import {
 } from "@/lib/api/loans";
 import {
   checkActivateLoan,
+  checkAmendLoan,
   checkCreateLoan,
   checkRenegotiateLoan,
   checkRenewLoan,
   checkUpdateLoan,
   checkWriteOffLoan,
+  toAmendActionError,
   toLoanActionError,
   type LoanActionResult,
 } from "@/components/loans/loan-actions";
@@ -49,6 +52,20 @@ export async function updateLoanAction(id: string, version: number, input: unkno
     return { ok: true, id: loan.id };
   } catch (error) {
     return toLoanActionError(error);
+  }
+}
+
+/** Edita o contrato ativo sem pagamento (ADR-0021): parcelas e Caixa são refeitos; `version` vai em If-Match. */
+export async function amendLoanAction(id: string, version: number, input: unknown): Promise<LoanActionResult> {
+  const check = checkAmendLoan(input);
+  if (!check.ok) return invalid(check.fieldErrors);
+  try {
+    const loan = await amendLoan(id, version, check.data);
+    revalidatePath("/emprestimos");
+    revalidatePath(`/emprestimos/${id}`);
+    return { ok: true, id: loan.id };
+  } catch (error) {
+    return toAmendActionError(error);
   }
 }
 

@@ -1,6 +1,6 @@
 import { cents, formatReais, parseReais } from "@pilla/finance";
-import { normalizeDecimalText, updateLoanRequest } from "@pilla/schemas";
-import type { LoanDetailResponse, UpdateLoanRequest } from "@pilla/schemas";
+import { amendLoanRequest, normalizeDecimalText, updateLoanRequest } from "@pilla/schemas";
+import type { AmendLoanRequest, LoanDetailResponse, UpdateLoanRequest } from "@pilla/schemas";
 import { normalizeSimulationValues, toSimulateRequest } from "@/lib/simulation-form";
 import type { SimulationFormValues } from "@/lib/simulation-form";
 import { frequencyOf } from "@/lib/simulation";
@@ -66,5 +66,33 @@ export function toUpdateLoanRequest(values: EditLoanFormValues, type: LoanDetail
     lateInterestMonthlyBps: Number(parseReais(normalizeDecimalText(values.lateInterest))),
     gracePeriodDays: Number(values.gracePeriodDays.trim()),
     ...(values.internalNotes === "" ? {} : { internalNotes: values.internalNotes }),
+  });
+}
+
+/** Conta atual do desembolso do contrato ativo (vem de GET /loans/{id}/amendment). */
+export type CurrentDisbursement = { readonly accountId: string | null };
+
+/** O que a edição de contrato ativo tem além do rascunho; `personId` nulo = manter o cliente. */
+export type AmendExtras = {
+  readonly personId: string | null;
+  readonly accountId: string;
+  readonly disbursedAt: string;
+};
+
+/**
+ * Corpo de POST /loans/{id}/amend (ADR-0021): o mesmo do rascunho mais a data do desembolso; cliente e conta só
+ * quando mudam. Texto fora do formato lança como em `toUpdateLoanRequest`.
+ */
+export function toAmendLoanRequest(
+  values: EditLoanFormValues,
+  type: LoanDetailResponse["type"],
+  current: CurrentDisbursement,
+  extras: AmendExtras,
+): AmendLoanRequest {
+  return amendLoanRequest.parse({
+    ...toUpdateLoanRequest(values, type),
+    disbursedAt: extras.disbursedAt,
+    ...(extras.personId === null ? {} : { personId: extras.personId }),
+    ...(extras.accountId === current.accountId ? {} : { accountId: extras.accountId }),
   });
 }

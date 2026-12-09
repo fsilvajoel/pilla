@@ -1,4 +1,4 @@
-import type { LoanDetailResponse } from "@pilla/schemas";
+import type { LoanAmendmentResponse, LoanDetailResponse } from "@pilla/schemas";
 import type { ReactElement, ReactNode } from "react";
 import Link from "next/link";
 import { cents, formatReais } from "@pilla/finance";
@@ -39,10 +39,16 @@ const columns: readonly DataTableColumn<Installment>[] = [
   },
 ];
 
-export type LoanDetailViewProps = { readonly loan: LoanDetailResponse; readonly children?: ReactNode };
+export type LoanDetailViewProps = {
+  readonly loan: LoanDetailResponse;
+  /** só em contrato ativo: se a edição é possível (ADR-0021) e, se não, o motivo */
+  readonly amendment?: LoanAmendmentResponse | null;
+  readonly children?: ReactNode;
+};
 
 /** Detalhe do contrato (RF-18); `children` recebe as ações do rascunho. */
-export function LoanDetailView({ loan, children }: LoanDetailViewProps): ReactElement {
+export function LoanDetailView({ loan, amendment = null, children }: LoanDetailViewProps): ReactElement {
+  const editable = canEdit(loan.status) || amendment?.allowed === true;
   const summary = [
     { label: "Valor emprestado", value: loan.principalCents },
     { label: "Juros", value: loan.interestCents },
@@ -57,7 +63,7 @@ export function LoanDetailView({ loan, children }: LoanDetailViewProps): ReactEl
         description={`${loan.personName} · ${loanStatusLabel[loan.status]}${loan.standing ? ` · ${loanStandingLabel[loan.standing]}` : ""}`}
         actions={
           <div className="flex flex-wrap gap-2">
-            {canEdit(loan.status) && (
+            {editable && (
               <Button asChild variant="outline">
                 <Link href={`/emprestimos/${loan.id}/editar`}>Editar</Link>
               </Button>
@@ -87,6 +93,11 @@ export function LoanDetailView({ loan, children }: LoanDetailViewProps): ReactEl
           </div>
         ))}
       </dl>
+      {amendment !== null && !amendment.allowed && amendment.detail !== null && (
+        <p role="note" className="text-sm text-muted-foreground">
+          Edição indisponível: {amendment.detail}
+        </p>
+      )}
       {children}
       <DataTable
         columns={columns}

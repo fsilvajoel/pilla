@@ -2,8 +2,8 @@ import { notFound } from "next/navigation";
 import type { ReactElement } from "react";
 import { LoanDetailView } from "@/components/loans/loan-detail-view";
 import { LoanDraftActions } from "@/components/loans/loan-draft-actions";
-import { canActivate, canCancel } from "@/components/loans/loan-actions";
-import { getLoan, listAccounts } from "@/lib/api/loans";
+import { canActivate, canAmend, canCancel } from "@/components/loans/loan-actions";
+import { getLoan, getLoanAmendment, listAccounts } from "@/lib/api/loans";
 import { ApiProblem } from "@/lib/api/problem";
 import { todayInBrt } from "@/lib/today";
 import { activateLoanAction, cancelLoanAction } from "../actions";
@@ -20,8 +20,10 @@ export default async function ContratoPage({
   });
   const draft = canActivate(loan.status) || canCancel(loan.status);
   const accounts = draft ? (await listAccounts()).items : [];
+  // Contrato ativo: a API diz se dá para editar (sem pagamento) e o motivo quando não dá (ADR-0021).
+  const amendment = canAmend(loan.status) ? await getLoanAmendment(loan.id) : null;
   return (
-    <LoanDetailView loan={loan}>
+    <LoanDetailView loan={loan} amendment={amendment}>
       {draft && (
         <LoanDraftActions
           loanId={loan.id}
