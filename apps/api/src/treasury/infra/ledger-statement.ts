@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, gte, lt, lte, or, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, gte, lt, lte, or, sql, type SQL } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { sumCents } from "./account-balances";
 import { accounts, ledgerEntries, type LedgerEntryRow } from "./schema";
@@ -59,9 +59,12 @@ export async function balanceBefore(
 }
 
 /**
- * Lançamentos do período em ordem entry_date, created_at, id, com o saldo acumulado calculado pelo banco numa janela
- * sobre a conta inteira (por isso `from` e o cursor filtram depois da soma). Lê `limit + 1` linhas para saber se há
- * próxima página; a posição do cursor sai do próprio banco, sem perder a precisão do instante.
+ * Lançamentos do período do mais recente para o mais antigo (entry_date, created_at, id em ordem decrescente), com o
+ * saldo acumulado calculado pelo banco em ordem crescente numa janela sobre a conta inteira (por isso `from` e o
+ * cursor filtram depois da soma). Assim a primeira página traz os mais recentes e o saldo de cada linha continua
+ * sendo o saldo logo após o lançamento. O cursor aponta para o último item da página e a próxima página traz só o que
+ * é mais antigo que ele. Lê `limit + 1` linhas para saber se há próxima página; a posição do cursor sai do próprio
+ * banco, sem perder a precisão do instante.
  */
 export async function selectStatementPage(
   db: PgDatabase<PgQueryResultHKT>,
@@ -96,13 +99,14 @@ export async function selectStatementPage(
   const conditions: (SQL | undefined)[] = [params.from === null ? undefined : gte(ranked.entryDate, params.from)];
   if (params.afterId !== null) {
     const id = params.afterId;
+    // Página seguinte = lançamentos anteriores ao cursor na ordem decrescente (ou seja, mais antigos).
     const anchor = (column: "entryDate" | "createdAt") =>
       db.select({ value: ledgerEntries[column] }).from(ledgerEntries).where(eq(ledgerEntries.id, id));
     conditions.push(
       or(
-        gt(ranked.entryDate, anchor("entryDate")),
-        and(eq(ranked.entryDate, anchor("entryDate")), gt(ranked.createdAt, anchor("createdAt"))),
-        and(eq(ranked.entryDate, anchor("entryDate")), eq(ranked.createdAt, anchor("createdAt")), gt(ranked.id, id)),
+        lt(ranked.entryDate, anchor("entryDate")),
+        and(eq(ranked.entryDate, anchor("entryDate")), lt(ranked.createdAt, anchor("createdAt"))),
+        and(eq(ranked.entryDate, anchor("entryDate")), eq(ranked.createdAt, anchor("createdAt")), lt(ranked.id, id)),
       ),
     );
   }
@@ -111,6 +115,6 @@ export async function selectStatementPage(
     .select()
     .from(ranked)
     .where(and(...conditions))
-    .orderBy(asc(ranked.entryDate), asc(ranked.createdAt), asc(ranked.id))
+    .orderBy(desc(ranked.entryDate), desc(ranked.createdAt), desc(ranked.id))
     .limit(params.limit + 1);
 }
