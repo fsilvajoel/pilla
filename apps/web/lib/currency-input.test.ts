@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { completeMoneyInput, formatCentsInput, maskMoneyInput, MAX_CENTS, parseCentsInput } from "./currency-input";
+import {
+  caretPosition,
+  completeMoneyInput,
+  formatCentsInput,
+  maskMoneyInput,
+  MAX_CENTS,
+  parseCentsInput,
+} from "./currency-input";
 
 describe("maskMoneyInput (enquanto digita: reais inteiros, vírgula inicia os centavos)", () => {
   it("vazio continua vazio", () => {
@@ -93,5 +100,27 @@ describe("parseCentsInput", () => {
     for (const value of [0, 1, 5, 1000, 123_456_789, MAX_CENTS]) {
       expect(parseCentsInput(formatCentsInput(value))).toBe(value);
     }
+  });
+});
+
+describe("caretPosition (cursor no meio do texto depois de reformatar)", () => {
+  it("mantém o cursor depois do mesmo dígito ou vírgula após a máscara", () => {
+    expect(caretPosition("1000", 2, "1.000")).toBe(3);
+    expect(caretPosition("1000,", 5, "1.000,")).toBe(6);
+    expect(caretPosition("1.000", 0, "1.000")).toBe(0);
+    expect(caretPosition("123", 3, "123")).toBe(3);
+  });
+
+  it("sem caractere antes do cursor fica no início; vazio fica em zero", () => {
+    expect(caretPosition("", 0, "")).toBe(0);
+    expect(caretPosition("0005", 0, "5")).toBe(0);
+  });
+
+  it("com zeros à esquerda removidos, o cursor vai para a posição equivalente", () => {
+    expect(caretPosition("0005", 4, "5")).toBe(1);
+  });
+
+  it("dígitos descartados pelo limite deixam o cursor no fim do texto mascarado", () => {
+    expect(caretPosition("9999999999", 10, "999.999.999")).toBe(11);
   });
 });

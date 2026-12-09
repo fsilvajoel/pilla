@@ -73,3 +73,31 @@ export function parseCentsInput(masked: string): number {
   const reais = Number(integer === "" ? "0" : integer);
   return reais * 100 + Number((fraction ?? "").padEnd(2, "0"));
 }
+
+/**
+ * Posição do cursor no texto mascarado: conta os dígitos e a vírgula que estavam antes do cursor no texto digitado e
+ * põe o cursor depois da mesma quantidade no texto formatado. Sem âncora antes do cursor fica no início; se o limite
+ * descartou âncoras, fica no fim.
+ */
+export function caretPosition(raw: string, caret: number, masked: string): number {
+  const anchors = countAnchors(raw.slice(0, caret));
+  if (anchors === 0) return 0;
+  let seen = 0;
+  for (let index = 0; index < masked.length; index += 1) {
+    if (isAnchor(masked.charAt(index))) {
+      seen += 1;
+      if (seen === anchors) return index + 1;
+    }
+  }
+  return masked.length;
+}
+
+const ANCHOR = /[\d,]/;
+
+function isAnchor(char: string): boolean {
+  return ANCHOR.test(char);
+}
+
+function countAnchors(text: string): number {
+  return text.replace(/[^\d,]/g, "").length;
+}
