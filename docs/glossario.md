@@ -50,6 +50,9 @@ Fonte única dos nomes usados no código ([ADR-0012](adr/0012-idioma-codigo-ingl
 | Recuperação (pagamento após baixa) | `recovery` | |
 | Pagamento | `Payment` | |
 | Alocação (distribuição do pagamento) | `PaymentAllocation` (`allocate`) | |
+| Desconto (na quitação) | `discount` (`discountCents`, `discountReason`) | só na quitação total, abate juros e encargos ([ADR-0024](adr/0024-desconto-na-quitacao-antecipada.md)) |
+| Alocação do desconto | `DiscountAllocation` (`discountAllocations`) | por parcela: juros e encargos; principal nunca |
+| Descontos concedidos | `discountsGranted` (`discountsGrantedCents`) | indicador da tesouraria (calculado) |
 | Comprovante | `receipt` (arquivo: `Attachment`) | |
 | Identificador da transação PIX | `pixEndToEndId` | |
 | Estorno | `reversal` (`reverse`) | |
@@ -94,6 +97,8 @@ Fonte única dos nomes usados no código ([ADR-0012](adr/0012-idioma-codigo-ingl
 | Aporte · Retirada · Desembolso | `CAPITAL_IN` · `CAPITAL_OUT` · `DISBURSEMENT` |
 | Recebimento · Estorno · Ajuste | `REPAYMENT` · `REVERSAL` · `ADJUSTMENT` |
 | **Papel** | `Role`: `ADMIN` · `CLIENT` |
+| **Tipo de alocação** | `AllocationKind` |
+| Pagamento (dinheiro) · Desconto | `PAYMENT` · `DISCOUNT` |
 
 ## Eventos
 
@@ -122,6 +127,8 @@ Fonte única dos nomes usados no código ([ADR-0012](adr/0012-idioma-codigo-ingl
 | `alocar` | `allocatePayment` |
 | `saldo_devedor` | `outstandingBalance` |
 | `valor_quitacao` | `payoffAmount` |
+| `desconto_maximo` | `maxDiscount` |
+| `alocar_quitacao_com_desconto` | `allocatePayoffWithDiscount` |
 | `situacao` | `loanStanding` |
 | `taxa_do_periodo` | `periodRate` |
 | `arred` | `roundHalfUp` |

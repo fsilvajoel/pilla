@@ -44,7 +44,7 @@ O cliente não tem como consultar a própria situação sem perguntar.
 - Vencimento: 1º vencimento + periodicidade (a cada N dias ou N meses) negociados.
 - Encargos de atraso (multa + juros de mora) **configuráveis em formulário**.
 - Renovação (sem limite de renovações).
-- Quitação antecipada **sem desconto**.
+- Quitação antecipada, com **desconto opcional em reais** concedido pelo ADMIN (RF-24, RN-D; decisão de 09/12/2026, [ADR-0024](../adr/0024-desconto-na-quitacao-antecipada.md)).
 - Pagamentos com método, comprovante, conferência e estorno.
 - Conta base (tesouraria) com extrato e indicadores.
 - Portal do cliente (somente leitura, exceto a cobrança Pix, RF-65 a RF-67).
@@ -55,7 +55,6 @@ O cliente não tem como consultar a própria situação sem perguntar.
 |---|---|
 | **Score / risco** | módulo à parte, plugável por eventos ([ADR-0009](../adr/0009-funcionalidades-opcionais-como-modulos.md)) |
 | Datas fixas irregulares no mês (ex.: sempre dia 10 e dia 30) | coberto em parte por "a cada 15 dias"; datas fixas exatas ficam para depois |
-| Desconto em quitação antecipada | |
 | Limite de renovações | |
 | **Atendimento por WhatsApp** (bot): cliente consulta status, envia comprovante e o pagamento é registrado automaticamente | próximo módulo previsto; arquitetura já preparada (RFC-001 §9, RFC-003 §5) |
 | Cobrança automática (lembretes), boleto/integração bancária | |
@@ -81,7 +80,7 @@ IDs estáveis: agentes devem citá-los em commits/PRs.
 - **RF-12** ADMIN ativa o contrato registrando o desembolso (data e conta de origem).
 - **RF-13** ADMIN renova contrato (paga juros do período, principal segue em novo contrato).
 - **RF-14** ADMIN renegocia contrato (novas condições em novo contrato).
-- **RF-15** ADMIN registra quitação antecipada (valor = saldo devedor integral).
+- **RF-15** ADMIN registra quitação antecipada (valor = saldo devedor integral; com desconto opcional, RF-24).
 - **RF-16** ADMIN baixa contrato como perda (com justificativa).
 - **RF-17** ADMIN cancela contrato em RASCUNHO.
 - **RF-18** ADMIN vê cronograma com situação de cada parcela e encargos calculados.
@@ -91,6 +90,7 @@ IDs estáveis: agentes devem citá-los em commits/PRs.
 - **RF-21** ADMIN confere e confirma pagamento pendente.
 - **RF-22** ADMIN estorna pagamento confirmado (com justificativa).
 - **RF-23** Ao registrar, o sistema mostra como o valor será distribuído (encargos, juros, principal, por parcela) antes de confirmar.
+- **RF-24** (09/12/2026, [ADR-0024](../adr/0024-desconto-na-quitacao-antecipada.md)) ADMIN concede **desconto na quitação antecipada**: em "Registrar pagamento", a caixa "Dar desconto" (desmarcada, campos escondidos) abre "Valor do desconto" (R$) e "Motivo"; o "Valor" passa a ser calculado (devido na data − desconto) e a prévia mostra devido, desconto, a pagar e saldo zero. Regras RN-D; detalhe técnico na [RFC-007](../rfc/RFC-007-desconto-na-quitacao.md).
 
 ### Tesouraria
 - **RF-30** ADMIN registra aporte, retirada e ajuste (ajuste exige justificativa).
@@ -145,7 +145,7 @@ IDs estáveis: agentes devem citá-los em commits/PRs.
 - **RN-C05** Contrato só fica ATIVO com desembolso registrado.
 - **RN-C06** Contrato ATIVO **não é editado**; mudança = renegociação (novo contrato vinculado).
 - **RN-C07** Renovação: exige juros do período pagos; contrato atual → RENOVADO; novo contrato com o mesmo principal (ou ajustado) vinculado ao anterior. Sem limite no MVP.
-- **RN-C08** Quitação antecipada **sem desconto**: valor = saldo devedor total (inclui juros contratados das parcelas futuras).
+- **RN-C08** Quitação antecipada: valor devido = saldo devedor total (inclui juros contratados das parcelas futuras). O ADMIN pode conceder desconto na quitação conforme RN-D01 a RN-D10 (09/12/2026, [ADR-0024](../adr/0024-desconto-na-quitacao-antecipada.md); antes: "sem desconto").
 - **RN-C09** Contrato vai para QUITADO automaticamente quando o saldo devedor chega a zero.
 - **RN-C10** Criação bloqueada se o principal exceder o saldo disponível da conta (ou exige confirmação explícita do ADMIN, registrada em auditoria).
 - **RN-C11** Na criação, o sistema mostra ao ADMIN os contratos ativos e atrasados da pessoa (aviso, não bloqueio).
@@ -161,10 +161,22 @@ IDs estáveis: agentes devem citá-los em commits/PRs.
 - **RN-R02** Distribuição: parcela **mais antiga primeiro**; dentro da parcela: **encargos → juros → principal**.
 - **RN-R03** Excedente segue para a próxima parcela; pagamento acima do saldo total é recusado.
 - **RN-R04** Pagamento parcial permitido (parcela fica PARCIAL).
-- **RN-R05** Pagamento antes do vencimento é normal, sem desconto.
+- **RN-R05** Pagamento antes do vencimento é normal, sem desconto, **exceto** o pagamento que quita o contrato com desconto concedido pelo ADMIN (RN-D01; 09/12/2026, [ADR-0024](../adr/0024-desconto-na-quitacao-antecipada.md)).
 - **RN-R06** (**v1.1**, fora do MVP; [decisoes-2026-11-19](../plano/decisoes-2026-11-19.md) §3) Comprovante obrigatório para PIX, BOLETO e TRANSFERÊNCIA; opcional para ESPÉCIE.
 - **RN-R07** Estorno não apaga: marca ESTORNADO e desfaz a distribuição ([ADR-0006](../adr/0006-registros-imutaveis-e-auditoria.md)).
 - **RN-R08** Atraso **não é campo do pagamento**: é calculado por parcela.
+
+### Desconto na quitação (RN-D) — aceito pelo Joel em 09/12/2026 ([ADR-0024](../adr/0024-desconto-na-quitacao-antecipada.md), [RFC-007](../rfc/RFC-007-desconto-na-quitacao.md))
+- **RN-D01** Desconto só na **quitação total**: valor pago + desconto = devido na data do pagamento (principal + juros em aberto, inclusive futuros, + encargos). Pagamento parcial não tem desconto.
+- **RN-D02** O desconto abate **juros**, das parcelas mais novas para as mais antigas (juros futuros primeiro), e depois **encargos** (também da mais nova para a mais antiga). **Nunca o principal.**
+- **RN-D03** Teto: desconto ≤ juros em aberto + encargos na data. Sem teto em %.
+- **RN-D04** Desconto de pelo menos R$ 0,01 e valor pago de pelo menos R$ 0,01: desconto de 100% não existe; perdão total é a baixa como perda (RN-C19).
+- **RN-D05** **Motivo obrigatório** (texto curto), auditado com o valor do desconto.
+- **RN-D06** Qualquer ADMIN pode conceder; o **portal nunca** concede desconto.
+- **RN-D07** O desconto **não é dinheiro**: não entra no caixa nem em "juros recebidos"; o total pago do contrato continua só dinheiro. Aparece no indicador "Descontos concedidos" da tesouraria, no detalhe do contrato e, no portal, como "Desconto na quitação" do contrato quitado.
+- **RN-D08** O pagamento com desconto passa pela **conferência** (RN-R01) como os outros. Se, na confirmação, valor pago + desconto não quitar mais o contrato (outro pagamento entrou antes), a confirmação é recusada; o ADMIN rejeita e registra de novo.
+- **RN-D09** Estorno do pagamento com desconto desfaz **os dois** (dinheiro e desconto) e reabre o contrato quitado (RN-R10).
+- **RN-D10** Sem desconto em contrato RASCUNHO nem BAIXADO_PERDA (recuperação), e não no mesmo pagamento de um reforço (feature "Juros mensais com reforço").
 
 ### Tesouraria (RN-T)
 - **RN-T01** Saldo da conta = soma das movimentações; nunca digitado.
@@ -207,6 +219,7 @@ IDs estáveis: agentes devem citá-los em commits/PRs.
 | CA-11 | 1.000,00 a 10% a.m., semanal, 4 parcelas | fator 7/30; juros 93,33 → 95; 1.095 ÷ 4 = 273,75 → parcela 275,00; total 1.100,00 |
 | CA-12 | Arredondamento: 91,00 · 92,50 · 93,33 · 97,49 | 90 · 95 · 95 · 95 |
 | CA-10 | Alterar multa padrão depois de criar contrato | contrato existente mantém a multa original |
+| CA-13 | (RN-D) Contrato do CA-01 com parcelas 1 e 2 pagas; quitação em 01/02/2027 com desconto de 700,00 | devido 4.600,00; teto 1.266,66; paga 3.900,00; desconto abate juros das parcelas 6, 5 e 4 (316,65 + 316,67 + 66,68); contrato QUITADO; caixa recebe só 3.900,00 ([RFC-007](../rfc/RFC-007-desconto-na-quitacao.md) D-02) |
 
 ## 9. Métricas de sucesso
 
@@ -220,7 +233,7 @@ IDs estáveis: agentes devem citá-los em commits/PRs.
 | Data | Pergunta | Decisão |
 |---|---|---|
 | 2026-11-14 | Encargos de atraso? | Sim, multa + mora, ajustáveis em formulário |
-| 2026-11-14 | Desconto em quitação antecipada? | Não no MVP |
+| 2026-11-14 | Desconto em quitação antecipada? | Não no MVP (**alterada em 09/12/2026**, abaixo) |
 | 2026-11-14 | Limite de renovações? | Não no MVP |
 | 2026-11-14 | "10 e 30"? | São 2 parcelas no mesmo mês; MVP só 1 parcela/mês |
 | 2026-11-14 | Perfis de acesso? | ADMIN e CLIENTE (portal de consulta) |
@@ -234,6 +247,7 @@ IDs estáveis: agentes devem citá-los em commits/PRs.
 | 2026-11-14 | Backend? | Node + TypeScript, desde que suporte o futuro módulo de WhatsApp (ver RFC-003 §5) |
 | 2026-11-19 | Tela de atualização de pagamento por contrato? | Fica para a v1.1; no MVP, E7-F04 como planejada ([decisoes-2026-11-19](../plano/decisoes-2026-11-19.md)) |
 | 2026-11-19 | Upload de comprovante no MVP? | Não. Pagamento registrado sem arquivo; upload, visualização e RN-R06 ficam para a v1.1 ([decisoes-2026-11-19](../plano/decisoes-2026-11-19.md) §3) |
+| 2026-12-09 | Desconto em quitação antecipada? | **Sim** (substitui a decisão de 14/11): ADMIN informa o desconto em reais ao registrar o pagamento que quita o contrato, com motivo; abate juros e depois encargos, nunca principal; não entra no caixa (RF-24, RN-D01 a RN-D10; [ADR-0024](../adr/0024-desconto-na-quitacao-antecipada.md)); **aceita pelo Joel em 09/12/2026** |
 
 ## 11. Pendências
 

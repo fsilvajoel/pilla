@@ -74,7 +74,8 @@ Para `PARCELADO_JUROS_SIMPLES` e `PARCELA_UNICA`:
 
 ### 3.7 Agregados
 - `saldo_devedor(contrato, ref)` = Σ (em aberto das parcelas) + encargos(ref).
-- `valor_quitacao(contrato, ref)` = saldo_devedor (sem desconto — RN-C08).
+- `valor_quitacao(contrato, ref)` = saldo_devedor (o devido, sem desconto — RN-C08).
+- **(09/12/2026, [RFC-007](RFC-007-desconto-na-quitacao.md) §3.2, [ADR-0024](../adr/0024-desconto-na-quitacao-antecipada.md))** `desconto_maximo(contrato, ref)` = Σ juros em aberto + encargos(ref). `alocar_quitacao_com_desconto(valor, desconto, parcelas, ref)`: exige `valor + desconto = valor_quitacao(ref)` e `desconto ≤ desconto_maximo(ref)`; aloca `valor_quitacao` como em 3.6 e tira o desconto dos juros das parcelas mais novas para as mais antigas e depois dos encargos, nunca do principal. `valor_quitacao` continua sendo o devido; o desconto é decisão do ADMIN, não cotação.
 - `situacao(contrato, ref)` = `EM_ATRASO` se existe parcela vencida além da carência com em aberto > 0; senão `EM_DIA`.
 - `status_parcela(parcela, alocacoes, ref)`.
 
@@ -98,6 +99,8 @@ Os critérios CA-01 a CA-08 do PRD, mais:
 | T-13 | `arred_passo` com passo 500: 9.100 · 9.250 · 9.333 · 9.749 | 9.000 · 9.500 · 9.500 · 9.500 |
 | T-14 | cronograma do CA-01 | principal 83.333 ×5 + 83.335; juros da parcela = 115.000 − principal (31.667 ×5 + 31.665) |
 | T-12 | CA-01 com DIA 30 em vez de MES 1 | mesmo total (fator = 1) |
+
+Desconto na quitação: casos D-01 a D-16 da [RFC-007](RFC-007-desconto-na-quitacao.md) §4.
 
 ## 5. Alternativas consideradas
 
