@@ -10,10 +10,12 @@ import { PixList } from "./pix-list";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { EmptyState } from "@/components/shared/empty-state";
 import { FileTextIcon } from "lucide-react";
+import { LoansTable } from "@/components/loans/loans-table";
 import { formatCpf, formatPhone } from "./format";
 import type {
   CreateAddressRequest,
   CreatePixKeyRequest,
+  LoanListItem,
   PersonDetailResponse,
   UpdateAddressRequest,
   UpdatePixKeyRequest,
@@ -21,6 +23,7 @@ import type {
 
 interface PersonSheetProps {
   person: PersonDetailResponse;
+  loans: readonly LoanListItem[];
   onAddAddress: (data: CreateAddressRequest) => Promise<unknown>;
   onUpdateAddress: (id: string, data: UpdateAddressRequest) => Promise<unknown>;
   onDeleteAddress: (id: string) => Promise<unknown>;
@@ -33,6 +36,7 @@ interface PersonSheetProps {
 
 export function PersonSheet({
   person,
+  loans,
   onAddAddress,
   onUpdateAddress,
   onDeleteAddress,
@@ -42,6 +46,12 @@ export function PersonSheet({
   onDeletePixKey,
   onSetPrimaryPixKey,
 }: PersonSheetProps): ReactElement {
+  const createLoanButton = (
+    <Button asChild variant="outline">
+      <Link href={`/emprestimos/novo?personId=${person.id}`}>Criar contrato</Link>
+    </Button>
+  );
+
   return (
     <div className="space-y-6">
       <Card>
@@ -128,16 +138,19 @@ export function PersonSheet({
         <CardHeader>
           <CardTitle>Contratos</CardTitle>
         </CardHeader>
-        <CardContent>
-          <EmptyState
-            icon={FileTextIcon}
-            text="Nenhum contrato cadastrado para esta pessoa."
-            action={
-              <Button asChild variant="outline">
-                <Link href="/emprestimos/novo">Criar contrato</Link>
-              </Button>
-            }
-          />
+        <CardContent className="space-y-4">
+          {loans.length > 0 ? (
+            <>
+              <LoansTable loans={loans} hidePerson />
+              <div className="flex justify-end">{createLoanButton}</div>
+            </>
+          ) : (
+            <EmptyState
+              icon={FileTextIcon}
+              text="Nenhum contrato cadastrado para esta pessoa."
+              action={createLoanButton}
+            />
+          )}
         </CardContent>
       </Card>
 

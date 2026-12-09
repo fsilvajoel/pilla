@@ -37,8 +37,13 @@ const columns: readonly DataTableColumn<LoanListItem>[] = [
   },
 ];
 
-export type LoansTableProps = { readonly loans: readonly LoanListItem[] };
+export type LoansTableProps = {
+  readonly loans: readonly LoanListItem[];
+  /** na ficha da pessoa o cliente é sempre o mesmo (RF-04) */
+  readonly hidePerson?: boolean;
+};
 
-export function LoansTable({ loans }: LoansTableProps): ReactElement {
-  return <DataTable columns={columns} rows={loans} getRowKey={(l) => l.id} emptyText="Nenhum contrato." />;
+export function LoansTable({ loans, hidePerson = false }: LoansTableProps): ReactElement {
+  const visible = hidePerson ? columns.filter((column) => column.key !== "person") : columns;
+  return <DataTable columns={visible} rows={loans} getRowKey={(l) => l.id} emptyText="Nenhum contrato." />;
 }
