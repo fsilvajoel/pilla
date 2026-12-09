@@ -45,7 +45,7 @@ Erro se `primeiro_vencimento ≤ data_desembolso` ou `intervalo < 1`.
 |---|---|---|
 | `PARCELADO_JUROS_SIMPLES` | `principal + juros_simples(principal, taxa, n × fator)` | principal_i = `dividir(principal, n)[i]`; juros_i = `dividir(juros, n)[i]`; total_i = soma |
 | `PARCELA_UNICA` | idem com n = 1 | uma parcela |
-| `SO_JUROS` | indeterminado | gera **só o próximo período**: juros = `juros_simples(principal_em_aberto, taxa, fator)`, principal = 0. Novo período gerado quando o anterior vence/é pago. Quitação: principal em aberto + juros do período corrente |
+| `SO_JUROS` | indeterminado | gera **só o próximo período**: juros = `juros_simples(principal_em_aberto, taxa, fator)`, principal = 0. Novo período gerado quando o anterior vence/é pago. Quitação: principal em aberto + juros do período corrente. **Emenda (aprovada em 09/12/2026, [RFC-006](RFC-006-juros-mensais-com-reforco.md) §3.2–3.4):** "juros mensais (com reforço)": parcela fixa; juros sobre a base escolhida (saldo atual ou dívida base); amortização = parcela fixa − juros, limitada ao principal não parcelado; parcela gravada quando o período começa |
 | `PERSONALIZADO` | soma das parcelas informadas | informadas manualmente (importação/casos especiais) |
 
 > Dividir principal e juros separadamente garante que a soma das parcelas feche exatamente com principal e juros totais.
@@ -72,10 +72,13 @@ Para `PARCELADO_JUROS_SIMPLES` e `PARCELA_UNICA`:
 3. Sobra passa para a próxima parcela.
 4. Se `valor > saldo_devedor_total(ref)` → erro `PAGAMENTO_EXCEDE_SALDO`.
 
+> **Emenda (aprovada em 09/12/2026, [RFC-006](RFC-006-juros-mensais-com-reforco.md) §3.5):** em `SO_JUROS` a alocação (`allocateOpenEndedPayment`) paga as parcelas com vencimento `<= ref` (no pagamento normal, se não houver, a parcela da vez), depois abate o **principal não parcelado** numa alocação sem parcela e, se sobrar, as demais parcelas gravadas.
+
 ### 3.7 Agregados
 - `saldo_devedor(contrato, ref)` = Σ (em aberto das parcelas) + encargos(ref).
 - `valor_quitacao(contrato, ref)` = saldo_devedor (o devido, sem desconto — RN-C08).
 - **(09/12/2026, [RFC-007](RFC-007-desconto-na-quitacao.md) §3.2, [ADR-0024](../adr/0024-desconto-na-quitacao-antecipada.md))** `desconto_maximo(contrato, ref)` = Σ juros em aberto + encargos(ref). `alocar_quitacao_com_desconto(valor, desconto, parcelas, ref)`: exige `valor + desconto = valor_quitacao(ref)` e `desconto ≤ desconto_maximo(ref)`; aloca `valor_quitacao` como em 3.6 e tira o desconto dos juros das parcelas mais novas para as mais antigas e depois dos encargos, nunca do principal. `valor_quitacao` continua sendo o devido; o desconto é decisão do ADMIN, não cotação.
+- **Emenda (aprovada em 09/12/2026, [RFC-006](RFC-006-juros-mensais-com-reforco.md) §3.6):** em `SO_JUROS`, `saldo_devedor` também soma o **principal não parcelado** (`openEndedBalance`), e `valor_quitacao` não tem juros futuros (RN-C26).
 - `situacao(contrato, ref)` = `EM_ATRASO` se existe parcela vencida além da carência com em aberto > 0; senão `EM_DIA`.
 - `status_parcela(parcela, alocacoes, ref)`.
 

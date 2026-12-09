@@ -99,6 +99,8 @@
 | origin_loan_id | uuid null FK loans | |
 | origin_type | text null | `RENEWAL`, `RENEGOTIATION`, `IMPORT` |
 | capitalized_amount_cents | bigint default 0 | RN-C17 |
+| fixed_installment_cents | bigint null | *(Aprovado em 09/12/2026, RFC-006)* `> 0`; parcela fixa de `INTEREST_ONLY` (RN-C21) |
+| interest_base | text null | *(Aprovado em 09/12/2026, RFC-006)* `CURRENT_BALANCE`, `BASE_DEBT` (RN-C22); `CHECK ((type = 'INTEREST_ONLY') = (fixed_installment_cents IS NOT NULL AND interest_base IS NOT NULL))` |
 | late_fee_bps, late_interest_monthly_bps, grace_period_days, rounding_step_cents | | cópia dos padrões ([ADR-0008](../adr/0008-condicoes-congeladas-no-contrato.md)) |
 | write_off_reason | text null | |
 | internal_notes | text null | nunca exposto no portal |
@@ -109,7 +111,7 @@
 
 **installments** (gerado na ativação; fato imutável)
 `id`, `loan_id FK`, `number integer`, `due_date date`, `principal_cents bigint`, `interest_cents bigint`, `total_cents bigint` · `CHECK (total_cents = principal_cents + interest_cents)` · `UNIQUE (loan_id, number)` · índice `(due_date)` (rotina diária e painel).
-> Em `INTEREST_ONLY` a próxima parcela é inserida quando a anterior vence/é paga (RFC-002 §3.4).
+> Em `INTEREST_ONLY` a próxima parcela é inserida quando a anterior vence/é paga (RFC-002 §3.4). *(Aprovado em 09/12/2026, [RFC-006](RFC-006-juros-mensais-com-reforco.md) §3.13 e [ADR-0023](../adr/0023-parcelas-por-periodo-e-alocacao-sem-parcela.md))*: inserida quando o período começa, por `ensureOpenEndedInstallments` (ativação, confirmação de pagamento e rotina periódica); `UNIQUE (loan_id, number)` evita duplicar.
 
 **loan_number_sequences**: `year integer PK`, `last_value integer`.
 
@@ -132,6 +134,7 @@
 | is_recovery | boolean default false | RN-C20 |
 | discount_cents | bigint not null default 0 | `>= 0`; `> 0` só com `channel = 'ADMIN'` (RN-D; migração `payments/0005`, [RFC-007](../rfc/RFC-007-desconto-na-quitacao.md) §3.6) |
 | discount_reason | text null | preenchido (não vazio) se e só se `discount_cents > 0` (RN-D05) |
+| kind | text not null default `REGULAR` | *(Aprovado em 09/12/2026, RFC-006)* `REGULAR`, `PREPAYMENT` (RN-R12) |
 | idempotency_key | text null unique | |
 | confirmed_at/by, reversed_at/by, reversal_reason | | |
 | rejected_at/by, rejection_reason | | preenchidos só em `REJECTED` (motivo obrigatório) |
@@ -142,8 +145,9 @@
 **payment_allocations** (append-only)
 `id`, `payment_id FK`, `loan_id uuid`, `installment_id uuid`, `kind text not null default 'PAYMENT'` (`PAYMENT`, `DISCOUNT`; em `DISCOUNT`, `principal_cents = 0`; RFC-007), `late_charges_cents`, `interest_cents`, `principal_cents` (todos `>= 0`), `reversed_at timestamptz null`, `created_at` · índices `(installment_id) WHERE reversed_at IS NULL`, `(loan_id)`.
 > Valor pago de uma parcela = soma das alocações não estornadas (calculado). Com desconto (RFC-007): o em aberto subtrai as linhas dos dois tipos; o "pago" em dinheiro soma só `PAYMENT`.
+> *(Aprovado em 09/12/2026, RFC-006 §3.12)* `installment_id` passa a aceitar nulo: alocação sem parcela (reforço no principal não parcelado), com `CHECK (installment_id IS NOT NULL OR (kind = 'PAYMENT' AND late_charges_cents = 0 AND interest_cents = 0 AND principal_cents > 0))` e índice `(loan_id) WHERE installment_id IS NULL AND reversed_at IS NULL`.
 
-**pix_charges** (ADR-0018): `id`, `loan_id uuid`, `person_id uuid`, `account_id uuid`, `option` (`NEXT_INSTALLMENT`, `OVERDUE_TOTAL`), `amount_cents > 0`, `txid text unique`, `charge_date date`, `br_code text`, `payment_id FK null unique`, `receiver_version integer` (versão da chave de recebimento usada; `0` nas cobranças anteriores à ADR-0020), `created_at` · `UNIQUE (loan_id, option, amount_cents, charge_date, account_id, receiver_version) WHERE payment_id IS NULL`.
+**pix_charges** (ADR-0018): `id`, `loan_id uuid`, `person_id uuid`, `account_id uuid`, `option` (`NEXT_INSTALLMENT`, `OVERDUE_TOTAL`; *proposto, RFC-006:* `PREPAYMENT`), `amount_cents > 0`, `txid text unique`, `charge_date date`, `br_code text`, `payment_id FK null unique`, `receiver_version integer` (versão da chave de recebimento usada; `0` nas cobranças anteriores à ADR-0020), `created_at` · `UNIQUE (loan_id, option, amount_cents, charge_date, account_id, receiver_version) WHERE payment_id IS NULL`.
 
 **pix_receiver** (ADR-0020, no máximo uma linha): `id`, `singleton boolean unique` (CHECK verdadeiro), `key_type` (`CPF`, `CNPJ`, `EMAIL`, `PHONE`, `RANDOM`), `key_value text`, `receiver_name text`, `city text`, `version`, `created_at`, `updated_at`, `updated_by uuid`.
 

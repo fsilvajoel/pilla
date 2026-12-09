@@ -64,6 +64,13 @@ Fonte única dos nomes usados no código ([ADR-0012](adr/0012-idioma-codigo-ingl
 | Copia e cola | `brCode` | |
 | Lembrete de pagamento | `PaymentReminder` | evento na agenda do cliente; não é mensagem ativa (ADR-0019) |
 | Canal do pagamento | `PaymentChannel`: `ADMIN` \| `PORTAL` | |
+| Reforço (amortização extra do principal) | `prepayment` | pagamento `PREPAYMENT` em juros mensais ([RFC-006](rfc/RFC-006-juros-mensais-com-reforco.md)) |
+| Parcela fixa | `fixedInstallment` (`fixedInstallmentCents`) | juros mensais; congelada no contrato |
+| Principal não parcelado | `unscheduledPrincipal` | calculado: principal − parcelas gravadas − reforços |
+| Dívida base | `baseDebt` | calculado: principal não parcelado logo depois do último reforço (sem reforço: o principal); fixa entre reforços (base B) |
+| Base de juros | `interestBase`: `InterestBase` | ver enums; congelada no contrato |
+| Cotação de reforço | `prepaymentQuote` | simulação antes/depois, sem gravar |
+| Alocação sem parcela | `PaymentAllocation` com `installmentId` nulo | só principal (ADR-0023) |
 | Conta base | `Account` | |
 | Movimentação | `LedgerEntry` | |
 | Aporte / Retirada | `CAPITAL_IN` / `CAPITAL_OUT` | |
@@ -80,7 +87,7 @@ Fonte única dos nomes usados no código ([ADR-0012](adr/0012-idioma-codigo-ingl
 | **Modalidade** | `LoanType` |
 | Parcelado com juros simples | `INSTALLMENT` |
 | Parcela única | `SINGLE_PAYMENT` |
-| Só juros | `INTEREST_ONLY` |
+| Só juros · na tela: Juros mensais (com reforço) | `INTEREST_ONLY` |
 | Personalizado | `CUSTOM` |
 | **Status do contrato** | `LoanStatus` |
 | Rascunho · Ativo · Quitado | `DRAFT` · `ACTIVE` · `PAID_OFF` |
@@ -91,6 +98,11 @@ Fonte única dos nomes usados no código ([ADR-0012](adr/0012-idioma-codigo-ingl
 | Vencida · Vencida parcial | `OVERDUE` · `OVERDUE_PARTIAL` |
 | **Status do pagamento** | `PaymentStatus` |
 | Pendente de conferência · Confirmado · Estornado | `PENDING_REVIEW` · `CONFIRMED` · `REVERSED` |
+| **Base de juros** (RFC-006) | `InterestBase` |
+| A: saldo atual · B: dívida base | `CURRENT_BALANCE` · `BASE_DEBT` |
+| **Tipo do pagamento** (RFC-006) | `PaymentKind` |
+| Normal · Reforço | `REGULAR` · `PREPAYMENT` |
+| **Opção da cobrança Pix** de reforço (RFC-006) | `PixChargeOption` `PREPAYMENT` |
 | **Método** | `PaymentMethod` |
 | PIX · Boleto · Espécie · Transferência | `PIX` · `BOLETO` · `CASH` · `BANK_TRANSFER` |
 | **Tipo de movimentação** | `LedgerEntryType` |
@@ -133,3 +145,9 @@ Fonte única dos nomes usados no código ([ADR-0012](adr/0012-idioma-codigo-ingl
 | `taxa_do_periodo` | `periodRate` |
 | `arred` | `roundHalfUp` |
 | `arred_passo` | `roundToStep` |
+| parcela do período em juros mensais (RFC-006) | `nextOpenEndedInstallment` |
+| gravar parcelas do período (lending) | `ensureOpenEndedInstallments` |
+| projeção de juros mensais | `projectOpenEnded` |
+| alocar em juros mensais | `allocateOpenEndedPayment` |
+| saldo em juros mensais | `openEndedBalance` |
+| reforço para quitar em N parcelas | `prepaymentToFinishIn` |
