@@ -20,3 +20,7 @@ Multa, mora, carência e taxa têm valores padrão ajustáveis em formulário. S
 
 ## Alternativas consideradas
 - **Referência ao parâmetro global**: efeito retroativo indesejado.
+
+## Emenda 09/12/2026 ([ADR-0022](0022-edicao-de-contrato-ativo-sem-pagamento.md))
+- Além do RASCUNHO, as condições podem ser ajustadas em contrato ATIVO **sem nenhum pagamento** nem cobrança Pix, fora de
+  renovação/renegociação. Continuam copiadas no contrato: a edição grava os valores novos no próprio contrato.

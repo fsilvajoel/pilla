@@ -6,6 +6,8 @@ import type { CreateLoanRequest } from "@pilla/schemas";
 import { ApiProblem } from "./problem";
 import {
   activateLoan,
+  amendLoan,
+  getLoanAmendment,
   cancelLoan,
   createLoanDraft,
   getLoan,
@@ -168,5 +170,20 @@ describe("lending client", () => {
     expect(files[0]).toContain("version={loan.version}");
     expect(files[1]).toContain("version={loan.version}");
     expect(files[5]).toContain("loan.version");
+  });
+});
+
+describe("lending client: edição de contrato ativo (ADR-0022)", () => {
+  it("getLoanAmendment lê se pode editar; amendLoan manda POST /amend com If-Match", async () => {
+    respond({ allowed: false, block: "HAS_PAYMENTS", detail: "Tem pagamento.", accountId: ID });
+    const answer = await getLoanAmendment(ID);
+    expect(answer).toMatchObject({ allowed: false, detail: "Tem pagamento." });
+    expect(last().url).toBe(`http://api.test/loans/${ID}/amendment`);
+    respond({ ...draft, status: "ACTIVE", accountId: ID, disbursedAt: "2026-11-20", version: 4 });
+    await amendLoan(ID, 3, { principalCents: 90000 });
+    expect(last().url).toBe(`http://api.test/loans/${ID}/amend`);
+    expect(last().init.method).toBe("POST");
+    expect(last().init.headers).toMatchObject({ "if-match": "3" });
+    expect(last().init.body).toBe(JSON.stringify({ principalCents: 90000 }));
   });
 });

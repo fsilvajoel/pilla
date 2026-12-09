@@ -4,12 +4,13 @@ import { useState, useTransition, type ReactElement } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
-import type { LoanDetailResponse } from "@pilla/schemas";
+import type { AccountSummary, LoanDetailResponse, PersonSummary } from "@pilla/schemas";
 import { FormField } from "@/components/shared/form-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { editLoanFormDefaults, toUpdateLoanRequest, type EditLoanFormValues } from "./edit-loan";
+import { editLoanFormDefaults, toAmendLoanRequest, toUpdateLoanRequest, type EditLoanFormValues } from "./edit-loan";
+import { PersonCombobox } from "./person-combobox";
 import type { LoanActionResult } from "./loan-actions";
 import { DateField } from "@/components/shared/date-field";
 import { FrequencySelect } from "@/components/shared/frequency-select";
@@ -17,17 +18,36 @@ import { validateRequiredDate, validateWholeNumber } from "@pilla/schemas";
 import { MoneyField, moneyRule } from "@/components/shared/money-field";
 import { RateField, rateRule } from "@/components/shared/rate-field";
 
-export type EditLoanFormProps = {
-  readonly loan: LoanDetailResponse;
-  readonly onUpdate: (id: string, version: number, input: unknown) => Promise<LoanActionResult>;
+/** Contrato ativo (ADR-0022): além do rascunho, cliente, data e conta do desembolso. */
+export type AmendOptions = {
+  /** conta atual do desembolso (GET /loans/{id}/amendment) */
+  readonly accountId: string | null;
+  readonly accounts: readonly AccountSummary[];
+  readonly people: readonly PersonSummary[];
+  readonly onSearch: (term: string) => Promise<readonly PersonSummary[]>;
 };
 
-/** Edição do rascunho (E10-T21): PATCH parcial com `loan.version` em If-Match; volta ao detalhe ao salvar. */
-export function EditLoanForm({ loan, onUpdate }: EditLoanFormProps): ReactElement {
+export type EditLoanFormProps = {
+  readonly loan: LoanDetailResponse;
+  /** PATCH do rascunho ou, com `amend`, POST /amend do contrato ativo; os dois levam `loan.version` em If-Match. */
+  readonly onUpdate: (id: string, version: number, input: unknown) => Promise<LoanActionResult>;
+  readonly amend?: AmendOptions;
+};
+
+const selectClass = "h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm";
+
+/**
+ * Edição do rascunho (E10-T21) e, com `amend`, do contrato ativo sem pagamento (ADR-0022); volta ao detalhe ao
+ * salvar.
+ */
+export function EditLoanForm({ loan, onUpdate, amend }: EditLoanFormProps): ReactElement {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [formError, setFormError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Readonly<Record<string, string>>>({});
+  const [person, setPerson] = useState<PersonSummary | null>(null);
+  const [accountId, setAccountId] = useState(amend?.accountId ?? "");
+  const [disbursedAt, setDisbursedAt] = useState(loan.disbursedAt ?? "");
   const {
     register,
     handleSubmit,
@@ -46,7 +66,10 @@ export function EditLoanForm({ loan, onUpdate }: EditLoanFormProps): ReactElemen
     setFieldErrors({});
     let request: unknown;
     try {
-      request = toUpdateLoanRequest(values, loan.type);
+      request =
+        amend === undefined
+          ? toUpdateLoanRequest(values, loan.type)
+          : toAmendLoanRequest(values, loan.type, amend, { personId: person?.id ?? null, accountId, disbursedAt });
     } catch {
       setFormError("Confira os campos do contrato.");
       return;
@@ -54,7 +77,7 @@ export function EditLoanForm({ loan, onUpdate }: EditLoanFormProps): ReactElemen
     startTransition(async () => {
       const result = await onUpdate(loan.id, loan.version, request);
       if (result.ok) {
-        toast.success("Rascunho atualizado.");
+        toast.success(amend === undefined ? "Rascunho atualizado." : "Contrato atualizado; parcelas e Caixa refeitos.");
         router.push(`/emprestimos/${loan.id}`);
         router.refresh();
         return;
@@ -72,6 +95,50 @@ export function EditLoanForm({ loan, onUpdate }: EditLoanFormProps): ReactElemen
         void handleSubmit(onValid)(event);
       }}
     >
+      {amend !== undefined && (
+        <>
+          <p role="note" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+            Este contrato já está ativo. Ao salvar, as parcelas são refeitas com as novas condições e o Caixa é
+            ajustado: o desembolso anterior é estornado e um novo desembolso é lançado. O antes e o depois ficam na
+            auditoria.
+          </p>
+          <PersonCombobox
+            people={amend.people}
+            selected={person}
+            onSelect={setPerson}
+            search={amend.onSearch}
+            {...err(undefined, "personId")}
+          />
+          <p className="text-sm text-muted-foreground">
+            {person === null ? `Cliente atual: ${loan.personName} (escolha outro só para trocar).` : ""}
+          </p>
+          <FormField id="disbursedAt" label="Data do desembolso" {...err(undefined, "disbursedAt")}>
+            <DateField
+              defaultValue={disbursedAt}
+              onChange={(event) => {
+                setDisbursedAt(event.target.value);
+              }}
+            />
+          </FormField>
+          <FormField id="accountId" label="Conta do desembolso" {...err(undefined, "accountId")}>
+            <select
+              className={selectClass}
+              value={accountId}
+              onChange={(event) => {
+                setAccountId(event.target.value);
+              }}
+            >
+              {amend.accounts
+                .filter((account) => account.active || account.id === amend.accountId)
+                .map((account) => (
+                  <option key={account.id} value={account.id}>
+                    {account.name}
+                  </option>
+                ))}
+            </select>
+          </FormField>
+        </>
+      )}
       <MoneyField
         id="amount"
         label="Valor emprestado"

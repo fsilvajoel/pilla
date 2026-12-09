@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { parseProblem } from "@/lib/api/problem";
 
 const api = vi.hoisted(() => ({
   createLoanDraft: vi.fn(),
   activateLoan: vi.fn(),
+  amendLoan: vi.fn(),
   cancelLoan: vi.fn(),
   renewLoan: vi.fn(),
   renegotiateLoan: vi.fn(),
@@ -15,6 +17,7 @@ vi.mock("next/cache", () => cache);
 
 import {
   activateLoanAction,
+  amendLoanAction,
   cancelLoanAction,
   createLoanAction,
   renegotiateLoanAction,
@@ -113,5 +116,21 @@ describe("emprestimos/actions", () => {
     expect(cache.revalidatePath).toHaveBeenCalledWith("/emprestimos");
     api.createLoanDraft.mockRejectedValue(new Error("x"));
     expect((await createLoanAction(validCreate)).ok).toBe(false);
+  });
+});
+
+describe("emprestimos/actions: edição de contrato ativo (ADR-0022)", () => {
+  it("edita com a versão e revalida; entrada inválida não chama a API; bloqueio volta com o motivo da API", async () => {
+    api.amendLoan.mockResolvedValue({ id: ID });
+    expect(await amendLoanAction(ID, 3, { principalCents: 90000 })).toEqual({ ok: true, id: ID });
+    expect(api.amendLoan).toHaveBeenCalledWith(ID, 3, { principalCents: 90000 });
+    expect(cache.revalidatePath).toHaveBeenCalledWith(`/emprestimos/${ID}`);
+    api.amendLoan.mockClear();
+    expect((await amendLoanAction(ID, 3, { principalCents: 0 })).ok).toBe(false);
+    expect(api.amendLoan).not.toHaveBeenCalled();
+    api.amendLoan.mockRejectedValue(
+      parseProblem(422, { title: "x", status: 422, code: "LOAN_NOT_EDITABLE", detail: "Contrato com pagamento." }),
+    );
+    expect(await amendLoanAction(ID, 3, {})).toMatchObject({ ok: false, message: "Contrato com pagamento." });
   });
 });

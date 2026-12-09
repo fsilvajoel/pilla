@@ -1,8 +1,8 @@
-import { and, count, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, count, eq, inArray, sql } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { writeOutboxEvent, type OutboxEvent } from "../../core/infra/outbox-writer";
 import { recordAudit, type AuditEntry } from "../../core/public/audit";
-import { installments, loanNumberSequences, loans, type LoanRow } from "./schema";
+import { installments, loanNumberSequences, loans, type InstallmentRow, type LoanRow } from "./schema";
 
 export type NewLoanRow = typeof loans.$inferInsert;
 export type NewInstallmentRow = typeof installments.$inferInsert;
@@ -22,6 +22,9 @@ export type LoanDraftChanges = Partial<
     | "internalNotes"
   >
 >;
+
+/** Edição de contrato ativo (ADR-0022): os campos do rascunho mais cliente, data e conta do desembolso. */
+export type LoanAmendChanges = LoanDraftChanges & Partial<Pick<NewLoanRow, "personId" | "disbursedAt" | "accountId">>;
 
 /** Operações de contrato dentro de uma transação; as regras (DRAFT, versão) ficam na aplicação. */
 export type LoanStore = {
@@ -45,6 +48,14 @@ export type LoanStore = {
   /** Passa o PAID_OFF para ACTIVE, soma 1 em version e grava status_changed_at (RN-R10). */
   reopen(id: string): Promise<LoanRow>;
   insertInstallments(rows: NewInstallmentRow[]): Promise<void>;
+  /** Edição de contrato ativo (ADR-0022): grava as mudanças, soma 1 em version e atualiza updated_at. */
+  amend(id: string, changes: LoanAmendChanges): Promise<LoanRow>;
+  /** Parcelas do contrato na ordem do número, lidas na transação. */
+  installmentsOf(loanId: string): Promise<InstallmentRow[]>;
+  /** Troca o cronograma inteiro (ADR-0022: só em contrato sem pagamento; o antigo fica na auditoria). */
+  replaceInstallments(loanId: string, rows: NewInstallmentRow[]): Promise<void>;
+  /** Quantos contratos têm este como origem (renovação ou renegociação), em qualquer status. */
+  countSuccessors(id: string): Promise<number>;
   /** Grava o evento no core.outbox na mesma transação (D7). */
   outbox(event: OutboxEvent): Promise<void>;
   /** Quantos contratos ACTIVE a pessoa tem (RN-C11; a situação em atraso vem na F05). */
@@ -53,7 +64,10 @@ export type LoanStore = {
   audit(entry: AuditEntry): Promise<void>;
 };
 
-export type LoanRepository = { inTransaction<T>(work: (store: LoanStore) => Promise<T>): Promise<T> };
+/** `tx` serve às leituras de outros módulos (pelo `public/`) que precisam ver o contrato já travado. */
+export type LoanRepository = {
+  inTransaction<T>(work: (store: LoanStore, tx: PgDatabase<PgQueryResultHKT>) => Promise<T>): Promise<T>;
+};
 
 function firstRow(rows: LoanRow[], what: string): LoanRow {
   const row = rows[0];
@@ -64,6 +78,15 @@ function firstRow(rows: LoanRow[], what: string): LoanRow {
 /** Operações de contrato sobre uma transação já aberta (de outro módulo, p. ex. a confirmação de pagamento). */
 export function loanStoreOf(tx: PgDatabase<PgQueryResultHKT>): LoanStore {
   return storeOf(tx);
+}
+
+async function updateLoan(tx: PgDatabase<PgQueryResultHKT>, id: string, changes: LoanAmendChanges): Promise<LoanRow> {
+  const rows = await tx
+    .update(loans)
+    .set({ ...changes, version: sql`${loans.version} + 1`, updatedAt: sql`now()` })
+    .where(eq(loans.id, id))
+    .returning();
+  return firstRow(rows, "loan update");
 }
 
 function storeOf(tx: PgDatabase<PgQueryResultHKT>): LoanStore {
@@ -88,13 +111,18 @@ function storeOf(tx: PgDatabase<PgQueryResultHKT>): LoanStore {
       const rows = await tx.select().from(loans).where(eq(loans.id, id)).for("update");
       return rows[0] ?? null;
     },
-    async updateDraft(id, changes) {
-      const rows = await tx
-        .update(loans)
-        .set({ ...changes, version: sql`${loans.version} + 1`, updatedAt: sql`now()` })
-        .where(eq(loans.id, id))
-        .returning();
-      return firstRow(rows, "loan update");
+    updateDraft: (id, changes) => updateLoan(tx, id, changes),
+    amend: (id, changes) => updateLoan(tx, id, changes),
+    async installmentsOf(loanId) {
+      return tx.select().from(installments).where(eq(installments.loanId, loanId)).orderBy(asc(installments.number));
+    },
+    async replaceInstallments(loanId, rows) {
+      await tx.delete(installments).where(eq(installments.loanId, loanId));
+      await tx.insert(installments).values(rows);
+    },
+    async countSuccessors(id) {
+      const rows = await tx.select({ total: count() }).from(loans).where(eq(loans.originLoanId, id));
+      return rows.reduce((sum, row) => sum + row.total, 0);
     },
     async cancel(id) {
       const rows = await tx
@@ -188,5 +216,5 @@ function storeOf(tx: PgDatabase<PgQueryResultHKT>): LoanStore {
 }
 
 export function loanRepository(db: PgDatabase<PgQueryResultHKT>): LoanRepository {
-  return { inTransaction: (work) => db.transaction((tx) => work(storeOf(tx))) };
+  return { inTransaction: (work) => db.transaction((tx) => work(storeOf(tx), tx)) };
 }

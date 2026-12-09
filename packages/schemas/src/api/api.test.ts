@@ -15,6 +15,7 @@ import { portalLoanDetailResponse, portalLoanListResponse } from "./access/porta
 import { createPortalSessionRequest, portalSessionRequest } from "./access/portal-session";
 import { attachmentUploadUrlRequest } from "./core/attachment-upload-url";
 import { activateLoanRequest } from "./lending/activate-loan";
+import { amendLoanRequest, loanAmendmentResponse } from "./lending/amend-loan";
 import { createLoanRequest, defaultTermsResponse } from "./lending/create-loan";
 import { loanDetailResponse, loanListResponse } from "./lending/loan-views";
 import { renegotiateLoanRequest } from "./lending/renegotiate-loan";
@@ -560,6 +561,35 @@ const cases: BodyCase[] = [
     body: loan,
     optional: { internalNotes: "cliente antigo" },
     invalid: { personId: "", principalCents: 0, lateFeeBps: -200, gracePeriodDays: 1.5, internalNotes: "  " },
+  },
+  {
+    name: "amendLoanRequest",
+    schema: amendLoanRequest,
+    body: {},
+    optional: {
+      ...simulation,
+      ...charges,
+      internalNotes: "valor digitado errado",
+      personId: id(2),
+      disbursedAt: "2026-11-10",
+      accountId: id(3),
+    },
+    invalid: {
+      personId: "x",
+      type: "BULLET",
+      principalCents: 0,
+      installmentCount: 0,
+      firstDueDate: "2026-12-32",
+      disbursedAt: "2026-02-30",
+      accountId: "",
+      internalNotes: "  ",
+    },
+  },
+  {
+    name: "loanAmendmentResponse",
+    schema: loanAmendmentResponse,
+    body: { allowed: true, block: null, detail: null, accountId: id(3) },
+    invalid: { allowed: "yes", block: "PAID", detail: "", accountId: "conta" },
   },
   {
     name: "updateLoanRequest",
