@@ -23,7 +23,7 @@ export type LoanDraftChanges = Partial<
   >
 >;
 
-/** Edição de contrato ativo (ADR-0021): os campos do rascunho mais cliente, data e conta do desembolso. */
+/** Edição de contrato ativo (ADR-0022): os campos do rascunho mais cliente, data e conta do desembolso. */
 export type LoanAmendChanges = LoanDraftChanges & Partial<Pick<NewLoanRow, "personId" | "disbursedAt" | "accountId">>;
 
 /** Operações de contrato dentro de uma transação; as regras (DRAFT, versão) ficam na aplicação. */
@@ -48,11 +48,11 @@ export type LoanStore = {
   /** Passa o PAID_OFF para ACTIVE, soma 1 em version e grava status_changed_at (RN-R10). */
   reopen(id: string): Promise<LoanRow>;
   insertInstallments(rows: NewInstallmentRow[]): Promise<void>;
-  /** Edição de contrato ativo (ADR-0021): grava as mudanças, soma 1 em version e atualiza updated_at. */
+  /** Edição de contrato ativo (ADR-0022): grava as mudanças, soma 1 em version e atualiza updated_at. */
   amend(id: string, changes: LoanAmendChanges): Promise<LoanRow>;
   /** Parcelas do contrato na ordem do número, lidas na transação. */
   installmentsOf(loanId: string): Promise<InstallmentRow[]>;
-  /** Troca o cronograma inteiro (ADR-0021: só em contrato sem pagamento; o antigo fica na auditoria). */
+  /** Troca o cronograma inteiro (ADR-0022: só em contrato sem pagamento; o antigo fica na auditoria). */
   replaceInstallments(loanId: string, rows: NewInstallmentRow[]): Promise<void>;
   /** Quantos contratos têm este como origem (renovação ou renegociação), em qualquer status. */
   countSuccessors(id: string): Promise<number>;

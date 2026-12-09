@@ -27,7 +27,7 @@ export default async function EditarContratoPage({
       </div>
     );
   }
-  // Contrato ativo (ADR-0021): só sem pagamento; bloqueado volta ao detalhe, que mostra o motivo.
+  // Contrato ativo (ADR-0022): só sem pagamento; bloqueado volta ao detalhe, que mostra o motivo.
   if (!canAmend(loan.status)) redirect(`/emprestimos/${id}`);
   const amendment = await getLoanAmendment(id);
   if (!amendment.allowed) redirect(`/emprestimos/${id}`);

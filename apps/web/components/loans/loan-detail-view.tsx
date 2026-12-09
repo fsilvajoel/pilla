@@ -41,7 +41,7 @@ const columns: readonly DataTableColumn<Installment>[] = [
 
 export type LoanDetailViewProps = {
   readonly loan: LoanDetailResponse;
-  /** só em contrato ativo: se a edição é possível (ADR-0021) e, se não, o motivo */
+  /** só em contrato ativo: se a edição é possível (ADR-0022) e, se não, o motivo */
   readonly amendment?: LoanAmendmentResponse | null;
   readonly children?: ReactNode;
 };

@@ -121,7 +121,7 @@ export class LoansController {
     return this.service.activate(id, ifMatchVersion(ifMatch), body, actor);
   }
 
-  // Edição de contrato ativo sem pagamento (ADR-0021, Proposto).
+  // Edição de contrato ativo sem pagamento (ADR-0022, Proposto).
   @Post(":id/amend")
   @HttpCode(200)
   amend(

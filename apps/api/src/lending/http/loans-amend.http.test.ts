@@ -13,7 +13,7 @@ import { migratedTestDb } from "../../db/test-db";
 import { treasuryOutboxConsumers } from "../../treasury/public/outbox-consumers";
 import { AMEND_BLOCK_DETAIL } from "../application/amend-messages";
 
-// ADR-0021 (Proposto): edição de contrato ACTIVE sem pagamento. Refaz as parcelas, estorna o desembolso antigo e
+// ADR-0022 (Proposto): edição de contrato ACTIVE sem pagamento. Refaz as parcelas, estorna o desembolso antigo e
 // lança o novo pelo outbox, e guarda antes e depois na auditoria.
 const env: ApiEnv = {
   host: "127.0.0.1",
@@ -172,7 +172,7 @@ async function installments(): Promise<DbInstallment[]> {
 
 async function outbox(): Promise<OutboxDbRow[]> {
   const result = await client.query<OutboxDbRow>(
-    // Mesmo instante (relógio falso) e ids aleatórios: ordena pelo tipo. A ordem não importa para o Caixa (ADR-0021).
+    // Mesmo instante (relógio falso) e ids aleatórios: ordena pelo tipo. A ordem não importa para o Caixa (ADR-0022).
     "select event_type, aggregate_id, payload from core.outbox order by event_type, occurred_at",
   );
   return result.rows;
@@ -215,7 +215,7 @@ const fullChange = {
   accountId: OTHER_ACCOUNT,
 };
 
-describe("POST /loans/:id/amend: contrato ativo sem pagamento (ADR-0021)", () => {
+describe("POST /loans/:id/amend: contrato ativo sem pagamento (ADR-0022)", () => {
   it("changes the loan, rebuilds the schedule, audits before/after and writes both Caixa events", async () => {
     await seedActive();
     const res = await amend(LOAN, "1", fullChange);
@@ -352,7 +352,7 @@ describe("POST /loans/:id/amend: contrato ativo sem pagamento (ADR-0021)", () =>
   });
 });
 
-describe("POST /loans/:id/amend: bloqueios (ADR-0021)", () => {
+describe("POST /loans/:id/amend: bloqueios (ADR-0022)", () => {
   type Outcome = { status: number; code?: string; detail?: string; version?: number; outbox: number; audits: number };
 
   // Resultado da tentativa e o que ficou gravado: bloqueio = 422 com o motivo e nada escrito.
@@ -423,7 +423,7 @@ describe("POST /loans/:id/amend: bloqueios (ADR-0021)", () => {
   });
 });
 
-describe("GET /loans/:id/amendment (ADR-0021)", () => {
+describe("GET /loans/:id/amendment (ADR-0022)", () => {
   it("says an ACTIVE loan without history can be amended and gives its account", async () => {
     await seedActive();
     const res = await admin.get(`/api/v1/loans/${LOAN}/amendment`);

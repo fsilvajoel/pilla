@@ -144,7 +144,7 @@ describe("loan-actions", () => {
   });
 });
 
-describe("loan-actions: edição de contrato ativo (ADR-0021)", () => {
+describe("loan-actions: edição de contrato ativo (ADR-0022)", () => {
   it("Editar contrato ativo só em ACTIVE", () => {
     expect(canAmend("ACTIVE")).toBe(true);
     for (const s of ["DRAFT", "PAID_OFF", "RENEWED", "RENEGOTIATED", "WRITTEN_OFF", "CANCELLED"] as const) {

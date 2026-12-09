@@ -182,7 +182,7 @@ function assertInstallmentCountFits(type: string, installmentCount: number | nul
   }
 }
 
-/** Parcela como a auditoria da edição guarda (ADR-0021: o cronograma antigo só fica lá). */
+/** Parcela como a auditoria da edição guarda (ADR-0022: o cronograma antigo só fica lá). */
 type AuditedInstallment = Pick<
   NewInstallmentRow,
   "number" | "dueDate" | "principalCents" | "interestCents" | "totalCents"
@@ -198,7 +198,7 @@ function auditedInstallments(rows: readonly AuditedInstallment[]): AuditedInstal
   }));
 }
 
-// Lê o que decide a edição de contrato ativo (ADR-0021); `tx` é a transação que travou o contrato, quando houver.
+// Lê o que decide a edição de contrato ativo (ADR-0022); `tx` é a transação que travou o contrato, quando houver.
 async function amendBlockFor(
   store: Pick<LoanStore, "countSuccessors">,
   tx: PgDatabase<PgQueryResultHKT>,
@@ -280,7 +280,7 @@ export class LoansService {
     });
   }
 
-  // Edição de contrato ativo (ADR-0021, Proposto): só sem pagamento, sem cobrança Pix e fora de renovação ou
+  // Edição de contrato ativo (ADR-0022, Proposto): só sem pagamento, sem cobrança Pix e fora de renovação ou
   // renegociação. Com o contrato travado: refaz as parcelas, grava a auditoria com antes e depois (inclusive o
   // cronograma) e, no outbox, o estorno do desembolso antigo e o desembolso novo para o Caixa (treasury).
   async amend(
@@ -306,7 +306,7 @@ export class LoansService {
         throw new ProblemException("VERSION_CONFLICT", "Versão desatualizada.");
       }
       // Depois da trava: quem registra pagamento trava o mesmo contrato, então o pagamento ou já aparece aqui ou
-      // só entra depois da edição (ADR-0021).
+      // só entra depois da edição (ADR-0022).
       const block = await amendBlockFor(store, tx, current);
       if (block !== null) throw new ProblemException("LOAN_NOT_EDITABLE", AMEND_BLOCK_DETAIL[block]);
       const { personId, disbursedAt, accountId, ...terms } = request;
@@ -375,7 +375,7 @@ export class LoansService {
     });
   }
 
-  /** Se o contrato pode ser editado e, se não, por quê (ADR-0021); a tela usa para mostrar ou não o "Editar". */
+  /** Se o contrato pode ser editado e, se não, por quê (ADR-0022); a tela usa para mostrar ou não o "Editar". */
   async amendment(id: string): Promise<LoanAmendmentResponse> {
     const loan = await this.requireLoan(id);
     const block = await loanRepository(this.db).inTransaction((store, tx) => amendBlockFor(store, tx, loan));

@@ -49,12 +49,12 @@ async function onLoanActivated(tx: Tx, event: OutboxEvent): Promise<void> {
   await writeDisbursement(tx, event, p);
 }
 
-// ADR-0021: contrato editado sai do caixa de novo com os valores novos; o antigo volta por LoanDisbursementReversed.
+// ADR-0022: contrato editado sai do caixa de novo com os valores novos; o antigo volta por LoanDisbursementReversed.
 async function onLoanAmended(tx: Tx, event: OutboxEvent): Promise<void> {
   await writeDisbursement(tx, event, loanAmendedPayload.parse(event.payload));
 }
 
-// ADR-0021: o desembolso desfeito volta à conta dele. Só o payload decide (nada é lido do livro-caixa), então a soma
+// ADR-0022: o desembolso desfeito volta à conta dele. Só o payload decide (nada é lido do livro-caixa), então a soma
 // fica certa em qualquer ordem de consumo.
 async function onLoanDisbursementReversed(tx: Tx, event: OutboxEvent): Promise<void> {
   const p = loanDisbursementReversedPayload.parse(event.payload);

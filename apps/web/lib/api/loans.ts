@@ -155,12 +155,12 @@ export function writeOffLoan(id: string, version: number, body: WriteOffLoanRequ
   });
 }
 
-/** GET /loans/{id}/amendment: se o contrato ativo pode ser editado e, se não, por quê (ADR-0021). */
+/** GET /loans/{id}/amendment: se o contrato ativo pode ser editado e, se não, por quê (ADR-0022). */
 export function getLoanAmendment(id: string): Promise<LoanAmendmentResponse> {
   return apiFetch({ path: `/loans/${id}/amendment`, schema: loanAmendmentResponse });
 }
 
-/** POST /loans/{id}/amend: edita contrato ativo sem pagamento (ADR-0021); `version` vai em `If-Match`. */
+/** POST /loans/{id}/amend: edita contrato ativo sem pagamento (ADR-0022); `version` vai em `If-Match`. */
 export function amendLoan(id: string, version: number, body: AmendLoanRequest): Promise<LoanDraftResponse> {
   return apiFetch({
     method: "POST",

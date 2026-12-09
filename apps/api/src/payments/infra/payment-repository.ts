@@ -31,7 +31,7 @@ export function insertPaymentWithAudit(
   lock?: (tx: PgDatabase<PgQueryResultHKT>) => Promise<unknown>,
 ): Promise<PaymentRow> {
   return db.transaction(async (tx) => {
-    // ADR-0021: quem chama trava o contrato antes de gravar, na mesma transação (corrida com a edição do contrato).
+    // ADR-0022: quem chama trava o contrato antes de gravar, na mesma transação (corrida com a edição do contrato).
     if (lock !== undefined) await lock(tx);
     const rows = await tx
       .insert(payments)

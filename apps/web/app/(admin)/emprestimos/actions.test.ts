@@ -119,7 +119,7 @@ describe("emprestimos/actions", () => {
   });
 });
 
-describe("emprestimos/actions: edição de contrato ativo (ADR-0021)", () => {
+describe("emprestimos/actions: edição de contrato ativo (ADR-0022)", () => {
   it("edita com a versão e revalida; entrada inválida não chama a API; bloqueio volta com o motivo da API", async () => {
     api.amendLoan.mockResolvedValue({ id: ID });
     expect(await amendLoanAction(ID, 3, { principalCents: 90000 })).toEqual({ ok: true, id: ID });

@@ -92,7 +92,7 @@ describe("edit loan form", () => {
   });
 });
 
-describe("amend loan form (ADR-0021)", () => {
+describe("amend loan form (ADR-0022)", () => {
   const ACCOUNT = "01890a5d-ac96-774b-bcce-b302099a8057";
   const OTHER = "01890a5d-ac96-774b-bcce-b302099a8058";
   const current = { accountId: ACCOUNT, disbursedAt: "2026-11-20" };

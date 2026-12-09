@@ -1,6 +1,6 @@
 import type { LoanAmendBlock } from "../domain/loan-amendment";
 
-/** Texto pt-BR de cada bloqueio da edição de contrato ativo (ADR-0021), devolvido no `detail` e à tela. */
+/** Texto pt-BR de cada bloqueio da edição de contrato ativo (ADR-0022), devolvido no `detail` e à tela. */
 export const AMEND_BLOCK_DETAIL: Readonly<Record<LoanAmendBlock, string>> = {
   NOT_ACTIVE:
     "Só contrato ativo pode ser editado aqui. Rascunho tem a própria edição; contrato quitado, cancelado, baixado, renovado ou renegociado não muda.",

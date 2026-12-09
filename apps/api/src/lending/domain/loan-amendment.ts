@@ -1,4 +1,4 @@
-// Quando um contrato ativo pode ser editado no próprio contrato (ADR-0021, Proposto; exceção à RN-C06).
+// Quando um contrato ativo pode ser editado no próprio contrato (ADR-0022, Proposto; exceção à RN-C06).
 
 /** Glossário: motivo do bloqueio da edição (`LoanAmendBlock`); a mesma lista de `loanAmendBlockSchema`. */
 export type LoanAmendBlock = "NOT_ACTIVE" | "FROM_ROLLOVER" | "HAS_SUCCESSOR" | "HAS_PAYMENTS" | "HAS_PIX_CHARGES";
@@ -14,7 +14,7 @@ export type AmendFacts = {
 
 /**
  * Primeiro motivo que impede a edição, ou null quando pode editar. Pagamento em qualquer status (inclusive rejeitado
- * ou estornado) e cobrança Pix gerada bloqueiam: é a leitura mais restritiva do pedido do dono (ADR-0021).
+ * ou estornado) e cobrança Pix gerada bloqueiam: é a leitura mais restritiva do pedido do dono (ADR-0022).
  */
 export function amendBlockOf(facts: AmendFacts): LoanAmendBlock | null {
   if (facts.status !== "ACTIVE") return "NOT_ACTIVE";

@@ -18,7 +18,7 @@ import { validateRequiredDate, validateWholeNumber } from "@pilla/schemas";
 import { MoneyField, moneyRule } from "@/components/shared/money-field";
 import { RateField, rateRule } from "@/components/shared/rate-field";
 
-/** Contrato ativo (ADR-0021): além do rascunho, cliente, data e conta do desembolso. */
+/** Contrato ativo (ADR-0022): além do rascunho, cliente, data e conta do desembolso. */
 export type AmendOptions = {
   /** conta atual do desembolso (GET /loans/{id}/amendment) */
   readonly accountId: string | null;
@@ -37,7 +37,7 @@ export type EditLoanFormProps = {
 const selectClass = "h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm";
 
 /**
- * Edição do rascunho (E10-T21) e, com `amend`, do contrato ativo sem pagamento (ADR-0021); volta ao detalhe ao
+ * Edição do rascunho (E10-T21) e, com `amend`, do contrato ativo sem pagamento (ADR-0022); volta ao detalhe ao
  * salvar.
  */
 export function EditLoanForm({ loan, onUpdate, amend }: EditLoanFormProps): ReactElement {

@@ -80,7 +80,7 @@ export type AmendExtras = {
 };
 
 /**
- * Corpo de POST /loans/{id}/amend (ADR-0021): o mesmo do rascunho mais a data do desembolso; cliente e conta só
+ * Corpo de POST /loans/{id}/amend (ADR-0022): o mesmo do rascunho mais a data do desembolso; cliente e conta só
  * quando mudam. Texto fora do formato lança como em `toUpdateLoanRequest`.
  */
 export function toAmendLoanRequest(

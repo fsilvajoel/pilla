@@ -41,7 +41,7 @@ export function canEdit(status: LoanStatus): boolean {
   return status === "DRAFT";
 }
 
-/** Edição de contrato ativo (ADR-0021): só ACTIVE; se há pagamento, a API diz em GET /loans/{id}/amendment. */
+/** Edição de contrato ativo (ADR-0022): só ACTIVE; se há pagamento, a API diz em GET /loans/{id}/amendment. */
 export function canAmend(status: LoanStatus): boolean {
   return status === "ACTIVE";
 }
@@ -73,7 +73,7 @@ export function toLoanActionError(error: unknown): Extract<LoanActionResult, { o
 }
 
 /**
- * Erro da edição de contrato ativo (ADR-0021): no bloqueio (LOAN_NOT_EDITABLE) a API explica o motivo no `detail`,
+ * Erro da edição de contrato ativo (ADR-0022): no bloqueio (LOAN_NOT_EDITABLE) a API explica o motivo no `detail`,
  * e é esse texto que a tela mostra; os demais códigos seguem a tradução comum.
  */
 export function toAmendActionError(error: unknown): Extract<LoanActionResult, { ok: false }> {

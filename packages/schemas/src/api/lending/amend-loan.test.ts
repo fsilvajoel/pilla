@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { amendLoanRequest, loanAmendmentResponse } from "./amend-loan";
 
-// ADR-0021: edição de contrato ativo sem pagamento.
-describe("amendLoanRequest (ADR-0021)", () => {
+// ADR-0022: edição de contrato ativo sem pagamento.
+describe("amendLoanRequest (ADR-0022)", () => {
   it("accepts the draft fields plus person, disbursement date and account", () => {
     const body = {
       personId: "01970000-0000-7000-8000-000000000001",
@@ -20,7 +20,7 @@ describe("amendLoanRequest (ADR-0021)", () => {
   });
 });
 
-describe("loanAmendmentResponse (ADR-0021)", () => {
+describe("loanAmendmentResponse (ADR-0022)", () => {
   const blocked = { allowed: false, block: "HAS_PAYMENTS", detail: "Tem pagamento.", accountId: null };
 
   it("accepts a blocked answer with its reason", () => {

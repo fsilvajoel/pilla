@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { amendBlockOf, type AmendFacts } from "./loan-amendment";
 
-// ADR-0021: contrato ACTIVE só é editado sem origem, sem sucessor, sem pagamento e sem cobrança Pix.
+// ADR-0022: contrato ACTIVE só é editado sem origem, sem sucessor, sem pagamento e sem cobrança Pix.
 const free: AmendFacts = {
   status: "ACTIVE",
   originLoanId: null,
@@ -10,7 +10,7 @@ const free: AmendFacts = {
   pixChargeCount: 0,
 };
 
-describe("amendBlockOf (ADR-0021)", () => {
+describe("amendBlockOf (ADR-0022)", () => {
   it("allows an ACTIVE loan with no history", () => {
     expect(amendBlockOf(free)).toBeNull();
   });

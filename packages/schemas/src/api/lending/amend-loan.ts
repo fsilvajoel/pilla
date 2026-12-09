@@ -3,7 +3,7 @@ import { bpsSchema, idSchema, isoDateSchema, positiveCentsSchema } from "../../c
 import { frequencySchema, loanTypeSchema } from "./simulate-loan";
 
 /**
- * POST /loans/{id}/amend (ADR-0021): edição de contrato ACTIVE sem pagamento. Os campos do rascunho mais cliente,
+ * POST /loans/{id}/amend (ADR-0022): edição de contrato ACTIVE sem pagamento. Os campos do rascunho mais cliente,
  * data e conta do desembolso; tudo opcional (o que falta fica como está). A versão vem no `If-Match`.
  */
 export const amendLoanRequest = z
@@ -28,7 +28,7 @@ export const amendLoanRequest = z
   });
 export type AmendLoanRequest = z.infer<typeof amendLoanRequest>;
 
-/** Por que o contrato não pode ser editado (ADR-0021); a ordem é a da conferência. */
+/** Por que o contrato não pode ser editado (ADR-0022); a ordem é a da conferência. */
 export const loanAmendBlockSchema = z.enum([
   "NOT_ACTIVE",
   "FROM_ROLLOVER",
@@ -38,7 +38,7 @@ export const loanAmendBlockSchema = z.enum([
 ]);
 export type LoanAmendBlock = z.infer<typeof loanAmendBlockSchema>;
 
-/** Resposta 200 de GET /loans/{id}/amendment (ADR-0021): se pode editar, o motivo quando não pode e a conta atual. */
+/** Resposta 200 de GET /loans/{id}/amendment (ADR-0022): se pode editar, o motivo quando não pode e a conta atual. */
 export const loanAmendmentResponse = z
   .strictObject({
     allowed: z.boolean(),

@@ -301,7 +301,7 @@ describe("treasury-ledger: estorno (E12-F01 C19, C20, A6, A7)", () => {
 });
 
 describe("treasury-ledger: tipos ignorados e payload inválido (E12-F01 C21, C22, A8, A10)", () => {
-  it("C21 (A8): subscribes exactly to the loan disbursement events (ADR-0021) and the payment events", () => {
+  it("C21 (A8): subscribes exactly to the loan disbursement events (ADR-0022) and the payment events", () => {
     expect(treasuryLedgerConsumer.name).toBe("treasury-ledger");
     expect([...treasuryLedgerConsumer.eventTypes].sort()).toEqual([
       "LoanActivated",
@@ -349,7 +349,7 @@ describe("treasury-ledger: tipos ignorados e payload inválido (E12-F01 C21, C22
   });
 });
 
-// ADR-0021: edição de contrato ativo. Cada evento leva os próprios números, então a soma não depende da ordem.
+// ADR-0022: edição de contrato ativo. Cada evento leva os próprios números, então a soma não depende da ordem.
 const OTHER_ACCOUNT = uuid(8);
 
 const disbursementReversed = (accountId: string, principalCents: number) => ({
@@ -376,7 +376,7 @@ async function loanBalanceByAccount(): Promise<Record<string, number>> {
   return Object.fromEntries(result.rows.map((row) => [row.account_id, row.total]));
 }
 
-describe("treasury-ledger: edição de contrato ativo (ADR-0021)", () => {
+describe("treasury-ledger: edição de contrato ativo (ADR-0022)", () => {
   beforeEach(async () => {
     await client.query("insert into treasury.accounts (id, name, active) values ($1, 'Outra conta', true)", [
       OTHER_ACCOUNT,

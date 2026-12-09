@@ -55,7 +55,7 @@ export async function updateLoanAction(id: string, version: number, input: unkno
   }
 }
 
-/** Edita o contrato ativo sem pagamento (ADR-0021): parcelas e Caixa são refeitos; `version` vai em If-Match. */
+/** Edita o contrato ativo sem pagamento (ADR-0022): parcelas e Caixa são refeitos; `version` vai em If-Match. */
 export async function amendLoanAction(id: string, version: number, input: unknown): Promise<LoanActionResult> {
   const check = checkAmendLoan(input);
   if (!check.ok) return invalid(check.fieldErrors);

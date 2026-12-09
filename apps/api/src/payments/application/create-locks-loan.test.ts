@@ -6,7 +6,7 @@ import { migratedTestDb } from "../../db/test-db";
 import { loadLoanForPayment } from "../../lending/public/loan-for-payment";
 import { PaymentsService } from "./payments-service";
 
-// ADR-0021: registrar pagamento trava o contrato na transação que grava o pagamento. Assim a edição de contrato
+// ADR-0022: registrar pagamento trava o contrato na transação que grava o pagamento. Assim a edição de contrato
 // ativo (que trava o mesmo contrato e então procura pagamentos) ou vê o pagamento e recusa, ou vem antes dele.
 vi.mock("../../lending/public/loan-for-payment", async (importOriginal) => {
   const original = await importOriginal<typeof import("../../lending/public/loan-for-payment")>();
@@ -50,7 +50,7 @@ afterAll(async () => {
   await client.close();
 });
 
-describe("PaymentsService.create: trava do contrato (ADR-0021)", () => {
+describe("PaymentsService.create: trava do contrato (ADR-0022)", () => {
   it("reads the loan FOR UPDATE before the payment row is written", async () => {
     const payment = await new PaymentsService(db).create(
       { loanId: LOAN, accountId: ACCOUNT, paidAt: "2026-11-25", amountCents: 50000, method: "CASH" },

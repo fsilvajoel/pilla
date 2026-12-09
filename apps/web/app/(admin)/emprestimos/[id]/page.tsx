@@ -20,7 +20,7 @@ export default async function ContratoPage({
   });
   const draft = canActivate(loan.status) || canCancel(loan.status);
   const accounts = draft ? (await listAccounts()).items : [];
-  // Contrato ativo: a API diz se dá para editar (sem pagamento) e o motivo quando não dá (ADR-0021).
+  // Contrato ativo: a API diz se dá para editar (sem pagamento) e o motivo quando não dá (ADR-0022).
   const amendment = canAmend(loan.status) ? await getLoanAmendment(loan.id) : null;
   return (
     <LoanDetailView loan={loan} amendment={amendment}>

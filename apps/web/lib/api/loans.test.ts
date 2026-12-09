@@ -173,7 +173,7 @@ describe("lending client", () => {
   });
 });
 
-describe("lending client: edição de contrato ativo (ADR-0021)", () => {
+describe("lending client: edição de contrato ativo (ADR-0022)", () => {
   it("getLoanAmendment lê se pode editar; amendLoan manda POST /amend com If-Match", async () => {
     respond({ allowed: false, block: "HAS_PAYMENTS", detail: "Tem pagamento.", accountId: ID });
     const answer = await getLoanAmendment(ID);

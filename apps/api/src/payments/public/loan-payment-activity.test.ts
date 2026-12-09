@@ -3,7 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { migratedTestDb, type MigratedTestDb } from "../../db/test-db";
 import { loanPaymentActivity } from "./loan-payment-activity";
 
-// ADR-0021: a edição de contrato ativo pergunta a payments se o contrato já tem pagamento ou cobrança Pix.
+// ADR-0022: a edição de contrato ativo pergunta a payments se o contrato já tem pagamento ou cobrança Pix.
 const LOAN_ID = "01970000-0000-7000-8000-0000000000a1";
 const OTHER_LOAN_ID = "01970000-0000-7000-8000-0000000000a2";
 const PERSON_ID = "01970000-0000-7000-8000-0000000000c1";
@@ -43,7 +43,7 @@ async function addPixCharge(loanId: string): Promise<void> {
   );
 }
 
-describe("loanPaymentActivity (ADR-0021)", () => {
+describe("loanPaymentActivity (ADR-0022)", () => {
   it("is zero for a loan with no payment and no Pix charge", async () => {
     await addPayment(OTHER_LOAN_ID, "CONFIRMED");
     await addPixCharge(OTHER_LOAN_ID);
