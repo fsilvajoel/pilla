@@ -55,6 +55,7 @@ para cá.
 | DEC-E12-02 | decisão | E12 / E12-F05, E12-F06 | E2E da E12-F06 deixado de fora | fechado | Joel (PM) | nenhum nos docs | [DEC-E12-02.md](DEC-E12-02.md) |
 | DEC-E16-01 | decisão | E16 / E16-F02 | Colunas do CSV da planilha e rejeição de linha (E16-T03) | fechado | Joel (PM) | a) colunas sugeridas em `E16.md` D3; rejeitar só sem nome, valor ou data | [DEC-E16-01.md](DEC-E16-01.md) |
 | DEC-E16-02 | decisão | E16 / E16-F04 | Evitar duplicidade na importação (E16-T04) | fechado | Joel (PM) | a) nunca casar por nome com pessoa existente | [DEC-E16-02.md](DEC-E16-02.md) |
+| DEC-E10-06 | decisão | cancelamento de contrato (ADR-0025) | Quais contratos cancelar e o que fazer com aviso em conferência | aguardando-joel | Joel | b) ACTIVE e PAID_OFF sem origem nem sucessor; rejeitar avisos em conferência | [DEC-E10-06.md](DEC-E10-06.md) |
 | DEC-E16-03 | decisão | E16 / E16-F03 | Número do contrato importado (E16-T05) | fechado | Joel (PM) | a) sequência anual do ano de `data_contrato` | [DEC-E16-03.md](DEC-E16-03.md) |
 | DEC-E16-04 | decisão | E16 / E16-F03 | Método e data do pagamento consolidado importado (E16-T06) | fechado | Joel (PM) | a) `CASH`; sem data, hoje com motivo `PAID_DATE_MISSING` | [DEC-E16-04.md](DEC-E16-04.md) |
 | DEC-E16-05 | decisão | E16 / E16-F02 | Tolerância do cronograma da planilha (E16-T07) | fechado | Joel (PM) | a) 0 centavo | [DEC-E16-05.md](DEC-E16-05.md) |

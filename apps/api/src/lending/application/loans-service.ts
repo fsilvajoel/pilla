@@ -6,12 +6,14 @@ import {
   loanActivatedV1,
   loanAmendedV1,
   loanAmendmentResponse,
+  loanCancellationResponse,
   loanDisbursementReversedV1,
   loanRenegotiatedV1,
   loanRenewedV1,
   loanWrittenOffV1,
   type ActivateLoanRequest,
   type AmendLoanRequest,
+  type CancelLoanRequest,
   type RenegotiateLoanRequest,
   type RenewLoanRequest,
   type CreateLoanRequest,
@@ -22,6 +24,7 @@ import {
   payoffQuoteResponse,
   type DefaultTermsResponse,
   type LoanAmendmentResponse,
+  type LoanCancellationResponse,
   type LoanDetailResponse,
   type LoanListResponse,
   type LoanStanding,
@@ -50,6 +53,10 @@ import {
 } from "../infra/loan-repository";
 import type { DefaultTermsRow, InstallmentRow, LoanRow } from "../infra/schema";
 import { amendBlockOf, type LoanAmendBlock } from "../domain/loan-amendment";
+import { cancelBlockOf } from "../domain/loan-cancellation";
+import { cancelLoanPayments, paymentsToCancel } from "../../payments/public/cancel-loan-payments";
+import { ledgerEntriesOfLoan } from "../../treasury/public/loan-ledger-entries";
+import { CANCEL_BLOCK_DETAIL } from "./cancel-messages";
 import { AMEND_BLOCK_DETAIL } from "./amend-messages";
 import { todayInBrasilia } from "./today";
 import { assessLoan, quotePayoff, rolloverFigures, type LoanAssessment } from "./loan-assessment";
@@ -389,6 +396,85 @@ export class LoansService {
 
   async cancel(id: string, expectedVersion: number | null, actor: RequestActor): Promise<LoanDraftResponse> {
     return this.inDraft(actor, id, expectedVersion, "loan.cancelled", (store) => store.cancel(id));
+  }
+
+  /**
+   * Cancela contrato ativo ou quitado lançado por engano (ADR-0025), numa única transação com o contrato travado:
+   * estorna os pagamentos, devolve o desembolso ao Caixa (mesmo evento da edição, ADR-0022) e marca CANCELLED com o
+   * motivo. Nada é apagado. Cancelar de novo recusa com 422, sem outro estorno.
+   */
+  async cancelContract(
+    id: string,
+    expectedVersion: number | null,
+    request: CancelLoanRequest,
+    actor: RequestActor,
+  ): Promise<LoanDraftResponse> {
+    return loanRepository(this.db).inTransaction(async (store, tx) => {
+      const current = await store.findForUpdate(id);
+      if (current === null) throw new ProblemException("NOT_FOUND", NOT_FOUND_DETAIL);
+      if (expectedVersion === null || expectedVersion !== current.version) {
+        throw new ProblemException("VERSION_CONFLICT", "Versão desatualizada.");
+      }
+      const block = cancelBlockOf({
+        status: current.status,
+        originLoanId: current.originLoanId,
+        successorCount: await store.countSuccessors(id),
+      });
+      if (block !== null) throw new ProblemException("LOAN_NOT_CANCELLABLE", CANCEL_BLOCK_DETAIL[block]);
+      const now = new Date();
+      await cancelLoanPayments(tx, { loanId: id, reason: request.reason, actor, now });
+      const cancelled = await store.cancelContract(id, request.reason);
+      await store.audit({
+        ...auditEntry(actor, "loan.cancelled_contract", id, current, cancelled, now),
+        after: { ...toResponse(cancelled), reason: request.reason },
+      });
+      await store.outbox(
+        loanDisbursementReversedV1.parse({
+          id: newId(),
+          type: "LoanDisbursementReversed",
+          version: 1,
+          occurredAt: now.toISOString(),
+          aggregateId: id,
+          payload: {
+            loanId: id,
+            accountId: current.accountId,
+            principalCents: current.principalCents,
+            reversedAt: todayInBrasilia(now),
+          },
+        }),
+      );
+      return toResponse(cancelled);
+    });
+  }
+
+  /** Se o contrato pode ser cancelado e o que será estornado: pagamentos, lançamentos do Caixa e desembolso (ADR-0025). */
+  async cancellation(id: string): Promise<LoanCancellationResponse> {
+    const loan = await this.requireLoan(id);
+    const block = cancelBlockOf({
+      status: loan.status,
+      originLoanId: loan.originLoanId,
+      successorCount: await loanRepository(this.db).inTransaction((store) => store.countSuccessors(id)),
+    });
+    if (block !== null) {
+      return loanCancellationResponse.parse({
+        allowed: false,
+        block,
+        detail: CANCEL_BLOCK_DETAIL[block],
+        payments: [],
+        ledgerEntries: [],
+        disbursement: null,
+      });
+    }
+    const toReverse = await paymentsToCancel(this.db, id);
+    const confirmed = toReverse.filter((payment) => payment.status === "CONFIRMED").map((payment) => payment.id);
+    return loanCancellationResponse.parse({
+      allowed: true,
+      block: null,
+      detail: null,
+      payments: toReverse,
+      ledgerEntries: await ledgerEntriesOfLoan(this.db, id, confirmed),
+      disbursement: { accountId: loan.accountId, principalCents: loan.principalCents },
+    });
   }
 
   // Ativa o DRAFT (E10-F04): parcelas pelo @pilla/finance, evento no outbox e, em renovação ou renegociação,

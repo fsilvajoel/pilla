@@ -105,7 +105,7 @@ function lockConfirmedPayment(
   });
 }
 
-function auditSnapshot(row: PaymentRow): Record<string, unknown> {
+export function auditSnapshot(row: PaymentRow): Record<string, unknown> {
   return {
     id: row.id,
     loanId: row.loanId,
@@ -121,7 +121,7 @@ function auditSnapshot(row: PaymentRow): Record<string, unknown> {
   };
 }
 
-function auditOf(
+export function auditOf(
   actor: RequestActor,
   row: PaymentRow,
   at: Date,

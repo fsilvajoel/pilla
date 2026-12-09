@@ -25,6 +25,7 @@ export * from "./api/access/portal-session";
 export * from "./api/access/portal-loans";
 export * from "./api/lending/activate-loan";
 export * from "./api/lending/amend-loan";
+export * from "./api/lending/cancel-loan";
 export * from "./api/lending/write-off-loan";
 export * from "./api/lending/renew-loan";
 export * from "./api/lending/renegotiate-loan";

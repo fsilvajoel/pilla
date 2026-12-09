@@ -1,6 +1,7 @@
 import {
   activateLoanRequest,
   amendLoanRequest,
+  cancelLoanRequest,
   createLoanRequest,
   renegotiateLoanRequest,
   renewLoanRequest,
@@ -8,6 +9,7 @@ import {
   writeOffLoanRequest,
   type ActivateLoanRequest,
   type AmendLoanRequest,
+  type CancelLoanRequest,
   type CreateLoanRequest,
   type LoanStatus,
   type RenegotiateLoanRequest,
@@ -46,6 +48,11 @@ export function canAmend(status: LoanStatus): boolean {
   return status === "ACTIVE";
 }
 
+/** Cancelar contrato por cadastro errado (ADR-0025): ACTIVE ou PAID_OFF; a API confere o resto e explica o bloqueio. */
+export function canCancelContract(status: LoanStatus): boolean {
+  return status === "ACTIVE" || status === "PAID_OFF";
+}
+
 /** Só renderiza o link de pagamento em contrato ACTIVE. */
 export function canRegisterPayment(status: LoanStatus): boolean {
   return status === "ACTIVE";
@@ -81,6 +88,12 @@ export function toAmendActionError(error: unknown): Extract<LoanActionResult, { 
   return result.code === "LOAN_NOT_EDITABLE" ? result : toLoanActionError(error);
 }
 
+/** Erro do cancelamento de contrato (ADR-0025): no bloqueio (LOAN_NOT_CANCELLABLE) a tela mostra o `detail` da API. */
+export function toCancelContractError(error: unknown): Extract<LoanActionResult, { ok: false }> {
+  const result = toActionError(error);
+  return result.code === "LOAN_NOT_CANCELLABLE" ? result : toLoanActionError(error);
+}
+
 function fieldErrorsOf(
   issues: readonly { readonly path: readonly PropertyKey[]; readonly message: string }[],
 ): Record<string, string> {
@@ -112,6 +125,13 @@ export function checkUpdateLoan(input: unknown): Checked<UpdateLoanRequest> {
 
 export function checkAmendLoan(input: unknown): Checked<AmendLoanRequest> {
   const parsed = amendLoanRequest.safeParse(input);
+  return parsed.success
+    ? { ok: true, data: parsed.data }
+    : { ok: false, fieldErrors: fieldErrorsOf(parsed.error.issues) };
+}
+
+export function checkCancelLoan(input: unknown): Checked<CancelLoanRequest> {
+  const parsed = cancelLoanRequest.safeParse(input);
   return parsed.success
     ? { ok: true, data: parsed.data }
     : { ok: false, fieldErrors: fieldErrorsOf(parsed.error.issues) };

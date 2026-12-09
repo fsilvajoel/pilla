@@ -7,6 +7,8 @@ import { ApiProblem } from "./problem";
 import {
   activateLoan,
   amendLoan,
+  cancelLoanContract,
+  getLoanCancellation,
   getLoanAmendment,
   cancelLoan,
   createLoanDraft,
@@ -185,5 +187,27 @@ describe("lending client: edição de contrato ativo (ADR-0022)", () => {
     expect(last().init.method).toBe("POST");
     expect(last().init.headers).toMatchObject({ "if-match": "3" });
     expect(last().init.body).toBe(JSON.stringify({ principalCents: 90000 }));
+  });
+});
+
+describe("lending client: cancelamento de contrato (ADR-0025)", () => {
+  it("getLoanCancellation lê a pré-visualização; cancelLoanContract manda POST /cancellation com If-Match", async () => {
+    respond({
+      allowed: true,
+      block: null,
+      detail: null,
+      payments: [],
+      ledgerEntries: [],
+      disbursement: { accountId: ID, principalCents: 300000 },
+    });
+    const answer = await getLoanCancellation(ID);
+    expect(answer.disbursement?.principalCents).toBe(300000);
+    expect(last().url).toBe(`http://api.test/loans/${ID}/cancellation`);
+    respond({ ...draft, status: "CANCELLED", accountId: ID, disbursedAt: "2026-11-20", version: 4 });
+    await cancelLoanContract(ID, 3, { reason: "duplicado" });
+    expect(last().url).toBe(`http://api.test/loans/${ID}/cancellation`);
+    expect(last().init.method).toBe("POST");
+    expect(last().init.headers).toMatchObject({ "if-match": "3" });
+    expect(last().init.body).toBe(JSON.stringify({ reason: "duplicado" }));
   });
 });

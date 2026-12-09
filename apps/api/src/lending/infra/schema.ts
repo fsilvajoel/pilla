@@ -58,6 +58,8 @@ export const loans = lending.table(
     gracePeriodDays: integer("grace_period_days").notNull(),
     roundingStepCents: cents("rounding_step_cents").notNull(),
     writeOffReason: text("write_off_reason"),
+    // Motivo do cancelamento de contrato ativo (ADR-0025); a data é `status_changed_at`.
+    cancelReason: text("cancel_reason"),
     // Nunca exposto no portal do cliente (RFC-005 §4).
     internalNotes: text("internal_notes"),
     statusChangedAt: instant("status_changed_at").notNull().defaultNow(),
