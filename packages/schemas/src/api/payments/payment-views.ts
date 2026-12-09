@@ -35,6 +35,9 @@ export const paymentListItemSchema = z.strictObject({
   /** txid da cobrança Pix do aviso, para achar no extrato; nulo fora do portal. */
   txid: pixTxidSchema.nullable(),
   isRecovery: z.boolean(),
+  /** RF-24: desconto concedido na quitação (0 sem desconto) e o motivo (nulo sem desconto). */
+  discountCents: centsSchema,
+  discountReason: z.string().nullable(),
   /** Versão para o `If-Match` de confirmar, rejeitar e estornar. */
   version: z.int().positive(),
   createdAt: instantSchema,

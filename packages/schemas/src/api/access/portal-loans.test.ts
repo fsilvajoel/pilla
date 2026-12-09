@@ -20,6 +20,7 @@ const detail = {
   principalCents: 500000,
   totalCents: 575000,
   paidCents: 115000,
+  discountCents: 0,
   outstandingCents: 460000,
   lateChargesCents: 0,
   nextInstallment: { number: 2, dueDate: "2027-01-14", amountCents: 115000 },

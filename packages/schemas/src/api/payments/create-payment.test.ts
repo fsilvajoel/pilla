@@ -49,6 +49,34 @@ describe("createPaymentRequest (RFC-004 §3, E11 D2)", () => {
   });
 });
 
+describe("createPaymentRequest: discount (RF-24, RN-D06, D-11)", () => {
+  const discount = { discountCents: 20000, discountReason: "Quitação antecipada combinada com o cliente" };
+
+  it("accepts a discount with its reason and trims the reason", () => {
+    const parsed = createPaymentRequest.safeParse({ ...payment, ...discount, discountReason: "  motivo  " });
+    expect(parsed.success).toBe(true);
+    expect(parsed.data?.discountReason).toBe("motivo");
+  });
+
+  it("refuses discountCents without a reason and a reason without discountCents", () => {
+    expect(createPaymentRequest.safeParse({ ...payment, discountCents: 20000 }).success).toBe(false);
+    expect(createPaymentRequest.safeParse({ ...payment, discountReason: "motivo" }).success).toBe(false);
+  });
+
+  it.each([0, -1, 1.5, "100"])("refuses discountCents = %j", (discountCents) => {
+    expect(createPaymentRequest.safeParse({ ...payment, ...discount, discountCents }).success).toBe(false);
+  });
+
+  it.each(["", "   ", "x".repeat(201)])("refuses the reason %j", (discountReason) => {
+    expect(createPaymentRequest.safeParse({ ...payment, ...discount, discountReason }).success).toBe(false);
+  });
+
+  it("accepts a reason of exactly 200 characters", () => {
+    const discountReason = "x".repeat(200);
+    expect(createPaymentRequest.safeParse({ ...payment, ...discount, discountReason }).success).toBe(true);
+  });
+});
+
 describe("paymentFieldsSchema (the web form uses it, E11-F02)", () => {
   it("C31 (A20): has the same five fields as the request, with accountId instead of destinationKey", () => {
     expect(paymentFieldsSchema.safeParse(payment).success).toBe(true);

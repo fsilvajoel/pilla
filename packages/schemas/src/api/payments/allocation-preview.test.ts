@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allocationPreviewResponse } from "./allocation-preview";
+import { allocationPreviewRequest, allocationPreviewResponse } from "./allocation-preview";
 
 const LOAN = "01936f8e-7b2c-7cde-8f00-000000000011";
 
@@ -32,6 +32,10 @@ const preview = {
   outstandingBeforeCents: 613500,
   outstandingAfterCents: 463500,
   paysOff: false,
+  discountCents: 0,
+  discountAllocations: [],
+  totalDueCents: 613500,
+  maxDiscountCents: 150000,
 };
 
 const deferred = {
@@ -42,6 +46,8 @@ const deferred = {
   totals: { lateChargesCents: 0, interestCents: 0, principalCents: 0 },
   outstandingBeforeCents: null,
   outstandingAfterCents: null,
+  totalDueCents: null,
+  maxDiscountCents: null,
 };
 
 describe("allocationPreviewResponse (E11-F01, A12 to A14)", () => {
@@ -88,6 +94,25 @@ describe("allocationPreviewResponse (E11-F01, A12 to A14)", () => {
     const incomplete: Record<string, unknown> = { ...preview };
     delete incomplete.paysOff;
     expect(allocationPreviewResponse.safeParse(incomplete).success).toBe(false);
-    expect(allocationPreviewResponse.safeParse({ ...preview, discountCents: 0 }).success).toBe(false);
+    expect(allocationPreviewResponse.safeParse({ ...preview, unknownKey: 0 }).success).toBe(false);
+  });
+
+  it("RF-24: accepts a discount that adds up to discountAllocations and refuses one that does not", () => {
+    const row = { installmentNumber: 2, dueDate: "2026-10-20", lateChargesCents: 500, interestCents: 19500 };
+    const discounted = { ...preview, discountCents: 20000, discountAllocations: [row] };
+    expect(allocationPreviewResponse.safeParse(discounted).success).toBe(true);
+    expect(allocationPreviewResponse.safeParse({ ...discounted, discountCents: 20001 }).success).toBe(false);
+  });
+});
+
+describe("allocationPreviewRequest: discount", () => {
+  const request = { loanId: LOAN, amountCents: 100, paidAt: "2026-11-20" };
+
+  it("accepts an optional positive discountCents and refuses zero, negative and fractional", () => {
+    expect(allocationPreviewRequest.safeParse(request).success).toBe(true);
+    expect(allocationPreviewRequest.safeParse({ ...request, discountCents: 5 }).success).toBe(true);
+    for (const discountCents of [0, -1, 1.5]) {
+      expect(allocationPreviewRequest.safeParse({ ...request, discountCents }).success).toBe(false);
+    }
   });
 });

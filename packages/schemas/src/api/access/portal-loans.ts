@@ -61,6 +61,8 @@ export const portalLoanDetailResponse = z.strictObject({
   principalCents: centsSchema,
   totalCents: centsSchema,
   paidCents: centsSchema,
+  /** RF-24: desconto concedido na quitação; sem o motivo (observação interna, RF-63). */
+  discountCents: centsSchema,
   outstandingCents: centsSchema,
   lateChargesCents: centsSchema,
   nextInstallment: portalNextInstallment.nullable(),

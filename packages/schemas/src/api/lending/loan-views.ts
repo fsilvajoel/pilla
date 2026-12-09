@@ -80,6 +80,8 @@ export const loanDetailResponse = z.strictObject({
   totalCents: centsSchema,
   interestCents: centsSchema,
   paidCents: centsSchema,
+  /** RF-24: Σ descontos confirmados e não estornados; `paidCents` continua só dinheiro (ADR-0024). */
+  discountCents: centsSchema,
   outstandingCents: centsSchema,
   installments: z.array(loanInstallmentSchema),
 });
