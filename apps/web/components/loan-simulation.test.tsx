@@ -155,9 +155,8 @@ describe("LoanSimulation", () => {
     expect(await alertOutcome()).toEqual(ALERT_ONLY);
   });
 
-  it("DEF-021: amount '500000' (caixa: 5.000,00) and rate '6.33' typed without the canonical format give the RFC-004 result", async () => {
-    // A máscara de moeda (lib/currency-input.ts) entra pela direita: "5000" vira "50,00", então o valor de 5.000,00 é digitado como "500000".
-    simulateWith({ ...rfcExample, amount: "500000", monthlyRate: "6.33" });
+  it("DEF-021: amount '5000' and rate '6.33' typed without the canonical format give the RFC-004 result", async () => {
+    simulateWith({ ...rfcExample, amount: "5000", monthlyRate: "6.33" });
 
     expect(new Map(await summaryPairs()).get("Total a receber")).toBe("R$ 6.900,00");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
