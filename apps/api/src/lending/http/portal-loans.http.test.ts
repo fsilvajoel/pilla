@@ -65,6 +65,7 @@ const DETAIL_KEYS = [
   "lateChargesCents",
   "loanNumber",
   "nextInstallment",
+  "openEnded",
   "outstandingCents",
   "paidCents",
   "payments",

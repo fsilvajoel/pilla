@@ -48,11 +48,13 @@ describe("lending.loans (RFC-005 §4)", () => {
       "created_at timestamp with time zone not null default now()",
       "disbursed_at date null",
       "first_due_date date not null",
+      "fixed_installment_cents bigint null",
       "frequency_interval integer not null",
       "frequency_unit text not null",
       "grace_period_days integer not null",
       "id uuid not null",
       "installment_count integer null",
+      "interest_base text null",
       "internal_notes text null",
       "late_fee_bps integer not null",
       "late_interest_monthly_bps integer not null",
@@ -106,7 +108,16 @@ describe("lending.loans (RFC-005 §4)", () => {
   );
 
   it("accepts an INTEREST_ONLY loan without installment_count", async () => {
-    expect((await add({ type: "INTEREST_ONLY", installment_count: null })).affectedRows).toBe(1);
+    expect(
+      (
+        await add({
+          type: "INTEREST_ONLY",
+          installment_count: null,
+          fixed_installment_cents: 60000,
+          interest_base: "BASE_DEBT",
+        })
+      ).affectedRows,
+    ).toBe(1);
   });
 
   it.each(["INSTALLMENT", "SINGLE_PAYMENT", "CUSTOM"])("requires installment_count in the type %s", async (type) => {

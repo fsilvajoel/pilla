@@ -5,6 +5,7 @@ import {
   createLoanRequest,
   idSchema,
   payoffQuoteQuery,
+  prepaymentQuoteQuery,
   renegotiateLoanRequest,
   renewLoanRequest,
   updateLoanRequest,
@@ -17,6 +18,8 @@ import {
   type LoanListResponse,
   type PayoffQuoteQuery,
   type PayoffQuoteResponse,
+  type PrepaymentQuoteQuery,
+  type PrepaymentQuoteResponse,
   type RenegotiateLoanRequest,
   type RenewLoanRequest,
   type UpdateLoanRequest,
@@ -77,6 +80,14 @@ export class LoansController {
     @Query(new ZodValidationPipe<PayoffQuoteQuery>(payoffQuoteQuery)) query: PayoffQuoteQuery,
   ): Promise<PayoffQuoteResponse> {
     return this.service.payoffQuote(id, query.date);
+  }
+
+  @Get(":id/prepayment-quote")
+  prepaymentQuote(
+    @Param("id", new ZodValidationPipe<string>(idSchema)) id: string,
+    @Query(new ZodValidationPipe<PrepaymentQuoteQuery>(prepaymentQuoteQuery)) query: PrepaymentQuoteQuery,
+  ): Promise<PrepaymentQuoteResponse> {
+    return this.service.prepaymentQuote(id, query.amountCents, query.date);
   }
 
   @Post()

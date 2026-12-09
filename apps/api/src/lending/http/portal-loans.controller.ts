@@ -1,5 +1,12 @@
-import { Controller, Get, Inject, Param, UseGuards } from "@nestjs/common";
-import type { PortalLoanDetailResponse, PortalLoanListResponse } from "@pilla/schemas";
+import { Controller, Get, Inject, Param, Query, UseGuards } from "@nestjs/common";
+import {
+  portalPrepaymentQuoteQuery,
+  type PortalLoanDetailResponse,
+  type PortalLoanListResponse,
+  type PortalPrepaymentQuoteQuery,
+  type PortalPrepaymentQuoteResponse,
+} from "@pilla/schemas";
+import { ZodValidationPipe } from "../../core/http/zod-validation.pipe";
 import { Public } from "../../core/http/public";
 import { PortalPerson, type PortalActor } from "../../access/public/portal-person";
 import { PortalSessionGuard } from "../../access/public/portal-session.guard";
@@ -20,6 +27,16 @@ export class PortalLoansController {
   @Get()
   list(@PortalPerson() person: PortalActor): Promise<PortalLoanListResponse> {
     return this.service.list(person.personId);
+  }
+
+  @Get(":id/prepayment-quote")
+  prepaymentQuote(
+    @PortalPerson() person: PortalActor,
+    @Param("id") id: string,
+    @Query(new ZodValidationPipe<PortalPrepaymentQuoteQuery>(portalPrepaymentQuoteQuery))
+    query: PortalPrepaymentQuoteQuery,
+  ): Promise<PortalPrepaymentQuoteResponse> {
+    return this.service.prepaymentQuote(person.personId, id, query.amountCents);
   }
 
   @Get(":id")

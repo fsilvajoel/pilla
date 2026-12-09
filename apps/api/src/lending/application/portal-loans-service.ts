@@ -1,21 +1,25 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { isoDate } from "@pilla/finance";
+import { AllocationError, isoDate } from "@pilla/finance";
 import {
   idSchema,
   portalLoanDetailResponse,
   portalLoanListResponse,
+  type PortalPrepaymentQuoteResponse,
   type PortalLoanDetailResponse,
   type PortalLoanListItem,
   type PortalLoanListResponse,
+  type PortalOpenEnded,
   type PortalSituation,
 } from "@pilla/schemas";
 import { ProblemException } from "../../core/http/problem-exception";
 import { DATABASE, type Database } from "../../db/database";
-import { confirmedAllocationsByLoan } from "../../payments/public/confirmed-allocations";
+import { confirmedAllocationsByLoan, confirmedPrepaymentsByLoan } from "../../payments/public/confirmed-allocations";
 import { confirmedPaymentsOfLoan } from "../../payments/public/loan-payments";
 import { selectInstallmentsByLoan, selectPortalLoan, selectPortalLoans } from "../infra/loan-queries";
-import type { LoanRow } from "../infra/schema";
+import type { InstallmentRow, LoanRow } from "../infra/schema";
 import { assessLoan, type LoanAssessment } from "./loan-assessment";
+import { isOpenEnded } from "./open-ended";
+import { openEndedDetailOf, portalPrepaymentQuoteOf } from "./open-ended-view";
 import { todayInBrasilia } from "./today";
 
 // Igual para "não é seu", "não existe" e "não é um id": o corpo não pode dizer qual (E15 D10).
@@ -46,7 +50,8 @@ export class PortalLoansService {
     const items: PortalLoanListItem[] = [];
     for (const loan of loans) {
       const allocations = await confirmedAllocationsByLoan(this.db, loan.id);
-      const assessment = assessLoan(loan, installments.get(loan.id) ?? [], allocations, today);
+      const prepayments = isOpenEnded(loan) ? await confirmedPrepaymentsByLoan(this.db, loan.id) : [];
+      const assessment = assessLoan(loan, installments.get(loan.id) ?? [], allocations, today, prepayments);
       items.push({
         id: loan.id,
         loanNumber: loan.loanNumber,
@@ -64,7 +69,8 @@ export class PortalLoansService {
     if (loan === null) throw new ProblemException("NOT_FOUND", NOT_FOUND_DETAIL);
     const installments = (await selectInstallmentsByLoan(this.db, [loan.id])).get(loan.id) ?? [];
     const allocations = await confirmedAllocationsByLoan(this.db, loan.id);
-    const assessment = assessLoan(loan, installments, allocations, isoDate(todayInBrasilia(new Date())));
+    const prepayments = isOpenEnded(loan) ? await confirmedPrepaymentsByLoan(this.db, loan.id) : [];
+    const assessment = assessLoan(loan, installments, allocations, isoDate(todayInBrasilia(new Date())), prepayments);
     const situation = situationOf(loan, assessment);
     const next = assessment.installments.find((installment) => installment.status !== "PAID");
     const payments = await confirmedPaymentsOfLoan(this.db, loan.id);
@@ -99,6 +105,55 @@ export class PortalLoansService {
         amountCents: payment.amountCents,
         method: payment.method,
       })),
+      openEnded: this.openEndedOf(loan, installments, allocations, prepayments),
     });
+  }
+
+  // RFC-006 §3.14 item 7: só o que o cliente entende; sem `interestBase` técnico nem notas.
+  private openEndedOf(
+    loan: LoanRow,
+    rows: readonly InstallmentRow[],
+    allocations: Awaited<ReturnType<typeof confirmedAllocationsByLoan>>,
+    prepayments: Awaited<ReturnType<typeof confirmedPrepaymentsByLoan>>,
+  ): PortalOpenEnded | null {
+    if (!isOpenEnded(loan) || loan.status !== "ACTIVE") return null;
+    const view = openEndedDetailOf({ loan, rows, allocations, prepayments });
+    return {
+      fixedInstallmentCents: Number(loan.fixedInstallmentCents),
+      interestBase: loan.interestBase === "BASE_DEBT" ? "BASE_DEBT" : "CURRENT_BALANCE",
+      unscheduledPrincipalCents: view.unscheduledPrincipalCents,
+      nextInterestCents: view.nextInterestCents,
+      nextAmortizationCents: view.nextAmortizationCents,
+      projectedPayoffDate: view.projectedPayoffDate,
+      prepayments: view.prepayments.map((item) => ({
+        paidAt: item.paidAt,
+        amountCents: item.amountCents,
+        interestBeforeCents: item.interestBeforeCents,
+        interestAfterCents: item.interestAfterCents,
+      })),
+    };
+  }
+
+  /** Simula "se eu abater X" para o cliente (RFC-006 §3.14 item 1): data de hoje, sem atalhos. */
+  async prepaymentQuote(personId: string, id: string, amountCents: number): Promise<PortalPrepaymentQuoteResponse> {
+    const loan = idSchema.safeParse(id).success ? await selectPortalLoan(this.db, personId, id) : null;
+    if (loan === null) throw new ProblemException("NOT_FOUND", NOT_FOUND_DETAIL);
+    if (loan.status !== "ACTIVE" || !isOpenEnded(loan)) {
+      throw new ProblemException("PREPAYMENT_NOT_ALLOWED", "Reforço só existe em contrato ativo de juros mensais.");
+    }
+    const state = {
+      loan,
+      rows: (await selectInstallmentsByLoan(this.db, [loan.id])).get(loan.id) ?? [],
+      allocations: await confirmedAllocationsByLoan(this.db, loan.id),
+      prepayments: await confirmedPrepaymentsByLoan(this.db, loan.id),
+    };
+    try {
+      return portalPrepaymentQuoteOf(state, amountCents, isoDate(todayInBrasilia(new Date())));
+    } catch (error) {
+      if (error instanceof AllocationError && error.code === "PAYMENT_EXCEEDS_BALANCE") {
+        throw new ProblemException("PREPAYMENT_AMOUNT_OUT_OF_RANGE", "O valor passa do que falta para quitar.");
+      }
+      throw error;
+    }
   }
 }

@@ -1,7 +1,12 @@
 import { eq } from "drizzle-orm";
 import type { Database } from "../../db/database";
-import { confirmedAllocationsByLoans, type ConfirmedAllocation } from "../../payments/public/confirmed-allocations";
-import { openInstallments } from "../application/loan-assessment";
+import {
+  confirmedAllocationsByLoans,
+  confirmedPrepaymentsByLoans,
+  type ConfirmedAllocation,
+  type ConfirmedPrepayment,
+} from "../../payments/public/confirmed-allocations";
+import { openInstallments, unscheduledOf } from "../application/loan-assessment";
 import { selectActiveLoans, selectInstallmentsByLoan } from "../infra/loan-queries";
 import { loans, type InstallmentRow, type LoanRow } from "../infra/schema";
 
@@ -22,11 +27,14 @@ function loanFigures(
   loan: LoanRow,
   installmentsByLoan: Map<string, InstallmentRow[]>,
   allocationsByLoan: Map<string, ConfirmedAllocation[]>,
+  prepaymentsByLoan: Map<string, ConfirmedPrepayment[]>,
   month: PortfolioMonth,
 ): LoanFigures {
   const allocations = allocationsByLoan.get(loan.id) ?? [];
-  const items = openInstallments(installmentsByLoan.get(loan.id) ?? [], allocations);
-  let outstandingPrincipalCents = 0;
+  const rows = installmentsByLoan.get(loan.id) ?? [];
+  const items = openInstallments(rows, allocations);
+  // RN-C25: em juros mensais o principal ainda não parcelado também é principal em aberto.
+  let outstandingPrincipalCents = unscheduledOf(loan, rows, prepaymentsByLoan.get(loan.id) ?? []);
   let forecastCents = 0;
   for (const { row, open } of items) {
     const principal = Number(open.openPrincipal);
@@ -42,7 +50,8 @@ async function figuresOf(db: Database, rows: readonly LoanRow[], month: Portfoli
   const ids = rows.map((row) => row.id);
   const byLoan = await selectInstallmentsByLoan(db, ids);
   const allocations = await confirmedAllocationsByLoans(db, ids);
-  return rows.map((row) => loanFigures(row, byLoan, allocations, month));
+  const prepayments = await confirmedPrepaymentsByLoans(db, ids);
+  return rows.map((row) => loanFigures(row, byLoan, allocations, prepayments, month));
 }
 
 const sumOf = (figures: readonly LoanFigures[], pick: (figure: LoanFigures) => number): number =>

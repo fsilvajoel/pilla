@@ -12,10 +12,12 @@ import {
   type IsoDate,
   type LateTerms,
   type OpenInstallment,
+  unscheduledPrincipal,
 } from "@pilla/finance";
 import type { InstallmentStatus, LoanInstallment, LoanStanding } from "@pilla/schemas";
-import type { ConfirmedAllocation } from "../../payments/public/confirmed-allocations";
+import type { ConfirmedAllocation, ConfirmedPrepayment } from "../../payments/public/confirmed-allocations";
 import type { InstallmentRow, LoanRow } from "../infra/schema";
+import { isOpenEnded, openEndedFactsOf, openEndedTermsOf, rowsWithPending } from "./open-ended";
 
 const NO_ALLOCATION: Omit<ConfirmedAllocation, "installmentId"> = {
   principalCents: 0,
@@ -56,6 +58,19 @@ export function lateTermsOf(loan: LoanRow): LateTerms {
     graceDays: loan.gracePeriodDays,
     roundingStep: cents(BigInt(loan.roundingStepCents)),
   };
+}
+
+/**
+ * Principal que ainda não entrou em parcela (RFC-006 §3.3), em centavos: zero fora de "Juros mensais com reforço".
+ * Faz parte do saldo e da quitação (RN-C25), mas não de nenhuma parcela.
+ */
+export function unscheduledOf(
+  loan: LoanRow,
+  installmentRows: readonly InstallmentRow[],
+  prepayments: readonly ConfirmedPrepayment[],
+): number {
+  if (!isOpenEnded(loan) || loan.disbursedAt === null) return 0;
+  return Number(unscheduledPrincipal(openEndedTermsOf(loan), openEndedFactsOf(installmentRows, prepayments)));
 }
 
 /** Parcela mínima para montar o em aberto (a linha do banco e a do módulo de pagamentos servem). */
@@ -126,6 +141,7 @@ export function assessLoan(
   installmentRows: readonly InstallmentRow[],
   allocations: readonly ConfirmedAllocation[],
   today: IsoDate,
+  prepayments: readonly ConfirmedPrepayment[] = [],
 ): LoanAssessment {
   const active = loan.status === "ACTIVE";
   const terms = lateTermsOf(loan);
@@ -151,7 +167,9 @@ export function assessLoan(
       (sum, item) => sum + item.discountInterestCents + item.discountLateChargesCents,
       0,
     ),
-    outstandingCents: active ? Number(outstandingBalance(opens, terms, today)) : 0,
+    outstandingCents: active
+      ? Number(outstandingBalance(opens, terms, today)) + unscheduledOf(loan, installmentRows, prepayments)
+      : 0,
     standing: active ? loanStanding(opens, { ...terms, graceDays: 0 }, today) : null,
     nextDueDate: active ? (opens.find((open) => openAmount(open) > 0n)?.dueDate ?? null) : null,
   };
@@ -160,17 +178,21 @@ export function assessLoan(
 /** Cotação de quitação sem desconto (RN-C08): principal e juros em aberto mais os encargos na data. */
 export function quotePayoff(
   loan: LoanRow,
-  installmentRows: readonly InstallmentRow[],
+  storedRows: readonly InstallmentRow[],
   allocations: readonly ConfirmedAllocation[],
   date: IsoDate,
+  prepayments: readonly ConfirmedPrepayment[] = [],
 ): PayoffComponents {
   const terms = lateTermsOf(loan);
+  // RN-C26: em juros mensais, as parcelas devidas na data entram na quitação mesmo se ainda não foram gravadas.
+  const installmentRows = rowsWithPending(loan, storedRows, prepayments, date);
+  const unscheduled = unscheduledOf(loan, installmentRows, prepayments);
   const opens = openInstallments(installmentRows, allocations).map((item) => item.open);
   const sum = (pick: (open: OpenInstallment) => bigint): number =>
     Number(opens.reduce((total, open) => total + pick(open), 0n));
   return {
-    amountCents: Number(payoffAmount(opens, terms, date)),
-    principalCents: sum((open) => open.openPrincipal),
+    amountCents: Number(payoffAmount(opens, terms, date)) + unscheduled,
+    principalCents: sum((open) => open.openPrincipal) + unscheduled,
     interestCents: sum((open) => open.openInterest),
     lateChargesCents: sum((open) => lateChargesAt(open, terms, date)),
     maxDiscountCents: Number(maxDiscount(opens, terms, date)),
@@ -191,15 +213,17 @@ export function rolloverFigures(
   installmentRows: readonly InstallmentRow[],
   allocations: readonly ConfirmedAllocation[],
   date: IsoDate,
+  prepayments: readonly ConfirmedPrepayment[] = [],
 ): RolloverFigures {
   const terms = lateTermsOf(loan);
+  const unscheduled = unscheduledOf(loan, installmentRows, prepayments);
   const opens = openInstallments(installmentRows, allocations).map((item) => item.open);
   const sum = (pick: (open: OpenInstallment) => bigint): number =>
     Number(opens.reduce((total, open) => total + pick(open), 0n));
   return {
-    openPrincipalCents: sum((open) => open.openPrincipal),
+    openPrincipalCents: sum((open) => open.openPrincipal) + unscheduled,
     overdueInterestCents: sum((open) => (daysBetween(open.dueDate, date) > 0 ? open.openInterest : 0n)),
     lateChargesCents: sum((open) => lateChargesAt(open, terms, date)),
-    balanceCents: Number(outstandingBalance(opens, terms, date)),
+    balanceCents: Number(outstandingBalance(opens, terms, date)) + unscheduled,
   };
 }

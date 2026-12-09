@@ -13,6 +13,7 @@ const row: PaymentRow = {
   discountCents: 0,
   discountReason: null,
   method: "PIX",
+  kind: "REGULAR",
   receiptAttachmentId: null,
   pixEndToEndId: null,
   channel: "ADMIN",

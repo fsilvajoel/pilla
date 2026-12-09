@@ -20,6 +20,8 @@ export const payments = paymentsSchema.table(
     // ADR-0024: desconto na quitação (centavos) e motivo; só no canal ADMIN. Desconto não é dinheiro.
     discountCents: cents("discount_cents").notNull().default(0),
     discountReason: text("discount_reason"),
+    // RFC-006 §3.5: REGULAR = pagamento comum; PREPAYMENT = reforço (só em INTEREST_ONLY).
+    kind: text("kind").notNull().default("REGULAR"),
     method: text("method").notNull(),
     receiptAttachmentId: uuid("receipt_attachment_id"),
     pixEndToEndId: text("pix_end_to_end_id"),
@@ -53,6 +55,7 @@ export const payments = paymentsSchema.table(
       .on(t.pixEndToEndId)
       .where(sql`${t.pixEndToEndId} IS NOT NULL`),
     unique("payments_idempotency_key_key").on(t.idempotencyKey),
+    check("payments_kind_check", sql`${t.kind} IN ('REGULAR', 'PREPAYMENT')`),
     check("payments_amount_cents_check", sql`${t.amountCents} > 0`),
     check("payments_method_check", sql`${t.method} IN ('PIX', 'BOLETO', 'CASH', 'BANK_TRANSFER')`),
     check("payments_discount_cents_check", sql`${t.discountCents} >= 0`),
@@ -84,7 +87,8 @@ export const paymentAllocations = paymentsSchema.table(
       .notNull()
       .references(() => payments.id),
     loanId: uuid("loan_id").notNull(),
-    installmentId: uuid("installment_id").notNull(),
+    // Nulo = abate do principal não parcelado (RFC-006 §3.6): só principal, kind PAYMENT.
+    installmentId: uuid("installment_id"),
     lateChargesCents: cents("late_charges_cents").notNull(),
     interestCents: cents("interest_cents").notNull(),
     principalCents: cents("principal_cents").notNull(),
@@ -98,6 +102,13 @@ export const paymentAllocations = paymentsSchema.table(
       .on(t.installmentId)
       .where(sql`${t.reversedAt} IS NULL`),
     index("payment_allocations_loan_id_idx").on(t.loanId),
+    index("payment_allocations_open_prepayment_loan_id_idx")
+      .on(t.loanId)
+      .where(sql`${t.installmentId} IS NULL AND ${t.reversedAt} IS NULL`),
+    check(
+      "payment_allocations_installment_check",
+      sql`${t.installmentId} IS NOT NULL OR (${t.kind} = 'PAYMENT' AND ${t.lateChargesCents} = 0 AND ${t.interestCents} = 0 AND ${t.principalCents} > 0)`,
+    ),
     index("payment_allocations_payment_id_idx").on(t.paymentId),
     check("payment_allocations_late_charges_cents_check", sql`${t.lateChargesCents} >= 0`),
     check("payment_allocations_interest_cents_check", sql`${t.interestCents} >= 0`),
@@ -138,7 +149,7 @@ export const pixCharges = paymentsSchema.table(
       .where(sql`${t.paymentId} IS NULL`),
     index("pix_charges_person_id_charge_date_idx").on(t.personId, t.chargeDate),
     check("pix_charges_amount_cents_check", sql`${t.amountCents} > 0`),
-    check("pix_charges_option_check", sql`${t.option} IN ('NEXT_INSTALLMENT', 'OVERDUE_TOTAL')`),
+    check("pix_charges_option_check", sql`${t.option} IN ('NEXT_INSTALLMENT', 'OVERDUE_TOTAL', 'PREPAYMENT')`),
   ],
 );
 

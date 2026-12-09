@@ -13,6 +13,8 @@ export type LoanDraftChanges = Partial<
     | "principalCents"
     | "monthlyInterestRateBps"
     | "installmentCount"
+    | "fixedInstallmentCents"
+    | "interestBase"
     | "frequencyUnit"
     | "frequencyInterval"
     | "firstDueDate"

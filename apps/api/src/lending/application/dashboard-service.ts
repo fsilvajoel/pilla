@@ -10,7 +10,11 @@ import {
   type DashboardTodayResponse,
 } from "@pilla/schemas";
 import { DATABASE, type Database } from "../../db/database";
-import { confirmedAllocationsByLoan, confirmedAllocationsByLoans } from "../../payments/public/confirmed-allocations";
+import {
+  confirmedAllocationsByLoan,
+  confirmedAllocationsByLoans,
+  confirmedPrepaymentsByLoans,
+} from "../../payments/public/confirmed-allocations";
 import { listPendingReviewPayments } from "../../payments/public/pending-payments";
 import { receivedByDay } from "../../payments/public/received-by-day";
 import { findPersonNames } from "../../people/public/person-lookup";
@@ -25,6 +29,8 @@ import {
 import { lateTermsOf, openInstallments } from "./loan-assessment";
 import { groupDashboardInstallments, pendingReviewBlock, WEEK_DAYS, type DashboardLoan } from "./dashboard-today";
 import { personNameOf } from "./loans-service";
+import { isOpenEnded } from "./open-ended";
+import { dashboardOpenEndedOf } from "./open-ended-view";
 import { todayInBrasilia } from "./today";
 
 /** Bucket do domínio (bigint) para a resposta (number, exato até 2^53 centavos). */
@@ -80,6 +86,11 @@ export class DashboardService {
     const loanIds = loans.map((loan) => loan.id);
     const installmentsByLoan = await selectInstallmentsByLoan(this.db, loanIds);
     const allocationsByLoan = await confirmedAllocationsByLoans(this.db, loanIds);
+    const openEndedLoans = loans.filter(isOpenEnded);
+    const prepaymentsByLoan = await confirmedPrepaymentsByLoans(
+      this.db,
+      openEndedLoans.map((loan) => loan.id),
+    );
     const entries: PortfolioLoan[] = loans.map((loan) => ({
       terms: lateTermsOf(loan),
       opens: openInstallments(installmentsByLoan.get(loan.id) ?? [], allocationsByLoan.get(loan.id) ?? []).map(
@@ -103,6 +114,15 @@ export class DashboardService {
       averageDaysOverdue: indicators.averageDaysOverdue,
       paidOffThisMonth: { count: paidOffCount },
       endingSoon: { count: indicators.endingSoonCount, days: ENDING_SOON_DAYS },
+      openEnded: dashboardOpenEndedOf(
+        openEndedLoans.map((loan) => ({
+          loan,
+          rows: installmentsByLoan.get(loan.id) ?? [],
+          allocations: allocationsByLoan.get(loan.id) ?? [],
+          prepayments: prepaymentsByLoan.get(loan.id) ?? [],
+        })),
+        referenceDate,
+      ),
     });
   }
 

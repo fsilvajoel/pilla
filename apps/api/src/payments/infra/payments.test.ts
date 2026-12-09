@@ -40,6 +40,7 @@ describe("payments.payments (RFC-005 §5)", () => {
       "id uuid not null",
       "idempotency_key text null",
       "is_recovery boolean not null default false",
+      "kind text not null default 'REGULAR'::text",
       "loan_id uuid not null",
       "method text not null",
       "paid_at date not null",

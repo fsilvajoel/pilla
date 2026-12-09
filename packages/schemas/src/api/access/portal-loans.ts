@@ -72,6 +72,7 @@ export const portalOpenEnded = z.strictObject({
   projectedPayoffDate: isoDateSchema.nullable(),
   prepayments: z.array(portalPrepayment),
 });
+export type PortalOpenEnded = z.infer<typeof portalOpenEnded>;
 
 /** GET /portal/loans/{id} (RF-62, RFC-004 §5). */
 export const portalLoanDetailResponse = z.strictObject({

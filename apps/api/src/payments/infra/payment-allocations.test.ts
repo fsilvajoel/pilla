@@ -41,7 +41,7 @@ describe("payments.payment_allocations (RFC-005 §5)", () => {
     expect(await columnsOf(client, "payments", "payment_allocations")).toEqual([
       "created_at timestamp with time zone not null default now()",
       "id uuid not null",
-      "installment_id uuid not null",
+      "installment_id uuid null",
       "interest_cents bigint not null",
       "kind text not null default 'PAYMENT'::text",
       "late_charges_cents bigint not null",
@@ -70,6 +70,7 @@ describe("payments.payment_allocations (RFC-005 §5)", () => {
     expect(await indexesOf(client, "payments", "payment_allocations")).toEqual([
       "CREATE INDEX payment_allocations_loan_id_idx ON payments.payment_allocations USING btree (loan_id)",
       "CREATE INDEX payment_allocations_open_installment_id_idx ON payments.payment_allocations USING btree (installment_id) WHERE (reversed_at IS NULL)",
+      "CREATE INDEX payment_allocations_open_prepayment_loan_id_idx ON payments.payment_allocations USING btree (loan_id) WHERE ((installment_id IS NULL) AND (reversed_at IS NULL))",
       "CREATE INDEX payment_allocations_payment_id_idx ON payments.payment_allocations USING btree (payment_id)",
       "CREATE UNIQUE INDEX payment_allocations_pkey ON payments.payment_allocations USING btree (id)",
     ]);

@@ -1,5 +1,5 @@
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { paymentAllocations, payments } from "./schema";
 
 /**
@@ -60,6 +60,7 @@ export async function readConfirmedAllocationsForLoans(
     .where(
       and(
         inArray(paymentAllocations.loanId, [...loanIds]),
+        isNotNull(paymentAllocations.installmentId),
         isNull(paymentAllocations.reversedAt),
         eq(payments.status, "CONFIRMED"),
         isNull(payments.reversedAt),
@@ -75,6 +76,8 @@ export async function readConfirmedAllocationsForLoans(
     .orderBy(payments.paidAt, payments.id);
   const byLoan = new Map<string, Map<string, InstallmentTotals>>();
   for (const row of rows) {
+    // O filtro da consulta já tira as alocações sem parcela (reforço); o tipo ainda é anulável.
+    if (row.installmentId === null) continue;
     const byInstallment = byLoan.get(row.loanId) ?? new Map<string, InstallmentTotals>();
     const totals = byInstallment.get(row.installmentId) ?? {
       principalCents: 0,
@@ -127,4 +130,51 @@ export async function readConfirmedAllocations(
   loanId: string,
 ): Promise<ConfirmedAllocation[]> {
   return (await readConfirmedAllocationsForLoans(db, [loanId])).get(loanId) ?? [];
+}
+
+/** Reforço confirmado e não estornado: principal abatido sem parcela (RFC-006 §3.6) e o instante da confirmação. */
+export type ConfirmedPrepayment = {
+  readonly paymentId: string;
+  /** Valor do pagamento todo (parcelas vencidas + abate do não parcelado). */
+  readonly amountCents: number;
+  readonly principalCents: number;
+  readonly paidAt: string;
+  readonly confirmedAt: Date;
+};
+
+/** Por contrato, os reforços confirmados e não estornados, do mais antigo para o mais novo (`confirmed_at`). */
+export async function readConfirmedPrepaymentsForLoans(
+  db: PgDatabase<PgQueryResultHKT>,
+  loanIds: readonly string[],
+): Promise<Map<string, ConfirmedPrepayment[]>> {
+  const result = new Map<string, ConfirmedPrepayment[]>();
+  if (loanIds.length === 0) return result;
+  const rows = await db
+    .select({
+      loanId: paymentAllocations.loanId,
+      paymentId: payments.id,
+      amountCents: payments.amountCents,
+      principalCents: paymentAllocations.principalCents,
+      paidAt: payments.paidAt,
+      confirmedAt: payments.confirmedAt,
+    })
+    .from(paymentAllocations)
+    .innerJoin(payments, eq(payments.id, paymentAllocations.paymentId))
+    .where(
+      and(
+        inArray(paymentAllocations.loanId, [...loanIds]),
+        isNull(paymentAllocations.installmentId),
+        isNull(paymentAllocations.reversedAt),
+        eq(payments.status, "CONFIRMED"),
+        isNull(payments.reversedAt),
+      ),
+    )
+    .orderBy(payments.confirmedAt, payments.id);
+  for (const row of rows) {
+    // CONFIRMED sempre tem confirmed_at; o tipo da coluna é anulável.
+    if (row.confirmedAt === null) continue;
+    const { loanId, ...prepayment } = row;
+    result.set(loanId, [...(result.get(loanId) ?? []), { ...prepayment, confirmedAt: row.confirmedAt }]);
+  }
+  return result;
 }

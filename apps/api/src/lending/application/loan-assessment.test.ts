@@ -20,6 +20,8 @@ function loanRow(graceDays: number): LoanRow {
     principalCents: 120000,
     monthlyInterestRateBps: 1000,
     installmentCount: 2,
+    fixedInstallmentCents: null,
+    interestBase: null,
     frequencyUnit: "MONTH",
     frequencyInterval: 4,
     firstDueDate: "2027-02-01",

@@ -44,6 +44,9 @@ export const loans = lending.table(
     principalCents: cents("principal_cents").notNull(),
     monthlyInterestRateBps: integer("monthly_interest_rate_bps").notNull(),
     installmentCount: integer("installment_count"),
+    // RFC-006 §3.12: só em INTEREST_ONLY (parcela fixa e base do juros: CURRENT_BALANCE ou BASE_DEBT).
+    fixedInstallmentCents: cents("fixed_installment_cents"),
+    interestBase: text("interest_base"),
     frequencyUnit: text("frequency_unit").notNull(),
     frequencyInterval: integer("frequency_interval").notNull(),
     firstDueDate: date("first_due_date").notNull(),
@@ -85,6 +88,10 @@ export const loans = lending.table(
       "loans_installment_count_check",
       sql`(${t.installmentCount} IS NOT NULL AND ${t.installmentCount} >= 1) OR (${t.installmentCount} IS NULL AND ${t.type} = 'INTEREST_ONLY')`,
     ),
+    check(
+      "loans_open_ended_check",
+      sql`(${t.type} = 'INTEREST_ONLY' AND ${t.fixedInstallmentCents} IS NOT NULL AND ${t.fixedInstallmentCents} > 0 AND ${t.interestBase} IN ('CURRENT_BALANCE', 'BASE_DEBT')) OR (${t.type} <> 'INTEREST_ONLY' AND ${t.fixedInstallmentCents} IS NULL AND ${t.interestBase} IS NULL)`,
+    ),
     check("loans_frequency_unit_check", sql`${t.frequencyUnit} IN ('DAY', 'MONTH')`),
     check("loans_frequency_interval_check", sql`${t.frequencyInterval} >= 1`),
     check("loans_disbursed_at_check", sql`${t.status} IN ('DRAFT', 'CANCELLED') OR ${t.disbursedAt} IS NOT NULL`),
@@ -114,7 +121,10 @@ export const installments = lending.table(
     principalCents: cents("principal_cents").notNull(),
     interestCents: cents("interest_cents").notNull(),
     totalCents: cents("total_cents").notNull(),
-    createdAt: instant("created_at").notNull().defaultNow(),
+    // clock_timestamp(): ordena a parcela contra a confirmação de pagamento dentro da mesma transação (RFC-006 §3.13).
+    createdAt: instant("created_at")
+      .notNull()
+      .default(sql`clock_timestamp()`),
   },
   (t) => [
     unique("installments_loan_id_number_key").on(t.loanId, t.number),
