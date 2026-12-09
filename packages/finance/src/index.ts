@@ -21,3 +21,30 @@ export { lateChargesWithHistory } from "./partial-charges";
 export type { InstallmentPayment } from "./partial-charges";
 export { allocatePayoffWithDiscount, DiscountError, maxDiscount } from "./discount";
 export type { DiscountAllocation, DiscountedPayoff } from "./discount";
+export {
+  allocateOpenEndedPayment,
+  baseDebt,
+  dueOpenEndedInstallments,
+  firstPeriodInterest,
+  nextOpenEndedInstallment,
+  openEndedBalance,
+  openEndedDueDate,
+  OpenEndedError,
+  periodStart,
+  prepaymentQuote,
+  prepaymentToFinishIn,
+  projectOpenEnded,
+  unscheduledPrincipal,
+} from "./open-ended";
+export type {
+  InterestBase,
+  OpenEndedAllocation,
+  OpenEndedFacts,
+  OpenEndedPaymentInput,
+  OpenEndedProjection,
+  OpenEndedSummary,
+  OpenEndedTerms,
+  PaymentKind,
+  PrepaymentQuote,
+  PrepaymentQuoteInput,
+} from "./open-ended";

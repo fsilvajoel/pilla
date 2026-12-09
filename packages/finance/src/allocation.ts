@@ -27,7 +27,7 @@ export class AllocationError extends Error {
 const min = (a: bigint, b: bigint): bigint => (a < b ? a : b);
 
 /** Mais antiga primeiro; mesmo vencimento → menor número. */
-function byDueDate(a: OpenInstallment, b: OpenInstallment): number {
+export function byDueDate(a: OpenInstallment, b: OpenInstallment): number {
   return daysBetween(b.dueDate, a.dueDate) || a.number - b.number;
 }
 

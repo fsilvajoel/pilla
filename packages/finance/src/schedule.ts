@@ -18,10 +18,13 @@ export interface ScheduleTerms {
   readonly roundingStep: Cents;
 }
 
-/** CUSTOM não passa por aqui: as parcelas são informadas manualmente (RFC-002 §3.4). */
+/**
+ * CUSTOM não passa por aqui: as parcelas são informadas manualmente (RFC-002 §3.4).
+ * INTEREST_ONLY também não: o contrato é aberto e quem gera cada parcela é `nextOpenEndedInstallment` (RFC-006 §3.9).
+ */
 export type ScheduleInput =
   | (ScheduleTerms & { readonly type: "INSTALLMENT"; readonly count: number })
-  | (ScheduleTerms & { readonly type: "SINGLE_PAYMENT" | "INTEREST_ONLY" });
+  | (ScheduleTerms & { readonly type: "SINGLE_PAYMENT" });
 
 export interface ScheduledInstallment {
   /** 1..n */
@@ -60,7 +63,6 @@ export function periodsFor(frequency: Frequency, count: number): Periods {
  *   juros = roundToStep(simpleInterest(principal, taxa, n × fator), passo);
  *   parcela = múltiplo de passo mais próximo de (principal + juros) / n (empate sobe);
  *   principal_i = splitEvenly(principal, n)[i]; juros_i = parcela − principal_i.
- * INTEREST_ONLY: só o próximo período; juros = roundToStep(simpleInterest(principal, taxa, fator), passo), principal 0.
  * Erro se principal <= 0 ou se o arredondamento deixar juros de alguma parcela negativo.
  */
 export function generateSchedule(input: ScheduleInput): ScheduledInstallment[] {
@@ -74,10 +76,6 @@ export function generateSchedule(input: ScheduleInput): ScheduledInstallment[] {
   });
   const exactInterest = simpleInterest(input.principal, input.monthlyInterestRate, periodsFor(input.frequency, count));
   const interest = roundToStep(exactInterest, input.roundingStep);
-
-  if (input.type === "INTEREST_ONLY") {
-    return [{ number: 1, dueDate: input.firstDueDate, principal: cents(0n), interest, total: interest }];
-  }
 
   // Múltiplo de `passo` mais próximo de total/n = múltiplo de `passo × n` mais próximo de total, dividido por n.
   const n = BigInt(count);
