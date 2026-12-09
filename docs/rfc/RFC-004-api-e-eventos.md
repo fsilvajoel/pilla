@@ -49,7 +49,7 @@ Campos calculados ([ADR-0005](../adr/0005-valores-derivados.md)) aparecem nas re
 |---|---|---|
 | `GET /people?search=&limit=&cursor=` | lista/busca por nome ou CPF | RF-04 |
 | `POST /people` | cadastra | RF-01 |
-| `GET /people/{id}` | ficha (dados + resumo de contratos via consulta pública de `lending`) | RF-04 |
+| `GET /people/{id}` | ficha (dados da pessoa; a tela compõe com `GET /loans?personId=` para listar os contratos, pois `people` não depende de `lending`, ADR-0002) | RF-04 |
 | `PATCH /people/{id}` | edita | RF-01 |
 | `POST /people/{id}/addresses` · `PATCH`/`DELETE /addresses/{id}` | endereços | RF-02 |
 | `POST /people/{id}/pix-keys` · `PATCH`/`DELETE /pix-keys/{id}` | chaves PIX | RF-02 |

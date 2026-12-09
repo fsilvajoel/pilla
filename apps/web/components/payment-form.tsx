@@ -10,8 +10,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { AllocationPreviewView } from "@/components/payments/allocation-preview-view";
 import { FormField } from "@/components/shared/form-field";
+import { MoneyField } from "@/components/shared/money-field";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { paymentMethodLabel } from "@/lib/labels";
 import { toPaymentDraft } from "@/lib/payment-draft";
 import { DateField } from "@/components/shared/date-field";
@@ -201,14 +201,13 @@ export function PaymentForm({
         <FormField id="paidAt" label="Data do pagamento" {...(fieldErrors.paidAt ? { error: fieldErrors.paidAt } : {})}>
           <DateField {...register("paidAt")} />
         </FormField>
-        <FormField
+        <MoneyField
           id="amount"
           label="Valor"
           description="Em reais, ex.: 1.150,00"
           {...(fieldErrors.amountCents ? { error: fieldErrors.amountCents } : {})}
-        >
-          <Input type="text" inputMode="decimal" {...register("amount")} />
-        </FormField>
+          {...register("amount")}
+        />
         <FormField id="method" label="Método" {...(fieldErrors.method ? { error: fieldErrors.method } : {})}>
           <select className={selectClass} {...register("method")}>
             {methods.map((method) => (

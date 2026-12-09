@@ -9,7 +9,7 @@ Entra:
   - `accountId`, `from`, `to` (como recebidos, ou nulos);
   - `openingBalanceCents` = soma dos lançamentos com `entry_date < from` (0 sem `from`);
   - `closingBalanceCents` = soma dos lançamentos com `entry_date <= to` (saldo atual sem `to`);
-  - `items`: lançamentos com `from <= entry_date <= to`, ordem `entry_date`, `created_at`, `id` crescente, cada um com
+  - `items`: lançamentos com `from <= entry_date <= to`, ordem `entry_date`, `created_at`, `id` decrescente (mais recente primeiro), cada um com
     os campos de `accountEntryResponse` mais `balanceAfterCents` (saldo acumulado da conta até aquela linha, inclusive);
   - `nextCursor` (paginação da RFC-004 §2; `limit` padrão 50, máximo 200).
 - `GET /api/v1/accounts` passa a trazer `balanceCents` (soma de todos os lançamentos) em cada conta.
@@ -30,11 +30,11 @@ Fora: saldo materializado (ADR-0005: sempre derivado); extrato de várias contas
 
 ## Critérios de aceite
 
-- A1: sem filtros, o extrato traz todos os lançamentos em ordem e `balanceAfterCents` acumulado; `closingBalanceCents`
+- A1: sem filtros, o extrato traz todos os lançamentos do mais recente para o mais antigo e `balanceAfterCents` acumulado; `closingBalanceCents`
   é a soma de tudo.
 - A2: com `from` e `to`, só entram os do período; `openingBalanceCents` é a soma antes de `from`;
-  `balanceAfterCents` do primeiro item é `openingBalanceCents + amountCents`; `closingBalanceCents` é o
-  `balanceAfterCents` do último.
+  `balanceAfterCents` do lançamento mais antigo do período é `openingBalanceCents + amountCents`;
+  `closingBalanceCents` é o `balanceAfterCents` do lançamento mais recente.
 - A3: lançamentos no mesmo dia ficam na ordem de `created_at`.
 - A4: com `limit`, `nextCursor` leva à página seguinte sem repetir nem pular linha, e o saldo acumulado continua certo
   na segunda página.
