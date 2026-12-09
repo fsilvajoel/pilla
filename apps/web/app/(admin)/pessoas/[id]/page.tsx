@@ -6,6 +6,7 @@ import { PersonSheet } from "@/components/people/person-sheet";
 import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
+import { listLoans } from "@/lib/api/loans";
 import { getPerson } from "@/lib/api/people";
 import { getPortalAccess, type PortalAccessResponse } from "@/lib/api/portal-access";
 import { ApiProblem } from "@/lib/api/problem";
@@ -39,6 +40,9 @@ export default async function PessoaPage({ params }: PageProps): Promise<ReactEl
     throw error;
   }
 
+  // RF-04: a tela compõe pessoa e contratos; na API, `people` não depende de `lending` (ADR-0002).
+  const { items: loans } = await listLoans({ personId: person.id, limit: 100 });
+
   let portalAccess: PortalAccessResponse | null = null;
   try {
     portalAccess = await getPortalAccess(person.id);
@@ -59,6 +63,7 @@ export default async function PessoaPage({ params }: PageProps): Promise<ReactEl
       />
       <PersonSheet
         person={person}
+        loans={loans}
         onAddAddress={addAddressAction.bind(null, person.id)}
         onUpdateAddress={updateAddressAction}
         onDeleteAddress={deleteAddressAction}
