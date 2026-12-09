@@ -28,6 +28,8 @@ export const treasurySummaryResponse = z
     recoveredCents: balanceCentsSchema,
     lossesCents: balanceCentsSchema,
     forecastCents: balanceCentsSchema,
+    /** descontos concedidos no mês, dos pagamentos confirmados (RF-24, RN-D09); não entram no caixa */
+    discountsGrantedCents: balanceCentsSchema,
   })
   .refine(
     (summary) =>

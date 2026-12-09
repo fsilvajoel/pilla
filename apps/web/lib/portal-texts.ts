@@ -33,6 +33,7 @@ export const portalTexts = {
     outstanding: "Falta pagar",
     progressLabel: "Valor já pago",
     paidOfTotal: (paid: string, total: string): string => `${paid} pagos de ${total}`,
+    discountGranted: (discount: string): string => `Desconto na quitação ${discount}`,
   },
   situation: {
     CURRENT: "Em dia",

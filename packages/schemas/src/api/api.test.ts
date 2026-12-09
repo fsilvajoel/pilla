@@ -758,6 +758,7 @@ const cases: BodyCase[] = [
       recoveredCents: 0,
       lossesCents: 0,
       forecastCents: 0,
+      discountsGrantedCents: 0,
     },
     invalid: { month: "2027-1", committedBps: 10001, cashCents: 1.5 },
   },

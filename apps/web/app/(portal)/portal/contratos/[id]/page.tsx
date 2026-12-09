@@ -87,6 +87,7 @@ export default async function PortalLoanPage({ params }: PageProps): Promise<Rea
         situation={loan.situation}
         outstandingCents={loan.outstandingCents}
         progress={{ paidCents: loan.paidCents, totalCents: loan.totalCents }}
+        discountCents={loan.discountCents}
       >
         <Separator className="bg-accent/20" />
         <dl className="grid gap-3 sm:grid-cols-3">

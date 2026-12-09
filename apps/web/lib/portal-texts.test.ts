@@ -5,6 +5,7 @@ describe("portalTexts", () => {
   it("monta as frases com valor", () => {
     expect(portalTexts.list.contract("L-0001")).toBe("Contrato L-0001");
     expect(portalTexts.balance.paidOfTotal("R$ 1,00", "R$ 5,00")).toBe("R$ 1,00 pagos de R$ 5,00");
+    expect(portalTexts.balance.discountGranted("R$ 100,00")).toBe("Desconto na quitação R$ 100,00");
     expect(portalTexts.detail.lateCharges("R$ 1,00")).toContain("R$ 1,00");
   });
 
