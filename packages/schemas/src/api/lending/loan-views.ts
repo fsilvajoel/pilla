@@ -68,6 +68,8 @@ export const loanDetailResponse = z.strictObject({
   standing: loanStandingSchema.nullable(),
   principalCents: positiveCentsSchema,
   monthlyInterestRateBps: bpsSchema,
+  /** valor fixo da parcela quando o contrato foi feito pela parcela; nulo quando foi pela taxa */
+  installmentAmountCents: positiveCentsSchema.nullable(),
   installmentCount: z.int().positive(),
   frequency: frequencySchema,
   firstDueDate: isoDateSchema,

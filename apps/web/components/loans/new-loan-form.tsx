@@ -12,7 +12,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { validateRequiredDate, validateWholeNumber } from "@pilla/schemas";
 import { MoneyField, moneyRule } from "@/components/shared/money-field";
-import { RateField, rateRule } from "@/components/shared/rate-field";
+import { PricingFields, pricingInstallmentRule, pricingRateRule } from "@/components/shared/pricing-fields";
+import { impliedRateText } from "@/lib/simulation-form";
 import { describeNewLoanError, newLoanFormDefaults, toCreateLoanRequest, type NewLoanFormValues } from "@/lib/new-loan";
 import type { LoanActionResult } from "./loan-actions";
 import { FirstDueDateField } from "@/components/shared/first-due-date-field";
@@ -55,6 +56,7 @@ export function NewLoanForm({
     mode: "onTouched",
   });
   const firstDueDate = useWatch({ control, name: "firstDueDate" });
+  const watched = useWatch({ control });
 
   function onValid(values: NewLoanFormValues): void {
     setFormError(null);
@@ -105,11 +107,15 @@ export function NewLoanForm({
         error={errors.amount?.message}
         {...register("amount", moneyRule)}
       />
-      <RateField
-        id="monthlyRate"
-        label="Taxa ao mês (%)"
-        error={errors.monthlyRate?.message}
-        {...register("monthlyRate", rateRule)}
+      <PricingFields
+        ids={{ mode: "pricing", rate: "monthlyRate", installmentAmount: "installmentAmount" }}
+        mode={watched.pricing}
+        pricingProps={register("pricing")}
+        rateProps={register("monthlyRate", pricingRateRule)}
+        amountProps={register("installmentAmount", pricingInstallmentRule)}
+        rateError={errors.monthlyRate?.message}
+        amountError={errors.installmentAmount?.message}
+        impliedRate={impliedRateText({ ...newLoanFormDefaults(defaults), ...watched })}
       />
       <FormField id="installmentCount" label="Nº de parcelas" error={errors.installmentCount?.message}>
         <Input

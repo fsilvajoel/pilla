@@ -4,7 +4,7 @@ import type { IsoDate } from "./date";
 import { simpleInterest } from "./interest";
 import type { Periods } from "./interest";
 import type { Bps, Cents } from "./money";
-import { cents } from "./money";
+import { bps, cents } from "./money";
 import { roundToStep } from "./rounding";
 import { splitEvenly } from "./split";
 
@@ -16,6 +16,11 @@ export interface ScheduleTerms {
   readonly disbursementDate: IsoDate;
   /** passo do arredondamento comercial (RN-C03), normalmente 500n. */
   readonly roundingStep: Cents;
+  /**
+   * Valor fixo de cada parcela (contrato informado pela parcela): o total é parcela × n, sem arredondar ao passo,
+   * e a taxa só serve de referência (ver `rateFromInstallment`). Ignorado em INTEREST_ONLY.
+   */
+  readonly installmentAmount?: Cents;
 }
 
 /** CUSTOM não passa por aqui: as parcelas são informadas manualmente (RFC-002 §3.4). */
@@ -72,6 +77,7 @@ export function generateSchedule(input: ScheduleInput): ScheduledInstallment[] {
     count,
     disbursementDate: input.disbursementDate,
   });
+  const fixed = input.type === "INTEREST_ONLY" ? undefined : input.installmentAmount;
   const exactInterest = simpleInterest(input.principal, input.monthlyInterestRate, periodsFor(input.frequency, count));
   const interest = roundToStep(exactInterest, input.roundingStep);
 
@@ -81,7 +87,7 @@ export function generateSchedule(input: ScheduleInput): ScheduledInstallment[] {
 
   // Múltiplo de `passo` mais próximo de total/n = múltiplo de `passo × n` mais próximo de total, dividido por n.
   const n = BigInt(count);
-  const installment = roundToStep(cents(input.principal + interest), cents(input.roundingStep * n)) / n;
+  const installment = fixed ?? roundToStep(cents(input.principal + interest), cents(input.roundingStep * n)) / n;
   const principals = splitEvenly(input.principal, count);
 
   return pairUp(dueDates, principals).map(([dueDate, principal], index) => {
@@ -89,4 +95,24 @@ export function generateSchedule(input: ScheduleInput): ScheduledInstallment[] {
     if (installmentInterest < 0n) throw new ScheduleError("rounding left negative interest");
     return { number: index + 1, dueDate, principal, interest: cents(installmentInterest), total: cents(installment) };
   });
+}
+
+/**
+ * Taxa ao mês (bps, meio para cima) implícita em `count` parcelas de `installmentAmount`: juros = parcela × n −
+ * principal, taxa = juros ÷ (principal × períodos), com os períodos de `periodsFor` (RN-C02). Erro se principal ou
+ * n não forem positivos ou se as parcelas não cobrirem o principal.
+ */
+export function rateFromInstallment(
+  principal: Cents,
+  installmentAmount: Cents,
+  count: number,
+  frequency: Frequency,
+): Bps {
+  if (principal <= 0n || count < 1 || count % 1 !== 0) throw new ScheduleError("invalid principal or count");
+  const interest = installmentAmount * BigInt(count) - principal;
+  if (interest < 0n) throw new ScheduleError("installments do not cover the principal");
+  const periods = periodsFor(frequency, count);
+  const denominator = principal * periods.numerator * 10000n;
+  const numerator = interest * 10000n * periods.denominator * 10000n;
+  return bps((numerator + denominator / 2n) / denominator);
 }

@@ -44,6 +44,8 @@ describe("new loan form", () => {
     expect(newLoanFormDefaults(mockDefaultTerms)).toStrictEqual({
       amount: "",
       monthlyRate: "6,33",
+      pricing: "RATE",
+      installmentAmount: "",
       installmentCount: "",
       frequency: "MONTHLY",
       firstDueDate: "",
@@ -53,6 +55,32 @@ describe("new loan form", () => {
       gracePeriodDays: "0",
       internalNotes: "",
     });
+  });
+
+  it("by installment amount sends the amount and no rate", () => {
+    const noRate: Record<string, unknown> = { ...request };
+    delete noRate["monthlyInterestRateBps"];
+    expect(
+      toCreateLoanRequest({
+        ...example,
+        amount: "3.000,00",
+        pricing: "INSTALLMENT",
+        installmentAmount: "1.000,00",
+        installmentCount: "4",
+        firstDueDate: "2026-09-10",
+      }),
+    ).toStrictEqual({
+      ...noRate,
+      principalCents: 300000,
+      installmentAmountCents: 100000,
+      installmentCount: 4,
+      firstDueDate: "2026-09-10",
+    });
+  });
+
+  it("names the installment amount when the API-side validation fails on it", () => {
+    const error = new ZodError([{ code: "custom", path: ["installmentAmountCents"], message: "x" }]);
+    expect(describeNewLoanError(error)).toBe("Confira o valor da parcela.");
   });
 
   it("builds the RFC-004 example", () => {

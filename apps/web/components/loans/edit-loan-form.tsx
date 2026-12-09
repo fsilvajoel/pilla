@@ -2,7 +2,7 @@
 
 import { useState, useTransition, type ReactElement } from "react";
 import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import type { AccountSummary, LoanDetailResponse, PersonSummary } from "@pilla/schemas";
 import { FormField } from "@/components/shared/form-field";
@@ -16,7 +16,8 @@ import { DateField } from "@/components/shared/date-field";
 import { FrequencySelect } from "@/components/shared/frequency-select";
 import { validateRequiredDate, validateWholeNumber } from "@pilla/schemas";
 import { MoneyField, moneyRule } from "@/components/shared/money-field";
-import { RateField, rateRule } from "@/components/shared/rate-field";
+import { PricingFields, pricingInstallmentRule, pricingRateRule } from "@/components/shared/pricing-fields";
+import { impliedRateText } from "@/lib/simulation-form";
 
 /** Contrato ativo (ADR-0022): além do rascunho, cliente, data e conta do desembolso. */
 export type AmendOptions = {
@@ -51,8 +52,10 @@ export function EditLoanForm({ loan, onUpdate, amend }: EditLoanFormProps): Reac
   const {
     register,
     handleSubmit,
+    control,
     formState: { errors },
   } = useForm<EditLoanFormValues>({ defaultValues: editLoanFormDefaults(loan), mode: "onTouched" });
+  const watched = useWatch({ control });
   const single = loan.type === "SINGLE_PAYMENT";
 
   /** erro do campo: regra local (blur/submit) primeiro; senão o que a API devolveu para `apiName`. */
@@ -145,11 +148,19 @@ export function EditLoanForm({ loan, onUpdate, amend }: EditLoanFormProps): Reac
         {...err(errors.amount?.message, "principalCents")}
         {...register("amount", moneyRule)}
       />
-      <RateField
-        id="monthlyRate"
-        label="Taxa ao mês (%)"
-        {...err(errors.monthlyRate?.message, "monthlyInterestRateBps")}
-        {...register("monthlyRate", rateRule)}
+      <PricingFields
+        ids={{ mode: "pricing", rate: "monthlyRate", installmentAmount: "installmentAmount" }}
+        mode={watched.pricing}
+        pricingProps={register("pricing")}
+        rateProps={register("monthlyRate", pricingRateRule)}
+        amountProps={register("installmentAmount", pricingInstallmentRule)}
+        rateError={err(errors.monthlyRate?.message, "monthlyInterestRateBps").error}
+        amountError={err(errors.installmentAmount?.message, "installmentAmountCents").error}
+        impliedRate={impliedRateText({
+          ...editLoanFormDefaults(loan),
+          ...watched,
+          ...(single ? { installmentCount: "1" } : {}),
+        })}
       />
       {!single && (
         <FormField

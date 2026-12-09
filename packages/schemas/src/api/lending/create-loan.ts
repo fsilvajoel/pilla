@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { bpsSchema, idSchema, isoDateSchema, positiveCentsSchema } from "../../common";
-import { frequencySchema, loanTypeSchema } from "./simulate-loan";
+import { frequencySchema, hasRateXorInstallment, loanTypeSchema, RATE_XOR_INSTALLMENT_MESSAGE } from "./simulate-loan";
 
 /** Resposta 200 de GET /settings/default-terms (RFC-004, RF-40; RFC-005 `default_terms`). */
 export const defaultTermsResponse = z.strictObject({
@@ -21,7 +21,9 @@ export const createLoanRequest = z
     personId: idSchema,
     type: loanTypeSchema,
     principalCents: positiveCentsSchema,
-    monthlyInterestRateBps: bpsSchema,
+    monthlyInterestRateBps: bpsSchema.optional(),
+    /** valor de cada parcela, no lugar da taxa (a taxa é calculada e gravada) */
+    installmentAmountCents: positiveCentsSchema.optional(),
     installmentCount: z.int().positive(),
     frequency: frequencySchema,
     firstDueDate: isoDateSchema,
@@ -30,6 +32,7 @@ export const createLoanRequest = z
     gracePeriodDays: z.int().nonnegative(),
     internalNotes: z.string().trim().min(1).max(2000).optional(),
   })
+  .refine(hasRateXorInstallment, { message: RATE_XOR_INSTALLMENT_MESSAGE, path: ["installmentAmountCents"] })
   .refine((r) => r.type === "INSTALLMENT" || r.installmentCount === 1, {
     message: "SINGLE_PAYMENT has exactly one installment",
     path: ["installmentCount"],

@@ -34,6 +34,7 @@ const exampleLoanDetail: LoanDetailResponse = {
   lateFeeBps: 200,
   lateInterestMonthlyBps: 100,
   gracePeriodDays: 0,
+  installmentAmountCents: null,
   roundingStepCents: 500,
   totalCents: 690000,
   interestCents: 190000,

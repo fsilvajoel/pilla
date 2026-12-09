@@ -11,6 +11,8 @@ export const updateLoanRequest = z
     type: loanTypeSchema.optional(),
     principalCents: positiveCentsSchema.optional(),
     monthlyInterestRateBps: bpsSchema.optional(),
+    /** valor de cada parcela, no lugar da taxa; sem ele (e sem a parcela nova) o contrato volta a valer pela taxa */
+    installmentAmountCents: positiveCentsSchema.optional(),
     installmentCount: z.int().positive().optional(),
     frequency: frequencySchema.optional(),
     firstDueDate: isoDateSchema.optional(),
@@ -18,6 +20,10 @@ export const updateLoanRequest = z
     lateInterestMonthlyBps: bpsSchema.optional(),
     gracePeriodDays: z.int().nonnegative().optional(),
     internalNotes: z.string().trim().min(1).max(2000).optional(),
+  })
+  .refine((r) => r.monthlyInterestRateBps === undefined || r.installmentAmountCents === undefined, {
+    message: "Inform either monthlyInterestRateBps or installmentAmountCents, not both",
+    path: ["installmentAmountCents"],
   })
   .refine((r) => r.type !== "SINGLE_PAYMENT" || r.installmentCount === undefined || r.installmentCount === 1, {
     message: "SINGLE_PAYMENT has exactly one installment",

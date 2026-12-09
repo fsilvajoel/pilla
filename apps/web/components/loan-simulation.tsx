@@ -1,17 +1,17 @@
 "use client";
 
-import { formatReais } from "@pilla/finance";
+import { cents, formatReais, isoDate, ScheduleError } from "@pilla/finance";
 import type { Cents, IsoDate } from "@pilla/finance";
 import { useState } from "react";
 import type { JSX } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { simulate } from "@/lib/simulation";
 import type { SimulationResult } from "@/lib/simulation";
-import { normalizeSimulationValues, toSimulateRequest } from "@/lib/simulation-form";
+import { impliedRateText, normalizeSimulationValues, toSimulateRequest } from "@/lib/simulation-form";
 import type { SimulationFormValues } from "@/lib/simulation-form";
 import { validateRequiredDate, validateWholeNumber } from "@pilla/schemas";
 import { MoneyField, moneyRule } from "@/components/shared/money-field";
-import { RateField, rateRule } from "@/components/shared/rate-field";
+import { PricingFields, pricingInstallmentRule, pricingRateRule } from "@/components/shared/pricing-fields";
 import { FirstDueDateField } from "@/components/shared/first-due-date-field";
 import { FormField } from "@/components/shared/form-field";
 import { FrequencySelect } from "@/components/shared/frequency-select";
@@ -25,12 +25,24 @@ export interface LoanSimulationProps {
 
 type Outcome =
   | { readonly kind: "idle" }
-  | { readonly kind: "result"; readonly result: SimulationResult; readonly count: number }
-  | { readonly kind: "invalid" };
+  | {
+      readonly kind: "result";
+      readonly result: SimulationResult;
+      readonly count: number;
+      /** contrato pela parcela: a taxa foi calculada, então o resumo a mostra */
+      readonly byInstallment: boolean;
+    }
+  | { readonly kind: "invalid" }
+  /** 1º vencimento não posterior ao desembolso (RN-C04): a simulação sempre desembolsa hoje */
+  | { readonly kind: "past-due"; readonly firstDueDate: IsoDate }
+  /** pela parcela: as parcelas somadas não chegam ao valor emprestado */
+  | { readonly kind: "not-covering" };
 
 const defaultValues: SimulationFormValues = {
   amount: "",
   monthlyRate: "",
+  pricing: "RATE",
+  installmentAmount: "",
   installmentCount: "",
   frequency: "MONTHLY",
   firstDueDate: "",
@@ -61,14 +73,25 @@ export function LoanSimulation({ disbursementDate }: LoanSimulationProps): JSX.E
     formState: { errors },
   } = useForm<SimulationFormValues>({ defaultValues, mode: "onTouched" });
   const firstDueDate = useWatch({ control, name: "firstDueDate" });
+  const watched = useWatch({ control });
   const [outcome, setOutcome] = useState<Outcome>({ kind: "idle" });
 
   const onSubmit = (values: SimulationFormValues): void => {
     try {
       const request = toSimulateRequest(normalizeSimulationValues(values));
-      setOutcome({ kind: "result", result: simulate(request, disbursementDate), count: request.installmentCount });
-    } catch {
-      setOutcome({ kind: "invalid" });
+      // Cadastro retroativo não é simulado aqui (desembolso = hoje); o motivo aparece em vez de um aviso genérico.
+      if (request.firstDueDate <= disbursementDate) {
+        setOutcome({ kind: "past-due", firstDueDate: isoDate(request.firstDueDate) });
+        return;
+      }
+      setOutcome({
+        kind: "result",
+        result: simulate(request, disbursementDate),
+        count: request.installmentCount,
+        byInstallment: request.installmentAmountCents !== undefined,
+      });
+    } catch (error) {
+      setOutcome({ kind: error instanceof ScheduleError ? "not-covering" : "invalid" });
     }
   };
 
@@ -90,11 +113,15 @@ export function LoanSimulation({ disbursementDate }: LoanSimulationProps): JSX.E
           {...register("amount", moneyRule)}
         />
 
-        <RateField
-          id="simulation-rate"
-          label="Taxa ao mês (%)"
-          error={errors.monthlyRate?.message}
-          {...register("monthlyRate", rateRule)}
+        <PricingFields
+          ids={{ mode: "simulation-pricing", rate: "simulation-rate", installmentAmount: "simulation-installment" }}
+          mode={watched.pricing}
+          pricingProps={register("pricing")}
+          rateProps={register("monthlyRate", pricingRateRule)}
+          amountProps={register("installmentAmount", pricingInstallmentRule)}
+          rateError={errors.monthlyRate?.message}
+          amountError={errors.installmentAmount?.message}
+          impliedRate={impliedRateText({ ...defaultValues, ...watched })}
         />
 
         <FormField id="simulation-count" label="Nº de parcelas" error={errors.installmentCount?.message}>
@@ -121,6 +148,14 @@ export function LoanSimulation({ disbursementDate }: LoanSimulationProps): JSX.E
       </form>
 
       {outcome.kind === "invalid" && <p role="alert">Confira os campos da simulação.</p>}
+      {outcome.kind === "past-due" && (
+        <p role="alert">
+          {`O 1º vencimento (${formatDate(outcome.firstDueDate)}) deve ser posterior à data do desembolso, que na simulação é hoje (${formatDate(disbursementDate)}). Para um contrato antigo, use Novo contrato e informe a data do desembolso ao ativar.`}
+        </p>
+      )}
+      {outcome.kind === "not-covering" && (
+        <p role="alert">O valor das parcelas somadas não cobre o valor emprestado. Confira o valor da parcela.</p>
+      )}
 
       {outcome.kind === "result" && (
         <>
@@ -131,6 +166,12 @@ export function LoanSimulation({ disbursementDate }: LoanSimulationProps): JSX.E
             <dd>{reais(outcome.result.interest)}</dd>
             <dt>Parcela</dt>
             <dd>{`${String(outcome.count)} × ${reais(outcome.result.installmentAmount)}`}</dd>
+            {outcome.byInstallment && (
+              <>
+                <dt>Taxa ao mês (calculada)</dt>
+                <dd>{`${formatReais(cents(outcome.result.monthlyRate))}%`}</dd>
+              </>
+            )}
           </dl>
           <table>
             <thead>

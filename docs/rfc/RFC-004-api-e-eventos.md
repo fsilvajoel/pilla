@@ -75,6 +75,8 @@ Campos calculados ([ADR-0005](../adr/0005-valores-derivados.md)) aparecem nas re
 
 > *(Aprovado em 09/12/2026, [RFC-006](RFC-006-juros-mensais-com-reforco.md) §3.10)* `INTEREST_ONLY`: `simulate` devolve as projeções das bases A e B lado a lado; `POST /loans`/`PATCH` exigem `fixedInstallmentCents` e `interestBase`; `activate` grava só a 1ª parcela; `GET /loans/{id}` ganha o bloco `openEnded`; `renew` é recusado; `renegotiate` aceita `type`; `GET /dashboard/portfolio` ganha o bloco `openEnded`.
 
+> `INSTALLMENT` e `SINGLE_PAYMENT` podem ser informados pela taxa (`monthlyInterestRateBps`) **ou** pelo valor da parcela (`installmentAmountCents`), exatamente um dos dois em `simulate` e `POST /loans`; em `PATCH` e `amend` os dois juntos são recusados. Pela parcela: total = parcela × n, juros = total − principal, taxa calculada e gravada, sem arredondar ao passo ([DEC-E10-06](../pendencias/DEC-E10-06.md)). `GET /loans/{id}` devolve `installmentAmountCents` (nulo no contrato pela taxa).
+
 > Renovar/renegociar devolvem o **novo** contrato em DRAFT; o anterior só muda de status quando o novo é ativado (evita contrato "pendurado" se a operação for abandonada).
 
 ### Recebimentos (`payments`)

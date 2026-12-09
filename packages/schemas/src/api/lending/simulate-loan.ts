@@ -7,16 +7,31 @@ export const loanTypeSchema = z.enum(["INSTALLMENT", "SINGLE_PAYMENT"]);
 /** Glossário: periodicidade `{ unit, interval }`; a cada `interval` dias ou meses. */
 export const frequencySchema = z.strictObject({ unit: z.enum(["DAY", "MONTH"]), interval: z.int().positive() });
 
+/**
+ * Contrato pela taxa OU pelo valor da parcela: exatamente um dos dois. Com a parcela, total = parcela × n,
+ * juros = total − principal e a taxa é calculada (`rateFromInstallment` de `@pilla/finance`).
+ */
+export function hasRateXorInstallment(r: {
+  monthlyInterestRateBps?: number | undefined;
+  installmentAmountCents?: number | undefined;
+}): boolean {
+  return (r.monthlyInterestRateBps === undefined) !== (r.installmentAmountCents === undefined);
+}
+export const RATE_XOR_INSTALLMENT_MESSAGE = "Inform either monthlyInterestRateBps or installmentAmountCents, not both";
+
 /** POST /loans/simulate (RFC-004 §3 lending, RF-10): calcula sem gravar. */
 export const simulateLoanRequest = z
   .strictObject({
     type: loanTypeSchema,
     principalCents: positiveCentsSchema,
-    monthlyInterestRateBps: bpsSchema,
+    monthlyInterestRateBps: bpsSchema.optional(),
+    /** valor de cada parcela, no lugar da taxa */
+    installmentAmountCents: positiveCentsSchema.optional(),
     installmentCount: z.int().positive(),
     frequency: frequencySchema,
     firstDueDate: isoDateSchema,
   })
+  .refine(hasRateXorInstallment, { message: RATE_XOR_INSTALLMENT_MESSAGE, path: ["installmentAmountCents"] })
   .refine((r) => r.type === "INSTALLMENT" || r.installmentCount === 1, {
     message: "SINGLE_PAYMENT has exactly one installment",
     path: ["installmentCount"],

@@ -1,0 +1,2 @@
+ALTER TABLE "lending"."loans" ADD COLUMN "installment_amount_cents" bigint;--> statement-breakpoint
+ALTER TABLE "lending"."loans" ADD CONSTRAINT "loans_installment_amount_cents_check" CHECK ("lending"."loans"."installment_amount_cents" IS NULL OR "lending"."loans"."installment_amount_cents" > 0);

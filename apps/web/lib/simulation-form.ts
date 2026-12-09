@@ -1,4 +1,4 @@
-import { parseReais } from "@pilla/finance";
+import { cents, formatReais, parseReais, rateFromInstallment } from "@pilla/finance";
 import { normalizeDecimalText, simulateLoanRequest } from "@pilla/schemas";
 import type { SimulateLoanRequest } from "@pilla/schemas";
 import { frequencyOf } from "./simulation";
@@ -8,14 +8,21 @@ import type { FrequencyPreset } from "./simulation";
 export interface SimulationFormValues {
   /** valor emprestado em reais, ex.: "5.000,00" */
   readonly amount: string;
-  /** taxa ao mês em %, duas casas, ex.: "6,33" (= 633 bps) */
+  /** taxa ao mês em %, duas casas, ex.: "6,33" (= 633 bps); vale quando `pricing` é "RATE" (ou ausente) */
   readonly monthlyRate: string;
+  /** como o contrato é precificado: pela taxa (padrão) ou pelo valor da parcela */
+  readonly pricing?: PricingMode;
+  /** valor de cada parcela em reais, ex.: "1.000,00"; vale quando `pricing` é "INSTALLMENT" */
+  readonly installmentAmount?: string | undefined;
   /** nº de parcelas, ex.: "6" */
   readonly installmentCount: string;
   readonly frequency: FrequencyPreset;
   /** 1º vencimento "AAAA-MM-DD" (valor de um input type="date") */
   readonly firstDueDate: string;
 }
+
+/** Contrato pela taxa ou pelo valor da parcela (total = parcela × n, juros = total − principal). */
+export type PricingMode = "RATE" | "INSTALLMENT";
 
 /** Texto da tela fora do formato aceito (D1, D2); `message` é o texto mostrado ao usuário. */
 export class FormInputError extends Error {
@@ -47,8 +54,10 @@ export function toSimulateRequest(values: SimulationFormValues): SimulateLoanReq
   return simulateLoanRequest.parse({
     type: "INSTALLMENT",
     principalCents: Number(parseReais(values.amount)),
-    // taxa em % com duas casas: "6,33" vira 633 bps
-    monthlyInterestRateBps: parseMonthlyRateBps(values.monthlyRate),
+    ...(values.pricing === "INSTALLMENT"
+      ? { installmentAmountCents: Number(parseReais(values.installmentAmount ?? "")) }
+      : // taxa em % com duas casas: "6,33" vira 633 bps
+        { monthlyInterestRateBps: parseMonthlyRateBps(values.monthlyRate) }),
     installmentCount: parseInstallmentCount(values.installmentCount),
     frequency: frequencyOf(values.frequency),
     firstDueDate: values.firstDueDate,
@@ -66,6 +75,29 @@ export function normalizeSimulationValues<T extends SimulationFormValues>(values
     ...values,
     amount: normalizeDecimalText(values.amount),
     monthlyRate: normalizeDecimalText(values.monthlyRate),
+    ...(values.installmentAmount === undefined
+      ? {}
+      : { installmentAmount: normalizeDecimalText(values.installmentAmount) }),
     installmentCount: values.installmentCount.trim(),
   };
+}
+
+/**
+ * Taxa ao mês calculada (texto "8,33") para o valor da parcela digitado, para a tela mostrar enquanto o ADMIN
+ * preenche. `null` quando o contrato vale pela taxa ou quando algum campo ainda não está válido (a tela só esconde).
+ */
+export function impliedRateText(values: SimulationFormValues): string | null {
+  if (values.pricing !== "INSTALLMENT") return null;
+  try {
+    const { amount, installmentAmount, installmentCount, frequency } = normalizeSimulationValues(values);
+    const rate = rateFromInstallment(
+      parseReais(amount),
+      parseReais(installmentAmount ?? ""),
+      parseInstallmentCount(installmentCount),
+      frequencyOf(frequency),
+    );
+    return formatReais(cents(rate));
+  } catch {
+    return null;
+  }
 }

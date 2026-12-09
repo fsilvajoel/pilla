@@ -9,7 +9,7 @@ export type { Periods } from "./interest";
 export { splitEvenly, SplitError } from "./split";
 export { DueDateError, generateDueDates } from "./due-dates";
 export type { DueDatesInput, Frequency } from "./due-dates";
-export { generateSchedule, periodsFor, ScheduleError } from "./schedule";
+export { generateSchedule, periodsFor, rateFromInstallment, ScheduleError } from "./schedule";
 export type { ScheduledInstallment, ScheduleInput, ScheduleTerms } from "./schedule";
 export { calculateLateCharges } from "./late-charges";
 export type { LateCharges, LateChargesInput } from "./late-charges";

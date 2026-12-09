@@ -32,6 +32,7 @@ const detail = {
   lateFeeBps: 200,
   lateInterestMonthlyBps: 100,
   gracePeriodDays: 0,
+  installmentAmountCents: null,
   roundingStepCents: 500,
   totalCents: 690000,
   interestCents: 190000,
@@ -43,6 +44,11 @@ const detail = {
 };
 
 describe("loan views (E10-F05, A10)", () => {
+  it("accepts a fixed installment amount, in cents", () => {
+    expect(loanDetailResponse.safeParse({ ...detail, installmentAmountCents: 115000 }).success).toBe(true);
+    expect(loanDetailResponse.safeParse({ ...detail, installmentAmountCents: 0 }).success).toBe(false);
+  });
+
   it("C17 (A10): accepts a list page and a detail made of integers, with null outside ACTIVE", () => {
     const draft = { ...item, status: "DRAFT", standing: null, nextDueDate: null };
     expect(loanListResponse.safeParse({ items: [item, draft], nextCursor: null }).success).toBe(true);

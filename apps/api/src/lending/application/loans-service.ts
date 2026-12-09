@@ -31,6 +31,7 @@ import {
   type WriteOffLoanRequest,
 } from "@pilla/schemas";
 import { ProblemException } from "../../core/http/problem-exception";
+import { amendedPricing, creationPricing } from "./loan-pricing";
 import type { RequestActor } from "../../core/public/actor";
 import { recordAudit, type AuditEntry } from "../../core/public/audit";
 import { newId } from "../../core/public/ids";
@@ -213,12 +214,28 @@ async function amendBlockFor(
   });
 }
 
-function changesOf(request: UpdateLoanRequest): LoanDraftChanges {
-  const { frequency, ...rest } = request;
-  const defined = Object.fromEntries(Object.entries(rest).filter(([, value]) => value !== undefined));
+// Taxa, parcela e periodicidade têm regra própria em `changesOf` (preço junto, nunca um sem o outro).
+const PRICING_KEYS = ["monthlyInterestRateBps", "installmentAmountCents", "frequency"];
+
+function changesOf(request: UpdateLoanRequest, current: LoanRow): LoanDraftChanges {
+  const { frequency } = request;
+  const defined = Object.fromEntries(
+    Object.entries(request).filter(([key, value]) => value !== undefined && !PRICING_KEYS.includes(key)),
+  );
   return {
     ...defined,
     ...(frequency === undefined ? {} : { frequencyUnit: frequency.unit, frequencyInterval: frequency.interval }),
+    ...amendedPricing(
+      {
+        type: current.type,
+        principalCents: current.principalCents,
+        installmentCount: current.installmentCount,
+        frequency: frequencySchema.parse({ unit: current.frequencyUnit, interval: current.frequencyInterval }),
+        monthlyInterestRateBps: current.monthlyInterestRateBps,
+        installmentAmountCents: current.installmentAmountCents,
+      },
+      request,
+    ),
   };
 }
 
@@ -250,7 +267,7 @@ export class LoansService {
         type: request.type,
         status: "DRAFT",
         principalCents: request.principalCents,
-        monthlyInterestRateBps: request.monthlyInterestRateBps,
+        ...creationPricing(request),
         installmentCount: request.installmentCount,
         frequencyUnit: request.frequency.unit,
         frequencyInterval: request.frequency.interval,
@@ -276,7 +293,7 @@ export class LoansService {
   ): Promise<LoanDraftResponse> {
     return this.inDraft(actor, id, expectedVersion, "loan.updated", async (store, current) => {
       assertInstallmentCountFits(request.type ?? current.type, request.installmentCount ?? current.installmentCount);
-      return store.updateDraft(id, changesOf(request));
+      return store.updateDraft(id, changesOf(request, current));
     });
   }
 
@@ -312,7 +329,7 @@ export class LoansService {
       const { personId, disbursedAt, accountId, ...terms } = request;
       assertInstallmentCountFits(terms.type ?? current.type, terms.installmentCount ?? current.installmentCount);
       const changes: LoanAmendChanges = {
-        ...changesOf(terms),
+        ...changesOf(terms, current),
         ...(personId === undefined ? {} : { personId }),
         ...(disbursedAt === undefined ? {} : { disbursedAt }),
         ...(accountId === undefined ? {} : { accountId }),
@@ -620,6 +637,7 @@ export class LoansService {
       standing: assessment.standing,
       principalCents: loan.principalCents,
       monthlyInterestRateBps: loan.monthlyInterestRateBps,
+      installmentAmountCents: loan.installmentAmountCents,
       installmentCount: loan.installmentCount,
       frequency: frequencySchema.parse({ unit: loan.frequencyUnit, interval: loan.frequencyInterval }),
       firstDueDate: loan.firstDueDate,
@@ -763,6 +781,8 @@ function scheduleInputOf(row: LoanRow, disbursedAt: string): ScheduleInput {
     },
     disbursementDate: isoDate(disbursedAt),
     roundingStep: cents(BigInt(row.roundingStepCents)),
+    // Contrato pela parcela: o valor fixo vale no lugar do arredondamento ao passo.
+    ...(row.installmentAmountCents === null ? {} : { installmentAmount: cents(BigInt(row.installmentAmountCents)) }),
   };
   if (row.type === "INSTALLMENT") {
     if (row.installmentCount === null) throw new ProblemException("INTERNAL_ERROR", "Contrato sem número de parcelas.");

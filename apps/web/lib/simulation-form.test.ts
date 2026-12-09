@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { MoneyError } from "@pilla/finance";
 import { ZodError } from "zod";
 import type { SimulationFormValues } from "./simulation-form";
-import { FormInputError, toSimulateRequest } from "./simulation-form";
+import { FormInputError, impliedRateText, normalizeSimulationValues, toSimulateRequest } from "./simulation-form";
 
 describe("toSimulateRequest", () => {
   const rfcForm: SimulationFormValues = {
@@ -68,5 +68,59 @@ describe("toSimulateRequest", () => {
     };
     expect(() => toSimulateRequest(badForm)).toThrow(FormInputError);
     expect(() => toSimulateRequest(badForm)).toThrow("Taxa deve ser até 99,99%");
+  });
+});
+
+describe("contract by installment amount (taxa OU parcela)", () => {
+  const byInstallment: SimulationFormValues = {
+    amount: "3.000,00",
+    monthlyRate: "",
+    pricing: "INSTALLMENT",
+    installmentAmount: "1.000,00",
+    installmentCount: "4",
+    frequency: "MONTHLY",
+    firstDueDate: "2026-12-10",
+  };
+
+  it("sends the installment amount in cents and no rate", () => {
+    expect(toSimulateRequest(byInstallment)).toEqual({
+      type: "INSTALLMENT",
+      principalCents: 300000,
+      installmentAmountCents: 100000,
+      installmentCount: 4,
+      frequency: { unit: "MONTH", interval: 1 },
+      firstDueDate: "2026-12-10",
+    });
+  });
+
+  it("an empty installment amount is refused", () => {
+    expect(() => toSimulateRequest({ ...byInstallment, installmentAmount: "" })).toThrow(MoneyError);
+    expect(() => toSimulateRequest({ ...byInstallment, installmentAmount: undefined })).toThrow(MoneyError);
+  });
+
+  it("pricing RATE keeps using the rate even with an amount typed", () => {
+    const request = toSimulateRequest({ ...byInstallment, pricing: "RATE", monthlyRate: "10,00" });
+    expect(request.monthlyInterestRateBps).toBe(1000);
+    expect(request.installmentAmountCents).toBeUndefined();
+  });
+
+  it("typed without decimals is normalized", () => {
+    expect(toSimulateRequest(normalizeSimulationValues({ ...byInstallment, installmentAmount: "1000" }))).toMatchObject(
+      {
+        installmentAmountCents: 100000,
+      },
+    );
+  });
+
+  it("impliedRateText shows 8,33 for 3.000,00 in 4 x 1.000,00, even before the due date is filled", () => {
+    expect(impliedRateText({ ...byInstallment, firstDueDate: "" })).toBe("8,33");
+  });
+
+  it("impliedRateText is null by rate, incomplete or not covering the principal", () => {
+    expect(impliedRateText({ ...byInstallment, pricing: "RATE" })).toBeNull();
+    expect(impliedRateText({ ...byInstallment, installmentAmount: "" })).toBeNull();
+    expect(impliedRateText({ ...byInstallment, installmentAmount: undefined })).toBeNull();
+    expect(impliedRateText({ ...byInstallment, installmentAmount: "500,00" })).toBeNull();
+    expect(impliedRateText({ ...byInstallment, installmentCount: "x" })).toBeNull();
   });
 });

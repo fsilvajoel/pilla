@@ -1,5 +1,5 @@
-import { bps, cents, generateSchedule, isoDate } from "@pilla/finance";
-import type { Cents, Frequency, IsoDate, ScheduledInstallment } from "@pilla/finance";
+import { bps, cents, generateSchedule, isoDate, rateFromInstallment } from "@pilla/finance";
+import type { Bps, Cents, Frequency, IsoDate, ScheduledInstallment } from "@pilla/finance";
 import type { SimulateLoanRequest } from "@pilla/schemas";
 
 /** Periodicidades do esboço da tela (PRD-001 RF-10) com os exemplos da RN-C04. */
@@ -10,6 +10,8 @@ export interface SimulationResult {
   readonly interest: Cents;
   readonly total: Cents;
   readonly installmentAmount: Cents;
+  /** taxa ao mês: a informada ou, no contrato pela parcela, a calculada (juros ÷ principal ÷ períodos) */
+  readonly monthlyRate: Bps;
   readonly schedule: readonly ScheduledInstallment[];
 }
 
@@ -39,11 +41,20 @@ export function frequencyOf(preset: FrequencyPreset): Frequency {
  * posterior ao desembolso, RN-C04) sobem sem tratamento.
  */
 export function simulate(request: SimulateLoanRequest, disbursementDate: IsoDate): SimulationResult {
+  const principal = cents(BigInt(request.principalCents));
+  // Pela parcela: total = parcela × n, sem arredondar ao passo; a taxa é só a calculada para mostrar.
+  const fixed =
+    request.installmentAmountCents === undefined ? undefined : cents(BigInt(request.installmentAmountCents));
+  const monthlyRate =
+    fixed === undefined
+      ? bps(BigInt(request.monthlyInterestRateBps ?? 0))
+      : rateFromInstallment(principal, fixed, request.installmentCount, request.frequency);
   const schedule = generateSchedule({
     type: "INSTALLMENT",
     count: request.installmentCount,
-    principal: cents(BigInt(request.principalCents)),
-    monthlyInterestRate: bps(BigInt(request.monthlyInterestRateBps)),
+    principal,
+    monthlyInterestRate: monthlyRate,
+    ...(fixed === undefined ? {} : { installmentAmount: fixed }),
     firstDueDate: isoDate(request.firstDueDate),
     frequency: request.frequency,
     disbursementDate,
@@ -56,5 +67,5 @@ export function simulate(request: SimulateLoanRequest, disbursementDate: IsoDate
   // RN-C03: todas as parcelas têm o mesmo valor
   const installmentAmount = cents(total / BigInt(request.installmentCount));
 
-  return { interest, total, installmentAmount, schedule };
+  return { interest, total, installmentAmount, monthlyRate, schedule };
 }
