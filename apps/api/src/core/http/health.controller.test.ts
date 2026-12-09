@@ -22,7 +22,7 @@ describe("GET /api/v1/health", () => {
     const body: unknown = res.body;
     expect(res.status).toBe(200);
     expect(res.headers["content-type"]).toMatch(/^application\/json/);
-    expect(body).toEqual({ status: "ok", database: "up" });
+    expect(body).toEqual({ status: "ok", database: "up", version: "0.0.0" });
     expect(healthResponseSchema.safeParse(body).success).toBe(true);
   });
 
@@ -50,7 +50,7 @@ describe("GET /api/v1/health", () => {
     const res = await request(await app.getUrl()).get("/api/v1/health");
     const body: unknown = res.body;
     expect(res.status).toBe(200);
-    expect(body).toEqual({ status: "degraded", database: "down" });
+    expect(body).toEqual({ status: "degraded", database: "down", version: "0.0.0" });
     expect(res.text).not.toMatch(/closed|PGlite|select/i);
   });
 });
