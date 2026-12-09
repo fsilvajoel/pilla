@@ -11,6 +11,8 @@ import { ProblemException } from "../../core/http/problem-exception";
 import { newId } from "../../core/public/ids";
 import { DATABASE, type Database } from "../../db/database";
 import { getPersonSheet } from "./get-person-sheet";
+import { coringaEmail, freeCoringaCpf } from "./coringa";
+import { findPersonIdByCpf } from "../public/person-by-cpf";
 import { listPersons } from "../infra/person-list";
 import { findPersonById, insertPerson, type NewPersonRow } from "../infra/person-repository";
 import { updatePerson, type PersonChanges } from "../infra/person-update";
@@ -54,12 +56,14 @@ export class PeopleService {
   }
 
   async create(request: CreatePersonRequest): Promise<PersonResponse> {
+    const id = newId();
+    // Caminho B: quem não informa CPF ou e-mail recebe coringa (o cadastro fica completo; o real troca depois por PATCH).
     const row: NewPersonRow = {
-      id: newId(),
+      id,
       fullName: request.fullName,
-      cpf: request.cpf,
+      cpf: request.cpf ?? (await freeCoringaCpf(async (cpf) => (await findPersonIdByCpf(this.db, cpf)) !== null)),
       phone: request.phone,
-      ...(request.email === undefined ? {} : { email: request.email }),
+      email: request.email ?? coringaEmail(id),
       ...(request.birthDate === undefined ? {} : { birthDate: request.birthDate }),
       ...(request.referredById === undefined ? {} : { referredById: request.referredById }),
       ...(request.notes === undefined ? {} : { notes: request.notes }),
