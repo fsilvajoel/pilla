@@ -2,14 +2,14 @@
 
 | Campo | Valor |
 |---|---|
-| Status | Em discussão (Proposto em 2026-12-09; aguarda o aceite do Joel) |
+| Status | Aprovado (09/12/2026) |
 | Autor | Claude (tech lead) |
 | Criado | 2026-12-09 |
 | Implementa | [PRD-001](../prd/PRD-001-mvp-gestao-emprestimos.md) RF-24, RN-D01 a RN-D10, RN-C08 e RN-R05 (redação nova) |
 | Gera ADRs | [ADR-0024](../adr/0024-desconto-na-quitacao-antecipada.md) |
 | Emenda | [RFC-002](RFC-002-motor-de-calculo-financeiro.md) §3.7 · [RFC-004](RFC-004-api-e-eventos.md) §3, §6, §7 · [RFC-005](RFC-005-modelo-fisico-banco.md) §5 |
 
-> **Não implementar** antes do aceite da ADR-0024 e da aprovação desta RFC ([AGENTS.md](../../AGENTS.md) §1.3).
+> Aceita pelo Joel em 09/12/2026 (ADR-0024 Aceito, esta RFC Aprovado): pode ser implementada seguindo o plano do §5 ([AGENTS.md](../../AGENTS.md) §1.3).
 
 ---
 
@@ -265,7 +265,7 @@ Valores em centavos. Condições de atraso, quando não ditas: multa 2%, mora 1%
 
 ## 5. Plano de implementação
 
-Só depois do aceite da ADR-0024 e da aprovação desta RFC. Ordem e dependências:
+ADR-0024 aceita e esta RFC aprovada em 09/12/2026. Ordem e dependências:
 
 - **Antes de tudo**: PR #39 (edição de contrato ativo) mergeado e as tarefas de "encargos por parcela" concluídas
   (mexem em `lateChargesWithHistory` e em `loan-assessment.ts`).
@@ -289,11 +289,10 @@ tabela própria, desconto em % e desconto em pagamento parcial.
 
 ## 7. Questões abertas
 
-1. **Tamanho do motivo**: proposto 1 a 200 caracteres (os outros motivos aceitam até 500). Confirmar.
-2. **Ordem dos encargos no desconto**: proposto também da parcela mais nova para a mais antiga (o pedido só fixava a
-   ordem dos juros).
-3. **Campo do reforço** que dispara D-09: depende da ADR-0023 (PR de docs em andamento).
-4. **Indicador mensal**: proposto pelo `paid_at` do mês do painel, como os juros recebidos; um acumulado desde o
-   início ficaria para depois.
-5. **Numeração**: esta RFC usa o número 007 deixando o 006 para o PR de docs do reforço, aberto em paralelo; se ele não
-   criar RFC, renumerar antes do merge.
+Decididas pelo Joel em 09/12/2026, no aceite desta RFC:
+
+1. ~~Tamanho do motivo~~ → **decidido**: 1 a 200 caracteres depois de `trim`.
+2. ~~Ordem dos encargos no desconto~~ → **decidido**: também da parcela mais nova para a mais antiga, depois dos juros.
+3. Campo do reforço que dispara D-09: definido pela ADR-0023/RFC-006 (PR #44, em paralelo); a recusa vale para o campo que lá for aprovado.
+4. ~~Indicador mensal~~ → **decidido**: mensal, pelo `paid_at` do mês do painel, como os juros recebidos; acumulado fica para depois.
+5. ~~Numeração~~ → **resolvido**: a RFC-006 é a do reforço (PR #44); esta segue como RFC-007. A ADR-0022 vem do PR #39 e a ADR-0023 do PR #44; os links para elas só resolvem depois desses merges.

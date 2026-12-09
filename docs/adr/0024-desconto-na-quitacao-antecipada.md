@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Status | Proposto |
+| Status | Aceito (09/12/2026) |
 | Data | 2026-12-09 |
 | Origem | Pedido do Joel (09/12/2026); altera RN-C08 e RN-R05 do [PRD-001](../prd/PRD-001-mvp-gestao-emprestimos.md); detalhada na [RFC-007](../rfc/RFC-007-desconto-na-quitacao.md) |
 

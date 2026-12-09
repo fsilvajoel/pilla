@@ -50,7 +50,7 @@ Fonte única dos nomes usados no código ([ADR-0012](adr/0012-idioma-codigo-ingl
 | Recuperação (pagamento após baixa) | `recovery` | |
 | Pagamento | `Payment` | |
 | Alocação (distribuição do pagamento) | `PaymentAllocation` (`allocate`) | |
-| Desconto (na quitação) | `discount` (`discountCents`, `discountReason`) | só na quitação total, abate juros e encargos ([ADR-0024](adr/0024-desconto-na-quitacao-antecipada.md), Proposto) |
+| Desconto (na quitação) | `discount` (`discountCents`, `discountReason`) | só na quitação total, abate juros e encargos ([ADR-0024](adr/0024-desconto-na-quitacao-antecipada.md)) |
 | Alocação do desconto | `DiscountAllocation` (`discountAllocations`) | por parcela: juros e encargos; principal nunca |
 | Descontos concedidos | `discountsGranted` (`discountsGrantedCents`) | indicador da tesouraria (calculado) |
 | Comprovante | `receipt` (arquivo: `Attachment`) | |

@@ -37,7 +37,7 @@ Fluxo: **PRD** define a necessidade → **RFC** propõe a solução → as decis
 - [RFC-003 — Stack tecnológica](rfc/RFC-003-stack-tecnologica.md) · Aprovado
 - [RFC-004 — Contrato da API e catálogo de eventos](rfc/RFC-004-api-e-eventos.md) · Aprovado
 - [RFC-005 — Modelo físico do banco](rfc/RFC-005-modelo-fisico-banco.md) · Aprovado
-- [RFC-007 — Desconto na quitação antecipada](rfc/RFC-007-desconto-na-quitacao.md) · Em discussão
+- [RFC-007 — Desconto na quitação antecipada](rfc/RFC-007-desconto-na-quitacao.md) · Aprovado
 
 ### ADR
 | # | Decisão | Status |
@@ -63,7 +63,7 @@ Fluxo: **PRD** define a necessidade → **RFC** propõe a solução → as decis
 | [0019](adr/0019-lembretes-na-agenda-do-cliente.md) | Lembretes de pagamento na agenda do cliente | Aceito |
 | [0020](adr/0020-chave-pix-de-recebimento-do-sistema.md) | Chave Pix de recebimento única do sistema (altera a 0018) | Aceito |
 | [0021](adr/0021-dados-iniciais-no-comando-de-migracao.md) | Dados iniciais criados pelo comando de migração | Proposto |
-| [0024](adr/0024-desconto-na-quitacao-antecipada.md) | Desconto na quitação antecipada (altera RN-C08 e RN-R05) | Proposto |
+| [0024](adr/0024-desconto-na-quitacao-antecipada.md) | Desconto na quitação antecipada (altera RN-C08 e RN-R05) | Aceito (09/12/2026) |
 
 ### Exploração
 - [EXP-001 — Validação do pagamento Pix e comprovante pelo portal](exploracao/EXP-001-validacao-pagamento-pix.md) · Exploração
