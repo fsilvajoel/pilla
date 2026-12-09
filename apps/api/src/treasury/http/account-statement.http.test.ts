@@ -193,8 +193,8 @@ describe("GET /api/v1/accounts/{id}/entries", () => {
     expect(res.body.from).toBeNull();
     expect(res.body.to).toBeNull();
     expect(res.body.openingBalanceCents).toBe(0);
-    expect(ids(res.body.items)).toEqual([uuid(101), uuid(102), uuid(104), uuid(103), uuid(105)]);
-    expect(balances(res.body.items)).toEqual([100000, 70000, 75000, 76500, 74500]);
+    expect(ids(res.body.items)).toEqual([uuid(105), uuid(103), uuid(104), uuid(102), uuid(101)]);
+    expect(balances(res.body.items)).toEqual([74500, 76500, 75000, 70000, 100000]);
     expect(res.body.closingBalanceCents).toBe(74500);
     expect(res.body.nextCursor).toBeNull();
   });
@@ -206,8 +206,8 @@ describe("GET /api/v1/accounts/{id}/entries", () => {
     expect(res.body.from).toBe("2026-02-01");
     expect(res.body.to).toBe("2026-02-10");
     expect(res.body.openingBalanceCents).toBe(70000);
-    expect(ids(res.body.items)).toEqual([uuid(104), uuid(103)]);
-    expect(balances(res.body.items)).toEqual([75000, 76500]);
+    expect(ids(res.body.items)).toEqual([uuid(103), uuid(104)]);
+    expect(balances(res.body.items)).toEqual([76500, 75000]);
     expect(res.body.closingBalanceCents).toBe(76500);
   });
 
@@ -215,30 +215,30 @@ describe("GET /api/v1/accounts/{id}/entries", () => {
     await seedAll();
     const res = await statement("?to=2026-01-15");
     expect(res.body.openingBalanceCents).toBe(0);
-    expect(ids(res.body.items)).toEqual([uuid(101), uuid(102)]);
+    expect(ids(res.body.items)).toEqual([uuid(102), uuid(101)]);
     expect(res.body.closingBalanceCents).toBe(70000);
   });
 
-  it("C3 (A3): entries on the same day follow created_at, not the id", async () => {
+  it("C3 (A3): entries on the same day follow created_at, newest first, not the id", async () => {
     await seedAll();
     const res = await statement("?from=2026-02-01&to=2026-02-01");
-    expect(res.body.items.map((item) => item.component)).toEqual(["PRINCIPAL", "INTEREST"]);
-    expect(balances(res.body.items)).toEqual([75000, 76500]);
+    expect(res.body.items.map((item) => item.component)).toEqual(["INTEREST", "PRINCIPAL"]);
+    expect(balances(res.body.items)).toEqual([76500, 75000]);
   });
 
   it("C4 (A4): limit and nextCursor walk the pages without repeating or skipping a row", async () => {
     await seedAll();
     const page1 = await statement("?limit=2");
     expect(page1.status).toBe(200);
-    expect(ids(page1.body.items)).toEqual([uuid(101), uuid(102)]);
+    expect(ids(page1.body.items)).toEqual([uuid(105), uuid(103)]);
     expect(page1.body.nextCursor).not.toBeNull();
 
     const page2 = await statement(`?limit=2&cursor=${encodeURIComponent(page1.body.nextCursor ?? "")}`);
-    expect(ids(page2.body.items)).toEqual([uuid(104), uuid(103)]);
+    expect(ids(page2.body.items)).toEqual([uuid(104), uuid(102)]);
     expect(page2.body.nextCursor).not.toBeNull();
 
     const page3 = await statement(`?limit=2&cursor=${encodeURIComponent(page2.body.nextCursor ?? "")}`);
-    expect(ids(page3.body.items)).toEqual([uuid(105)]);
+    expect(ids(page3.body.items)).toEqual([uuid(101)]);
     expect(page3.body.nextCursor).toBeNull();
   });
 
@@ -246,7 +246,7 @@ describe("GET /api/v1/accounts/{id}/entries", () => {
     await seedAll();
     const page1 = await statement("?limit=2");
     const page2 = await statement(`?limit=2&cursor=${encodeURIComponent(page1.body.nextCursor ?? "")}`);
-    expect(balances(page2.body.items)).toEqual([75000, 76500]);
+    expect(balances(page2.body.items)).toEqual([75000, 70000]);
     expect(page2.body.openingBalanceCents).toBe(0);
     expect(page2.body.closingBalanceCents).toBe(74500);
   });
@@ -254,7 +254,7 @@ describe("GET /api/v1/accounts/{id}/entries", () => {
   it("C6 (A5): automatic and manual entries carry type, component, sourceType and sourceId", async () => {
     await seedAll();
     const res = await statement();
-    const [capital, disbursement, repayment, , adjustment] = res.body.items;
+    const [adjustment, , repayment, disbursement, capital] = res.body.items;
     expect(capital).toMatchObject({
       type: "CAPITAL_IN",
       component: null,
