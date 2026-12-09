@@ -77,6 +77,7 @@ Campos calculados ([ADR-0005](../adr/0005-valores-derivados.md)) aparecem nas re
 |---|---|---|
 | `POST /payments/allocation-preview` `{loanId, amountCents, paidAt}` | mostra a distribuição antes de gravar | RF-23 |
 | `POST /payments` | registra em PENDING_REVIEW | RF-20 |
+| `POST /payments` e `POST /payments/allocation-preview` com `discountCents` (e `discountReason` no registro) | desconto na quitação: exige valor + desconto = devido na data; prévia devolve `discountCents`, `discountAllocations`, `totalDueCents` e `maxDiscountCents`; respostas de pagamento ganham `discountCents` e `discountReason`; `GET /loans/{id}/payoff-quote` ganha `maxDiscountCents`; `GET /loans/{id}` e `GET /portal/loans/{id}` ganham `discountCents` | RF-24, RN-D ([RFC-007](RFC-007-desconto-na-quitacao.md) §3.7, Proposto) |
 | `POST /payments/{id}/confirm` | confirma, aloca, publica `PaymentConfirmed` | RF-21 |
 | `POST /payments/{id}/reverse` `{reason}` | estorna (só CONFIRMED) | RF-22, RN-R07/R10/R11 |
 | `POST /payments/{id}/reject` `{reason}` | rejeita um pagamento PENDING_REVIEW lançado por engano: vai a REJECTED, sem efeito financeiro, sem evento, com auditoria; estado final | RF-20, RF-21, ADR-0006 |
@@ -180,6 +181,9 @@ Resposta `200`:
 | 422 | `INSUFFICIENT_ACCOUNT_BALANCE` | RN-C10 |
 | 422 | `FIRST_DUE_DATE_BEFORE_DISBURSEMENT` | RN-C04 |
 | 422 | `PAYMENT_EXCEEDS_BALANCE` | RN-R03 |
+| 422 | `DISCOUNT_NOT_ALLOWED` | desconto em contrato DRAFT ou WRITTEN_OFF, ou no mesmo pagamento de um reforço (RN-D10; Proposto, RFC-007) |
+| 422 | `DISCOUNT_REQUIRES_PAYOFF` | valor + desconto ≠ devido na data, no registro, na prévia ou na confirmação (RN-D01, RN-D08; Proposto, RFC-007) |
+| 422 | `DISCOUNT_EXCEEDS_LIMIT` | desconto > juros em aberto + encargos na data; o `detail` traz o teto (RN-D03; Proposto, RFC-007) |
 | 422 | `LOAN_CLOSED_FOR_PAYMENTS` | RN-R09 (inclui `successorLoanId`) |
 | 422 | `RENEWAL_REQUIRES_INTEREST_PAID` | RN-C14 |
 | 422 | `REVERSAL_BLOCKED_BY_SUCCESSOR` | RN-R11 |
@@ -210,6 +214,8 @@ Envelope (todos):
 | `PaymentReversed` | payments | `paymentId, loanId, accountId, amountCents, allocations, reason` | lending (reabertura), treasury (REVERSAL) |
 | `InstallmentPaid` | payments | `installmentId, loanId, paidAt, daysLate` | — (futuro: risk) |
 | `InstallmentOverdue` | lending (rotina diária) | `installmentId, loanId, personId, dueDate, outstandingCents` | — (futuro: messaging, risk) |
+
+Desconto na quitação (Proposto, [RFC-007](RFC-007-desconto-na-quitacao.md)): `PaymentConfirmed` e `PaymentReversed` ganham os opcionais `discountCents` e `discountAllocations: [{installmentId, lateChargesCents, interestCents}]` (soma = `discountCents`), compatíveis com a versão 1; `allocations` continua só dinheiro e somando `amountCents`, e a tesouraria não lança desconto.
 
 Regras: payload só com ids e valores (sem dados pessoais); mudança incompatível → `version` 2 publicada em paralelo até os consumidores migrarem.
 

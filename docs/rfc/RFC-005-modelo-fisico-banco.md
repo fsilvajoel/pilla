@@ -130,6 +130,8 @@
 | channel | text | `ADMIN`, `PORTAL` (futuro `WHATSAPP`) |
 | status | text | `PENDING_REVIEW`, `CONFIRMED`, `REVERSED`, `REJECTED` (pendente descartado; estado final, sem alocação) |
 | is_recovery | boolean default false | RN-C20 |
+| discount_cents | bigint not null default 0 | `>= 0`; `> 0` só com `channel = 'ADMIN'` (RN-D; migração `payments/0005`, Proposto, [RFC-007](../rfc/RFC-007-desconto-na-quitacao.md) §3.6) |
+| discount_reason | text null | preenchido (não vazio) se e só se `discount_cents > 0` (RN-D05) |
 | idempotency_key | text null unique | |
 | confirmed_at/by, reversed_at/by, reversal_reason | | |
 | rejected_at/by, rejection_reason | | preenchidos só em `REJECTED` (motivo obrigatório) |
@@ -138,8 +140,8 @@
 Índices: `(loan_id, status)`, `UNIQUE (loan_id) WHERE status = 'PENDING_REVIEW' AND channel = 'PORTAL'`, `(status) WHERE status = 'PENDING_REVIEW'`, `(person_id)`.
 
 **payment_allocations** (append-only)
-`id`, `payment_id FK`, `loan_id uuid`, `installment_id uuid`, `late_charges_cents`, `interest_cents`, `principal_cents` (todos `>= 0`), `reversed_at timestamptz null`, `created_at` · índices `(installment_id) WHERE reversed_at IS NULL`, `(loan_id)`.
-> Valor pago de uma parcela = soma das alocações não estornadas (calculado).
+`id`, `payment_id FK`, `loan_id uuid`, `installment_id uuid`, `kind text not null default 'PAYMENT'` (`PAYMENT`, `DISCOUNT`; em `DISCOUNT`, `principal_cents = 0`; Proposto, RFC-007), `late_charges_cents`, `interest_cents`, `principal_cents` (todos `>= 0`), `reversed_at timestamptz null`, `created_at` · índices `(installment_id) WHERE reversed_at IS NULL`, `(loan_id)`.
+> Valor pago de uma parcela = soma das alocações não estornadas (calculado). Com desconto (Proposto, RFC-007): o em aberto subtrai as linhas dos dois tipos; o "pago" em dinheiro soma só `PAYMENT`.
 
 **pix_charges** (ADR-0018): `id`, `loan_id uuid`, `person_id uuid`, `account_id uuid`, `option` (`NEXT_INSTALLMENT`, `OVERDUE_TOTAL`), `amount_cents > 0`, `txid text unique`, `charge_date date`, `br_code text`, `payment_id FK null unique`, `receiver_version integer` (versão da chave de recebimento usada; `0` nas cobranças anteriores à ADR-0020), `created_at` · `UNIQUE (loan_id, option, amount_cents, charge_date, account_id, receiver_version) WHERE payment_id IS NULL`.
 
