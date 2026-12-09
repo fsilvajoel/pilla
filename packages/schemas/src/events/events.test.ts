@@ -3,6 +3,8 @@ import type { z } from "zod";
 import { installmentOverdueV1 } from "./installment-overdue";
 import { installmentPaidV1 } from "./installment-paid";
 import { loanActivatedV1 } from "./loan-activated";
+import { loanAmendedV1 } from "./loan-amended";
+import { loanDisbursementReversedV1 } from "./loan-disbursement-reversed";
 import { loanPaidOffV1 } from "./loan-paid-off";
 import { loanRenegotiatedV1 } from "./loan-renegotiated";
 import { loanRenewedV1 } from "./loan-renewed";
@@ -85,6 +87,18 @@ const cases: EventCase[] = [
     schema: loanWrittenOffV1,
     payload: { loanId: id(2), outstandingPrincipalCents: 300000, reason: "cliente sem contato há 1 ano" },
     invalid: { outstandingPrincipalCents: -5, reason: "" },
+  },
+  {
+    type: "LoanAmended",
+    schema: loanAmendedV1,
+    payload: { loanId: id(2), personId: id(3), accountId: id(4), principalCents: 480000, disbursedAt: "2026-11-10" },
+    invalid: { loanId: "x", principalCents: 0, disbursedAt: "2026-02-30" },
+  },
+  {
+    type: "LoanDisbursementReversed",
+    schema: loanDisbursementReversedV1,
+    payload: { loanId: id(2), accountId: id(4), principalCents: 500000, reversedAt: "2026-11-20" },
+    invalid: { accountId: "", principalCents: -1, reversedAt: "20/11/2026" },
   },
   {
     type: "PaymentReversed",
