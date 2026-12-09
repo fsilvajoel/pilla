@@ -9,7 +9,10 @@ const installment = (number: number, dueDate: string, paidCents: number): LoanIn
   dueDate,
   totalCents: 115000,
   paidCents,
+  openCents: 115000 - paidCents,
   lateChargesCents: 0,
+  lateChargesPaidCents: 0,
+  lateChargesChargedCents: 0,
   status: paidCents === 0 ? "OPEN" : "PAID",
 });
 

@@ -38,7 +38,17 @@ const detail = {
   paidCents: 230000,
   outstandingCents: 460000,
   installments: [
-    { number: 1, dueDate: "2026-12-14", totalCents: 115000, paidCents: 115000, lateChargesCents: 0, status: "PAID" },
+    {
+      number: 1,
+      dueDate: "2026-12-14",
+      totalCents: 115000,
+      paidCents: 115000,
+      openCents: 0,
+      lateChargesCents: 0,
+      lateChargesPaidCents: 0,
+      lateChargesChargedCents: 0,
+      status: "PAID",
+    },
   ],
 };
 

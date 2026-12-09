@@ -100,7 +100,10 @@ const installment = {
   dueDate: "2026-12-14",
   totalCents: 115000,
   paidCents: 115000,
+  openCents: 0,
   lateChargesCents: 0,
+  lateChargesPaidCents: 0,
+  lateChargesChargedCents: 0,
   status: "PAID",
 };
 const payment = {

@@ -27,7 +27,10 @@ const columns: readonly DataTableColumn<Installment>[] = [
   { key: "due", header: "Vencimento", cell: (i) => formatDateBr(i.dueDate) },
   { key: "total", header: "Parcela", cell: (i) => plain(i.totalCents) },
   { key: "paid", header: "Pago", cell: (i) => plain(i.paidCents) },
-  { key: "charges", header: "Encargos", cell: (i) => plain(i.lateChargesCents) },
+  { key: "open", header: "Em aberto", cell: (i) => plain(i.openCents + i.lateChargesCents) },
+  { key: "chargesCharged", header: "Encargos cobrados", cell: (i) => plain(i.lateChargesChargedCents) },
+  { key: "chargesPaid", header: "Encargos pagos", cell: (i) => plain(i.lateChargesPaidCents) },
+  { key: "charges", header: "Encargos em aberto", cell: (i) => plain(i.lateChargesCents) },
   {
     key: "status",
     header: "Situação",

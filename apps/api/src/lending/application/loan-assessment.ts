@@ -103,8 +103,9 @@ export function openInstallments(
   });
 }
 
-function statusOf(open: OpenInstallment, paid: number, overdue: boolean): InstallmentStatus {
-  if (openAmount(open) === 0n) return "PAID";
+/** Quitada só quando não falta principal, juros nem encargos (encargo devido não pode ficar escondido atrás de PAID). */
+function statusOf(open: OpenInstallment, charges: bigint, paid: number, overdue: boolean): InstallmentStatus {
+  if (openAmount(open) === 0n && charges === 0n) return "PAID";
   if (overdue) return paid > 0 ? "OVERDUE_PARTIAL" : "OVERDUE";
   return paid > 0 ? "PARTIAL" : "OPEN";
 }
@@ -124,13 +125,18 @@ export function assessLoan(
   const items = openInstallments(installmentRows, allocations);
   const views = items.map(({ row, paid, open }): LoanInstallment => {
     const overdue = active && daysBetween(open.dueDate, today) > 0;
+    const charges = active ? lateChargesAt(open, terms, today) : 0n;
+    const chargesPaid = open.payments?.reduce((sum, payment) => sum + payment.lateCharges, 0n) ?? 0n;
     return {
       number: row.number,
       dueDate: row.dueDate,
       totalCents: row.totalCents,
       paidCents: paid,
-      lateChargesCents: active ? Number(lateChargesAt(open, terms, today)) : 0,
-      status: statusOf(open, paid, overdue),
+      openCents: Number(openAmount(open)),
+      lateChargesCents: Number(charges),
+      lateChargesPaidCents: Number(chargesPaid),
+      lateChargesChargedCents: Number(chargesPaid + charges),
+      status: statusOf(open, charges, paid, overdue),
     };
   });
   const opens = items.map((item) => item.open);
