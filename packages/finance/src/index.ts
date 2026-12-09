@@ -19,3 +19,5 @@ export { allocatePayment, AllocationError } from "./allocation";
 export type { PaymentAllocation } from "./allocation";
 export { lateChargesWithHistory } from "./partial-charges";
 export type { InstallmentPayment } from "./partial-charges";
+export { allocatePayoffWithDiscount, DiscountError, maxDiscount } from "./discount";
+export type { DiscountAllocation, DiscountedPayoff } from "./discount";
