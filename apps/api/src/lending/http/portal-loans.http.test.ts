@@ -59,6 +59,7 @@ const SECRETS = [
 ];
 const LIST_KEYS = ["id", "loanNumber", "nextDueDate", "outstandingCents", "principalCents", "situation"];
 const DETAIL_KEYS = [
+  "discountCents",
   "id",
   "installments",
   "lateChargesCents",

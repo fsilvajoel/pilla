@@ -75,6 +75,7 @@ export class PortalLoansService {
       principalCents: loan.principalCents,
       totalCents: assessment.totalCents,
       paidCents: assessment.paidCents,
+      discountCents: assessment.discountCents,
       outstandingCents: assessment.outstandingCents,
       lateChargesCents: assessment.installments.reduce((sum, installment) => sum + installment.lateChargesCents, 0),
       nextInstallment:

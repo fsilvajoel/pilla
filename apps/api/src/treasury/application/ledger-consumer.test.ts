@@ -466,3 +466,40 @@ describe("treasury-ledger: edição de contrato ativo (ADR-0022)", () => {
     expect(await entries()).toEqual([]);
   });
 });
+
+describe("treasury-ledger: desconto na quitação (RFC-007 D-01, D-08)", () => {
+  const discountAllocations = [{ installmentId: INSTALLMENT_1, lateChargesCents: 0, interestCents: 20000 }];
+  const cash = [allocation(INSTALLMENT_1, 0, 30000, 500000)];
+
+  it("D-01: the discount is not cash: only the money components become REPAYMENT lines", async () => {
+    await emit("PaymentConfirmed", {
+      ...paymentConfirmed(530000, cash),
+      discountCents: 20000,
+      discountAllocations,
+    });
+    expect(await run()).toEqual({ published: 1, failed: 0 });
+    expect((await entries()).map((e) => [e.type, e.component, e.amount_cents])).toEqual([
+      ["REPAYMENT", "INTEREST", 30000],
+      ["REPAYMENT", "PRINCIPAL", 500000],
+    ]);
+  });
+
+  it("D-08: the reversal mirrors only the money lines and the payment sums to zero", async () => {
+    await emit("PaymentConfirmed", {
+      ...paymentConfirmed(530000, cash),
+      discountCents: 20000,
+      discountAllocations,
+    });
+    await emit(
+      "PaymentReversed",
+      { ...paymentReversed(530000, cash), discountCents: 20000, discountAllocations },
+      "2026-11-20T13:00:00.000Z",
+    );
+    expect(await run()).toEqual({ published: 2, failed: 0 });
+    expect((await entries()).filter((e) => e.type === "REVERSAL").map((e) => [e.component, e.amount_cents])).toEqual([
+      ["INTEREST", -30000],
+      ["PRINCIPAL", -500000],
+    ]);
+    expect(await paymentSum()).toBe(0);
+  });
+});

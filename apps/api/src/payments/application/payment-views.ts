@@ -42,6 +42,8 @@ export function toListItem(
     channel: paymentChannelSchema.parse(row.channel),
     txid: txid === undefined ? null : pixTxidSchema.parse(txid),
     isRecovery: row.isRecovery,
+    discountCents: row.discountCents,
+    discountReason: row.discountReason,
     version: row.version,
     createdAt: row.createdAt.toISOString(),
     confirmedAt: instantOf(row.confirmedAt),

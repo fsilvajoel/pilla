@@ -5,6 +5,7 @@ import {
   isoDate,
   lateChargesAt,
   loanStanding,
+  maxDiscount,
   openAmount,
   outstandingBalance,
   payoffAmount,
@@ -20,6 +21,8 @@ const NO_ALLOCATION: Omit<ConfirmedAllocation, "installmentId"> = {
   principalCents: 0,
   interestCents: 0,
   lateChargesCents: 0,
+  discountInterestCents: 0,
+  discountLateChargesCents: 0,
   payments: [],
 };
 
@@ -29,6 +32,8 @@ export type LoanAssessment = {
   readonly totalCents: number;
   readonly interestCents: number;
   readonly paidCents: number;
+  /** RF-24: Σ descontos confirmados e não estornados; `paidCents` continua só dinheiro (ADR-0024). */
+  readonly discountCents: number;
   readonly outstandingCents: number;
   readonly standing: LoanStanding | null;
   readonly nextDueDate: string | null;
@@ -39,6 +44,8 @@ export type PayoffComponents = {
   readonly principalCents: number;
   readonly interestCents: number;
   readonly lateChargesCents: number;
+  /** RN-D03: teto do desconto = juros em aberto + encargos na data. */
+  readonly maxDiscountCents: number;
 };
 
 /** Condições de atraso copiadas no contrato (ADR-0008). */
@@ -68,7 +75,8 @@ function openInstallmentOf(
     number: row.number,
     dueDate: isoDate(row.dueDate),
     openPrincipal: cents(BigInt(row.principalCents - allocation.principalCents)),
-    openInterest: cents(BigInt(row.interestCents - allocation.interestCents)),
+    // ADR-0024: o desconto abate juros como o pagamento; o principal só diminui com dinheiro.
+    openInterest: cents(BigInt(row.interestCents - allocation.interestCents - allocation.discountInterestCents)),
     payments: allocation.payments.map((payment) => ({
       paidAt: isoDate(payment.paidAt),
       lateCharges: cents(BigInt(payment.lateChargesCents)),
@@ -139,6 +147,10 @@ export function assessLoan(
     totalCents: installmentRows.reduce((sum, row) => sum + row.totalCents, 0),
     interestCents: installmentRows.reduce((sum, row) => sum + row.interestCents, 0),
     paidCents: items.reduce((sum, item) => sum + item.paid, 0),
+    discountCents: allocations.reduce(
+      (sum, item) => sum + item.discountInterestCents + item.discountLateChargesCents,
+      0,
+    ),
     outstandingCents: active ? Number(outstandingBalance(opens, terms, today)) : 0,
     standing: active ? loanStanding(opens, { ...terms, graceDays: 0 }, today) : null,
     nextDueDate: active ? (opens.find((open) => openAmount(open) > 0n)?.dueDate ?? null) : null,
@@ -161,6 +173,7 @@ export function quotePayoff(
     principalCents: sum((open) => open.openPrincipal),
     interestCents: sum((open) => open.openInterest),
     lateChargesCents: sum((open) => lateChargesAt(open, terms, date)),
+    maxDiscountCents: Number(maxDiscount(opens, terms, date)),
   };
 }
 

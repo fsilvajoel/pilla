@@ -632,6 +632,7 @@ export class LoansService {
       totalCents: assessment.totalCents,
       interestCents: assessment.interestCents,
       paidCents: assessment.paidCents,
+      discountCents: assessment.discountCents,
       outstandingCents: assessment.outstandingCents,
       installments: assessment.installments,
     });

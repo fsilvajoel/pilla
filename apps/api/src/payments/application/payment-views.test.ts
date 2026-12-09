@@ -10,6 +10,8 @@ const row: PaymentRow = {
   accountId: "01970000-0000-7000-8000-000000000003",
   paidAt: "2026-11-20",
   amountCents: 1000,
+  discountCents: 0,
+  discountReason: null,
   method: "PIX",
   receiptAttachmentId: null,
   pixEndToEndId: null,

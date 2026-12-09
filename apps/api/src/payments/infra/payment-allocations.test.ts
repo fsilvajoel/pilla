@@ -43,6 +43,7 @@ describe("payments.payment_allocations (RFC-005 §5)", () => {
       "id uuid not null",
       "installment_id uuid not null",
       "interest_cents bigint not null",
+      "kind text not null default 'PAYMENT'::text",
       "late_charges_cents bigint not null",
       "loan_id uuid not null",
       "payment_id uuid not null",

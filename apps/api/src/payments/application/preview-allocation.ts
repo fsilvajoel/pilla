@@ -1,5 +1,16 @@
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
-import { allocatePayment, cents, daysBetween, isoDate, outstandingBalance } from "@pilla/finance";
+import {
+  allocatePayment,
+  allocatePayoffWithDiscount,
+  cents,
+  daysBetween,
+  formatReais,
+  isoDate,
+  maxDiscount,
+  outstandingBalance,
+  type DiscountAllocation,
+  type PaymentAllocation,
+} from "@pilla/finance";
 import {
   allocationPreviewResponse,
   type AllocationPreviewRequest,
@@ -13,6 +24,34 @@ import { confirmedAllocationsByLoan } from "../public/confirmed-allocations";
 
 function paidAtError(message: string): ProblemException {
   return new ProblemException("VALIDATION_FAILED", "Dados inválidos.", [{ field: "paidAt", message }]);
+}
+
+function previewDiscount(item: DiscountAllocation, dueDates: ReadonlyMap<number, string>) {
+  return {
+    installmentNumber: item.installmentNumber,
+    dueDate: dueDates.get(item.installmentNumber),
+    lateChargesCents: Number(item.lateCharges),
+    interestCents: Number(item.interest),
+  };
+}
+
+/**
+ * RN-D01 e RN-D03: confere A + D = T e D <= teto antes do cálculo (mesmas regras de `allocatePayoffWithDiscount`),
+ * para devolver o código do catálogo (422) com o texto em pt-BR.
+ */
+function assertDiscountAllowed(amount: bigint, discount: bigint, totalDue: bigint, ceiling: bigint): void {
+  if (amount + discount !== totalDue) {
+    throw new ProblemException(
+      "DISCOUNT_REQUIRES_PAYOFF",
+      "O desconto só vale na quitação total: valor pago mais desconto deve ser igual ao devido na data.",
+    );
+  }
+  if (discount > ceiling) {
+    throw new ProblemException(
+      "DISCOUNT_EXCEEDS_LIMIT",
+      `O desconto não pode passar de R$ ${formatReais(cents(ceiling))} (juros + encargos).`,
+    );
+  }
 }
 
 /**
@@ -36,6 +75,11 @@ export async function previewForLoan(
   request: AllocationPreviewRequest,
   today: string,
 ): Promise<AllocationPreviewResponse> {
+  const discount = request.discountCents ?? 0;
+  // RN-D07: sem desconto em contrato DRAFT ou WRITTEN_OFF (recuperação); vem antes de "fechado para pagamentos".
+  if (discount > 0 && (loan.status === "DRAFT" || loan.status === "WRITTEN_OFF")) {
+    throw new ProblemException("DISCOUNT_NOT_ALLOWED", "Este contrato não aceita desconto na quitação.");
+  }
   if (isClosedForPayments(loan.status)) {
     throw new ProblemException(
       "LOAN_CLOSED_FOR_PAYMENTS",
@@ -61,6 +105,10 @@ export async function previewForLoan(
       outstandingBeforeCents: null,
       outstandingAfterCents: null,
       paysOff: false,
+      discountCents: 0,
+      discountAllocations: [],
+      totalDueCents: null,
+      maxDiscountCents: null,
     });
   }
   const paidAt = isoDate(request.paidAt);
@@ -72,11 +120,22 @@ export async function previewForLoan(
   const opens = openInstallmentsWithHistory(loan.installments, await confirmedAllocationsByLoan(db, loan.id));
   const before = outstandingBalance(opens, loan.lateTerms, paidAt);
   const amount = cents(BigInt(request.amountCents));
-  if (amount > before) {
+  if (discount === 0 && amount > before) {
     throw new ProblemException("PAYMENT_EXCEEDS_BALANCE", "O valor é maior que o saldo devedor.");
   }
+  const ceiling = maxDiscount(opens, loan.lateTerms, paidAt);
   const dueDates = new Map(opens.map((open) => [open.number, open.dueDate]));
-  const allocations = allocatePayment(amount, opens, loan.lateTerms, paidAt).map((allocation) => ({
+  let cash: PaymentAllocation[];
+  let discounted: ReturnType<typeof previewDiscount>[] = [];
+  if (discount === 0) {
+    cash = allocatePayment(amount, opens, loan.lateTerms, paidAt);
+  } else {
+    assertDiscountAllowed(amount, BigInt(discount), before, ceiling);
+    const payoff = allocatePayoffWithDiscount(amount, cents(BigInt(discount)), opens, loan.lateTerms, paidAt);
+    cash = payoff.payment;
+    discounted = payoff.discount.map((item) => previewDiscount(item, dueDates));
+  }
+  const allocations = cash.map((allocation) => ({
     installmentNumber: allocation.installmentNumber,
     dueDate: dueDates.get(allocation.installmentNumber),
     lateChargesCents: Number(allocation.lateCharges),
@@ -98,6 +157,10 @@ export async function previewForLoan(
     },
     outstandingBeforeCents: Number(before),
     outstandingAfterCents: after,
-    paysOff: loan.status === "ACTIVE" && after === 0,
+    paysOff: loan.status === "ACTIVE" && after - discount === 0,
+    discountCents: discount,
+    discountAllocations: discounted,
+    totalDueCents: Number(before),
+    maxDiscountCents: Number(ceiling),
   });
 }

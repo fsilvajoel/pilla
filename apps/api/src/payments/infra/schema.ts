@@ -17,6 +17,9 @@ export const payments = paymentsSchema.table(
     accountId: uuid("account_id").notNull(),
     paidAt: date("paid_at").notNull(),
     amountCents: cents("amount_cents").notNull(),
+    // ADR-0024: desconto na quitação (centavos) e motivo; só no canal ADMIN. Desconto não é dinheiro.
+    discountCents: cents("discount_cents").notNull().default(0),
+    discountReason: text("discount_reason"),
     method: text("method").notNull(),
     receiptAttachmentId: uuid("receipt_attachment_id"),
     pixEndToEndId: text("pix_end_to_end_id"),
@@ -52,6 +55,12 @@ export const payments = paymentsSchema.table(
     unique("payments_idempotency_key_key").on(t.idempotencyKey),
     check("payments_amount_cents_check", sql`${t.amountCents} > 0`),
     check("payments_method_check", sql`${t.method} IN ('PIX', 'BOLETO', 'CASH', 'BANK_TRANSFER')`),
+    check("payments_discount_cents_check", sql`${t.discountCents} >= 0`),
+    check(
+      "payments_discount_reason_check",
+      sql`(${t.discountCents} = 0 AND ${t.discountReason} IS NULL) OR (${t.discountCents} > 0 AND ${t.discountReason} IS NOT NULL AND btrim(${t.discountReason}) <> '')`,
+    ),
+    check("payments_discount_channel_check", sql`${t.discountCents} = 0 OR ${t.channel} = 'ADMIN'`),
     check("payments_channel_check", sql`${t.channel} IN ('ADMIN', 'PORTAL')`),
     // E18 D7: created_by nulo se e só se o canal é PORTAL.
     check("payments_created_by_channel_check", sql`(${t.createdBy} IS NULL) = (${t.channel} = 'PORTAL')`),
@@ -79,6 +88,8 @@ export const paymentAllocations = paymentsSchema.table(
     lateChargesCents: cents("late_charges_cents").notNull(),
     interestCents: cents("interest_cents").notNull(),
     principalCents: cents("principal_cents").notNull(),
+    // ADR-0024: PAYMENT = dinheiro; DISCOUNT = abatimento da quitação (principal sempre 0).
+    kind: text("kind").notNull().default("PAYMENT"),
     reversedAt: instant("reversed_at"),
     createdAt: instant("created_at").notNull().defaultNow(),
   },
@@ -91,6 +102,8 @@ export const paymentAllocations = paymentsSchema.table(
     check("payment_allocations_late_charges_cents_check", sql`${t.lateChargesCents} >= 0`),
     check("payment_allocations_interest_cents_check", sql`${t.interestCents} >= 0`),
     check("payment_allocations_principal_cents_check", sql`${t.principalCents} >= 0`),
+    check("payment_allocations_kind_check", sql`${t.kind} IN ('PAYMENT', 'DISCOUNT')`),
+    check("payment_allocations_discount_principal_check", sql`${t.kind} = 'PAYMENT' OR ${t.principalCents} = 0`),
   ],
 );
 

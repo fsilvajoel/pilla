@@ -35,6 +35,8 @@ describe("payments.payments (RFC-005 §5)", () => {
       "confirmed_by uuid null",
       "created_at timestamp with time zone not null default now()",
       "created_by uuid null",
+      "discount_cents bigint not null default 0",
+      "discount_reason text null",
       "id uuid not null",
       "idempotency_key text null",
       "is_recovery boolean not null default false",

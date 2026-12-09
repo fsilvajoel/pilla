@@ -117,6 +117,8 @@ function auditSnapshot(row: PaymentRow): Record<string, unknown> {
     channel: row.channel,
     status: row.status,
     isRecovery: row.isRecovery,
+    discountCents: row.discountCents,
+    discountReason: row.discountReason,
     version: row.version,
   };
 }
@@ -157,18 +159,24 @@ async function loadLoanOrFail(
 async function openPrincipalAndInterest(tx: PgDatabase<PgQueryResultHKT>, loan: PaymentLoan): Promise<bigint> {
   const confirmed = await confirmedAllocationsByLoan(tx, loan.id);
   const scheduled = loan.installments.reduce((sum, item) => sum + item.principalCents + item.interestCents, 0);
-  const paid = confirmed.reduce((sum, item) => sum + item.principalCents + item.interestCents, 0);
+  // ADR-0024: o desconto também abate juros em aberto; só o dinheiro paga principal.
+  const paid = confirmed.reduce(
+    (sum, item) => sum + item.principalCents + item.interestCents + item.discountInterestCents,
+    0,
+  );
   return BigInt(scheduled - paid);
 }
 
-/** A chave só repete o mesmo pedido: contrato, conta, data, valor e forma iguais aos do pagamento já gravado. */
+/** A chave só repete o mesmo pedido: contrato, conta, data, valor, forma, desconto e motivo iguais aos do pagamento já gravado. */
 function sameRequest(row: PaymentRow, request: CreatePaymentRequest): boolean {
   return (
     row.loanId === request.loanId &&
     row.accountId === request.accountId &&
     row.paidAt === request.paidAt &&
     row.amountCents === request.amountCents &&
-    row.method === request.method
+    row.method === request.method &&
+    row.discountCents === (request.discountCents ?? 0) &&
+    row.discountReason === (request.discountReason ?? null)
   );
 }
 
@@ -225,6 +233,8 @@ export class PaymentsService {
         paidAt: request.paidAt,
         amountCents: request.amountCents,
         method: request.method,
+        discountCents: request.discountCents ?? 0,
+        discountReason: request.discountReason ?? null,
         channel: "ADMIN",
         status: "PENDING_REVIEW",
         isRecovery: loan.status === "WRITTEN_OFF",
@@ -277,7 +287,12 @@ export class PaymentsService {
       const preview = await previewForLoan(
         tx,
         loan,
-        { loanId: loan.id, amountCents: current.amountCents, paidAt: current.paidAt },
+        {
+          loanId: loan.id,
+          amountCents: current.amountCents,
+          paidAt: current.paidAt,
+          ...(current.discountCents > 0 ? { discountCents: current.discountCents } : {}),
+        },
         todayInBrasilia(now),
       );
       const touched = new Map(preview.allocations.map((item) => [item.installmentNumber, item]));
@@ -285,23 +300,38 @@ export class PaymentsService {
         const item = touched.get(installment.number);
         return item === undefined ? [] : [{ installment, item }];
       });
+      // ADR-0024: o desconto vira linhas `DISCOUNT`, ao lado das de dinheiro; principal sempre 0.
+      const discountParts = loan.installments.flatMap((installment) => {
+        const item = preview.discountAllocations.find((entry) => entry.installmentNumber === installment.number);
+        return item === undefined ? [] : [{ installment, item }];
+      });
       const stored = await markPaymentConfirmed(tx, id, {
         confirmedAt: now,
         confirmedBy: actor.adminUserId,
         isRecovery: loan.status === "WRITTEN_OFF",
       });
-      await insertAllocations(
-        tx,
-        parts.map(({ installment, item }) => ({
+      await insertAllocations(tx, [
+        ...parts.map(({ installment, item }) => ({
           id: newId(),
           paymentId: id,
           loanId: loan.id,
           installmentId: installment.id,
+          kind: "PAYMENT",
           lateChargesCents: item.lateChargesCents,
           interestCents: item.interestCents,
           principalCents: item.principalCents,
         })),
-      );
+        ...discountParts.map(({ installment, item }) => ({
+          id: newId(),
+          paymentId: id,
+          loanId: loan.id,
+          installmentId: installment.id,
+          kind: "DISCOUNT",
+          lateChargesCents: item.lateChargesCents,
+          interestCents: item.interestCents,
+          principalCents: 0,
+        })),
+      ]);
       await recordAudit(tx, auditOf(actor, stored, now, "payment.confirmed", current));
       await writeOutboxEvent(
         tx,
@@ -325,11 +355,27 @@ export class PaymentsService {
               interestCents: item.interestCents,
               principalCents: item.principalCents,
             })),
+            ...(discountParts.length === 0
+              ? {}
+              : {
+                  discountCents: stored.discountCents,
+                  discountAllocations: discountParts.map(({ installment, item }) => ({
+                    installmentId: installment.id,
+                    lateChargesCents: item.lateChargesCents,
+                    interestCents: item.interestCents,
+                  })),
+                }),
           },
         }),
       );
-      for (const { installment, item } of parts) {
-        if (item.installmentStatusAfter !== "PAID") continue;
+      // Parcela só com desconto (sem dinheiro) também ficou paga (RFC-007 §3.4).
+      const paidInstallments = loan.installments.filter((installment) => {
+        const cash = touched.get(installment.number);
+        return cash === undefined
+          ? discountParts.some((part) => part.installment.id === installment.id)
+          : cash.installmentStatusAfter === "PAID";
+      });
+      for (const installment of paidInstallments) {
         await writeOutboxEvent(
           tx,
           installmentPaidV1.parse({
@@ -434,12 +480,27 @@ export class PaymentsService {
             loanId: loan.id,
             accountId: reversed.accountId,
             amountCents: reversed.amountCents,
-            allocations: marked.map((item) => ({
-              installmentId: item.installmentId,
-              lateChargesCents: item.lateChargesCents,
-              interestCents: item.interestCents,
-              principalCents: item.principalCents,
-            })),
+            // RFC-007 §3.4: `allocations` só com dinheiro (somam amountCents); o desconto vai em `discountAllocations`.
+            allocations: marked
+              .filter((item) => item.kind === "PAYMENT")
+              .map((item) => ({
+                installmentId: item.installmentId,
+                lateChargesCents: item.lateChargesCents,
+                interestCents: item.interestCents,
+                principalCents: item.principalCents,
+              })),
+            ...(reversed.discountCents === 0
+              ? {}
+              : {
+                  discountCents: reversed.discountCents,
+                  discountAllocations: marked
+                    .filter((item) => item.kind === "DISCOUNT")
+                    .map((item) => ({
+                      installmentId: item.installmentId,
+                      lateChargesCents: item.lateChargesCents,
+                      interestCents: item.interestCents,
+                    })),
+                }),
             reason: request.reason,
           },
         }),
