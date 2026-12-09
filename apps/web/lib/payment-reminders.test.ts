@@ -24,6 +24,7 @@ const loanWith = (
   principalCents: 1000000,
   totalCents: 1200000,
   paidCents: 0,
+  discountCents: 0,
   outstandingCents: 987654,
   lateChargesCents: 0,
   nextInstallment: null,

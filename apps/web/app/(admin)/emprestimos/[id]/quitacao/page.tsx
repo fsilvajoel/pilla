@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactElement } from "react";
 import { canRollover } from "@/components/loans/loan-actions";
@@ -48,7 +49,16 @@ export default async function QuitacaoPage({
           {quote.message}
         </p>
       ) : (
-        <PayoffQuoteView quote={quote} />
+        <>
+          <PayoffQuoteView quote={quote} />
+          {quote.maxDiscountCents > 0 && (
+            <div>
+              <Button asChild variant="outline">
+                <Link href={`/emprestimos/${id}/pagamento?desconto=1&date=${quote.date}`}>Quitar com desconto</Link>
+              </Button>
+            </div>
+          )}
+        </>
       )}
     </div>
   );

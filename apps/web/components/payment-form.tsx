@@ -2,7 +2,11 @@
 
 import type { AccountSummary, LoanDetailResponse, PaymentFields } from "@pilla/schemas";
 import type { JSX } from "react";
-import type { PaymentActionResult, PreviewActionResult } from "@/components/payments/payment-actions";
+import type {
+  PayoffQuoteActionResult,
+  PaymentActionResult,
+  PreviewActionResult,
+} from "@/components/payments/payment-actions";
 import type { PaymentFormValues } from "@/lib/payment-draft";
 import { cents, formatReais, parseReais } from "@pilla/finance";
 import Link from "next/link";
@@ -10,10 +14,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { AllocationPreviewView } from "@/components/payments/allocation-preview-view";
 import { FormField } from "@/components/shared/form-field";
+import { Input } from "@/components/ui/input";
 import { MoneyField } from "@/components/shared/money-field";
 import { Button } from "@/components/ui/button";
 import { paymentMethodLabel } from "@/lib/labels";
-import { toPaymentDraft } from "@/lib/payment-draft";
+import { checkDiscount, toPaymentDraft } from "@/lib/payment-draft";
 import { DateField } from "@/components/shared/date-field";
 
 export interface PaymentFormProps {
@@ -26,6 +31,10 @@ export interface PaymentFormProps {
   readonly successorLoanId?: string;
   /** prévia da alocação (server action) */
   readonly onPreview?: (input: unknown) => Promise<PreviewActionResult>;
+  /** abre a tela com "Dar desconto" marcado (fluxo de quitação, RF-24) */
+  readonly initialDiscount?: boolean;
+  /** cotação de quitação na data do pagamento (server action): total e teto do desconto */
+  readonly onQuote?: (loanId: string, date: string) => Promise<PayoffQuoteActionResult>;
   /** registra o pagamento (server action); a mesma chave repete o mesmo registro */
   readonly onSubmit?: (
     payment: PaymentFields,
@@ -69,13 +78,24 @@ export function PaymentForm({
   accounts,
   today = "",
   successorLoanId,
+  initialDiscount = false,
+  onQuote,
   onPreview,
   onSubmit,
 }: PaymentFormProps): JSX.Element {
   const activeAccounts = accounts.filter((account) => account.active);
-  const { register, handleSubmit, control, reset } = useForm<PaymentFormValues>({
-    defaultValues: { accountId: activeAccounts[0]?.id ?? "", paidAt: today, amount: "", method: "PIX" },
+  const { register, handleSubmit, control, reset, setValue } = useForm<PaymentFormValues>({
+    defaultValues: {
+      accountId: activeAccounts[0]?.id ?? "",
+      paidAt: today,
+      amount: "",
+      method: "PIX",
+      giveDiscount: initialDiscount,
+      discount: "",
+      discountReason: "",
+    },
   });
+  const [quote, setQuote] = useState<{ readonly key: string; readonly result: PayoffQuoteActionResult } | null>(null);
   const [outcome, setOutcome] = useState<Outcome>("idle");
   const [message, setMessage] = useState("Confira os campos do pagamento.");
   const [fieldErrors, setFieldErrors] = useState<Readonly<Record<string, string>>>({});
@@ -85,17 +105,50 @@ export function PaymentForm({
 
   const amount = useWatch({ control, name: "amount" });
   const paidAt = useWatch({ control, name: "paidAt" });
+  const giveDiscount = useWatch({ control, name: "giveDiscount" }) === true;
+  const discount = useWatch({ control, name: "discount" }) ?? "";
   const closed = isClosedStatus(loan.status);
+
+  // RF-24: com desconto, o "Valor" é o total da quitação na data menos o desconto (RN-D01), calculado pela cotação.
+  const quoteKey = giveDiscount && paidAt !== "" ? paidAt : "";
+  useEffect(() => {
+    if (closed || onQuote === undefined || quoteKey === "") return;
+    let current = true;
+    const timer = setTimeout(() => {
+      void onQuote(loan.id, quoteKey).then((result) => {
+        if (current) setQuote({ key: quoteKey, result });
+      });
+    }, PREVIEW_DELAY_MS);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [loan.id, quoteKey, closed, onQuote]);
+  const quoted = quote?.key === quoteKey && quote.result.ok ? quote.result.data : null;
+  const quoteError = giveDiscount && quote?.key === quoteKey && !quote.result.ok ? quote.result.message : null;
+  const discountCheck = quoted === null ? null : checkDiscount(quoted.amountCents, quoted.maxDiscountCents, discount);
+  const discountAmount = discountCheck?.ok === true ? discountCheck.amountCents : null;
+  useEffect(() => {
+    if (!giveDiscount) return;
+    setValue("amount", discountAmount === null ? "" : formatReais(cents(BigInt(discountAmount))));
+  }, [giveDiscount, discountAmount, setValue]);
 
   const previewInput = useMemo(() => {
     try {
       const amountCents = Number(parseReais(amount));
-      return amountCents > 0 && paidAt !== "" ? { loanId: loan.id, amountCents, paidAt } : null;
+      if (!(amountCents > 0) || paidAt === "") return null;
+      if (!giveDiscount) return { loanId: loan.id, amountCents, paidAt };
+      return discountCheck?.ok === true
+        ? { loanId: loan.id, amountCents, paidAt, discountCents: discountCheck.discountCents }
+        : null;
     } catch {
       return null;
     }
-  }, [loan.id, amount, paidAt]);
-  const previewKey = previewInput === null ? "" : `${String(previewInput.amountCents)}|${previewInput.paidAt}`;
+  }, [loan.id, amount, paidAt, giveDiscount, discountCheck]);
+  const previewKey =
+    previewInput === null
+      ? ""
+      : `${String(previewInput.amountCents)}|${previewInput.paidAt}|${String("discountCents" in previewInput ? previewInput.discountCents : 0)}`;
 
   useEffect(() => {
     if (closed || onPreview === undefined || previewInput === null) return;
@@ -152,6 +205,17 @@ export function PaymentForm({
   };
 
   const submit = async (values: PaymentFormValues): Promise<void> => {
+    if (values.giveDiscount === true && (values.discountReason ?? "").trim() === "") {
+      fail("Confira os campos do pagamento.", { discountReason: "Informe o motivo do desconto." });
+      return;
+    }
+    if (values.giveDiscount === true && discountCheck?.ok !== true) {
+      fail("Confira os campos do pagamento.", {
+        discountCents:
+          discountCheck?.ok === false && discountCheck.message !== null ? discountCheck.message : "Informe o desconto.",
+      });
+      return;
+    }
     let payment: PaymentFields;
     try {
       payment = toPaymentDraft(loan.id, values);
@@ -172,7 +236,7 @@ export function PaymentForm({
       setFieldErrors({});
       setOutcome("ok");
       attempt.current = null;
-      reset({ ...values, amount: "" });
+      reset({ ...values, amount: "", discount: "", discountReason: "" });
     } catch {
       fail("Não foi possível registrar agora. Tente de novo.");
     } finally {
@@ -201,12 +265,50 @@ export function PaymentForm({
         <FormField id="paidAt" label="Data do pagamento" {...(fieldErrors.paidAt ? { error: fieldErrors.paidAt } : {})}>
           <DateField {...register("paidAt")} />
         </FormField>
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" {...register("giveDiscount")} />
+          Dar desconto na quitação
+        </label>
+        {giveDiscount && (
+          <div className="flex flex-col gap-4 rounded-lg border p-4">
+            <p className="text-sm text-muted-foreground">
+              O desconto vale só na quitação total e abate primeiro os juros mais novos, depois os encargos; nunca o
+              principal.
+              {quoted !== null &&
+                ` Total para quitar: R$ ${formatReais(cents(BigInt(quoted.amountCents)))}; desconto de até R$ ${formatReais(cents(BigInt(quoted.maxDiscountCents)))}.`}
+            </p>
+            {quoteError !== null && (
+              <p role="alert" className="text-sm text-destructive">
+                {quoteError}
+              </p>
+            )}
+            <MoneyField
+              id="discount"
+              label="Desconto"
+              description="Em reais, ex.: 100,00"
+              {...(fieldErrors.discountCents
+                ? { error: fieldErrors.discountCents }
+                : discountCheck?.ok === false && discountCheck.message !== null
+                  ? { error: discountCheck.message }
+                  : {})}
+              {...register("discount")}
+            />
+            <FormField
+              id="discountReason"
+              label="Motivo do desconto"
+              {...(fieldErrors.discountReason ? { error: fieldErrors.discountReason } : {})}
+            >
+              <Input type="text" maxLength={200} autoComplete="off" {...register("discountReason")} />
+            </FormField>
+          </div>
+        )}
         <MoneyField
           id="amount"
           label="Valor"
-          description="Em reais, ex.: 1.150,00"
+          description={giveDiscount ? "Total para quitar menos o desconto" : "Em reais, ex.: 1.150,00"}
           {...(fieldErrors.amountCents ? { error: fieldErrors.amountCents } : {})}
           {...register("amount")}
+          readOnly={giveDiscount}
         />
         <FormField id="method" label="Método" {...(fieldErrors.method ? { error: fieldErrors.method } : {})}>
           <select className={selectClass} {...register("method")}>

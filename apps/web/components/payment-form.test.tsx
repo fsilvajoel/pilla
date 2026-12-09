@@ -38,6 +38,7 @@ const exampleLoanDetail: LoanDetailResponse = {
   totalCents: 690000,
   interestCents: 190000,
   paidCents: 230000,
+  discountCents: 0,
   outstandingCents: 460000,
   installments: [
     installment(1, "2026-12-14", 115000),

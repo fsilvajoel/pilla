@@ -9,6 +9,8 @@ const problem = (status: number, code: string, extra: object = {}): ApiProblem =
 describe("toPaymentActionError", () => {
   it.each([
     [422, "PAYMENT_EXCEEDS_BALANCE", "maior que o saldo"],
+    [422, "DISCOUNT_NOT_ALLOWED", "não aceita desconto"],
+    [422, "DISCOUNT_REQUIRES_PAYOFF", "quitação total"],
     [422, "LOAN_CLOSED_FOR_PAYMENTS", "encerrado"],
     [409, "LOAN_NOT_ACTIVE", "não está ativo"],
     [409, "PAYMENT_NOT_PENDING", "aguardando conferência"],

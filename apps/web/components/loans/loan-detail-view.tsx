@@ -54,6 +54,7 @@ export function LoanDetailView({ loan, amendment = null, children }: LoanDetailV
     { label: "Juros", value: loan.interestCents },
     { label: "Total", value: loan.totalCents },
     { label: "Pago", value: loan.paidCents },
+    ...(loan.discountCents > 0 ? [{ label: "Desconto concedido", value: loan.discountCents }] : []),
     { label: "Saldo devedor", value: loan.outstandingCents },
   ] as const;
   return (

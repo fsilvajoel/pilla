@@ -132,7 +132,14 @@ describe("lending client", () => {
   });
 
   it("C5 (A5, E10-F09): getPayoffQuote e listAccounts", async () => {
-    respond({ date: "2026-11-20", amountCents: 3, principalCents: 1, interestCents: 1, lateChargesCents: 1 });
+    respond({
+      date: "2026-11-20",
+      amountCents: 3,
+      principalCents: 1,
+      interestCents: 1,
+      lateChargesCents: 1,
+      maxDiscountCents: 2,
+    });
     await getPayoffQuote(ID, "2026-11-20");
     expect(last().url).toBe(`http://api.test/loans/${ID}/payoff-quote?date=2026-11-20`);
     respond({ items: [{ id: ID, name: "Caixa", active: true, balanceCents: 0 }] });

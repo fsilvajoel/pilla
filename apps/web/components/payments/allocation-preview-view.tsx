@@ -27,6 +27,15 @@ const columns: readonly DataTableColumn<Allocation>[] = [
   },
 ];
 
+type DiscountAllocation = AllocationPreviewResponse["discountAllocations"][number];
+
+const discountColumns: readonly DataTableColumn<DiscountAllocation>[] = [
+  { key: "number", header: "Parcela", cell: (a) => a.installmentNumber },
+  { key: "due", header: "Vencimento", cell: (a) => formatDateBr(a.dueDate) },
+  { key: "charges", header: "Desconto em encargos", cell: (a) => plain(a.lateChargesCents) },
+  { key: "interest", header: "Desconto em juros", cell: (a) => plain(a.interestCents) },
+];
+
 /** Prévia da alocação do pagamento por parcela (RF-23); em DRAFT só avisa que a distribuição vem na confirmação. */
 export function AllocationPreviewView({ preview }: { readonly preview: AllocationPreviewResponse }): ReactElement {
   if (preview.deferred) {
@@ -45,6 +54,39 @@ export function AllocationPreviewView({ preview }: { readonly preview: Allocatio
         getRowKey={(a) => String(a.installmentNumber)}
         emptyText="Sem parcelas afetadas."
       />
+      {preview.discountCents > 0 && (
+        <>
+          <h3 className="text-sm font-semibold">Desconto por parcela</h3>
+          <DataTable
+            columns={discountColumns}
+            rows={preview.discountAllocations}
+            getRowKey={(a) => String(a.installmentNumber)}
+            emptyText="Sem desconto."
+          />
+          <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4" aria-label="Resumo do desconto">
+            <div>
+              <dt className="text-sm text-muted-foreground">Devido</dt>
+              <dd className="font-medium">{preview.totalDueCents === null ? "—" : money(preview.totalDueCents)}</dd>
+            </div>
+            <div>
+              <dt className="text-sm text-muted-foreground">Desconto</dt>
+              <dd className="font-medium">{money(preview.discountCents)}</dd>
+            </div>
+            <div>
+              <dt className="text-sm text-muted-foreground">A pagar</dt>
+              <dd className="font-medium">
+                {preview.totalDueCents === null ? "—" : money(preview.totalDueCents - preview.discountCents)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-sm text-muted-foreground">Saldo restante</dt>
+              <dd className="font-medium">
+                {preview.outstandingAfterCents === null ? "—" : money(preview.outstandingAfterCents)}
+              </dd>
+            </div>
+          </dl>
+        </>
+      )}
       <dl className="grid grid-cols-2 gap-4 sm:grid-cols-5">
         <div>
           <dt className="text-sm text-muted-foreground">Encargos</dt>

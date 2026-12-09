@@ -1,4 +1,4 @@
-import type { AllocationPreviewResponse, PaymentResponse } from "@pilla/schemas";
+import type { AllocationPreviewResponse, PaymentResponse, PayoffQuoteResponse } from "@pilla/schemas";
 import { ApiProblem } from "@/lib/api/problem";
 import { toActionError } from "@/lib/people-action-result";
 
@@ -15,10 +15,13 @@ export type PaymentActionResult<T = null> =
     };
 
 export type PreviewActionResult = PaymentActionResult<AllocationPreviewResponse>;
+export type PayoffQuoteActionResult = PaymentActionResult<PayoffQuoteResponse>;
 export type PaymentRecordResult = PaymentActionResult<PaymentResponse>;
 
 /** Textos em pt-BR dos erros de pagamento (E11 D13); o resto usa o texto da API. */
 const MESSAGES: Readonly<Record<string, string>> = {
+  DISCOUNT_NOT_ALLOWED: "Este contrato não aceita desconto.",
+  DISCOUNT_REQUIRES_PAYOFF: "O desconto só vale na quitação total: o valor mais o desconto deve quitar o contrato.",
   PAYMENT_EXCEEDS_BALANCE: "O valor é maior que o saldo devedor do contrato.",
   LOAN_CLOSED_FOR_PAYMENTS: "Este contrato está encerrado e não aceita pagamentos.",
   LOAN_NOT_ACTIVE: "O contrato não está ativo. Ative o contrato antes de confirmar o pagamento.",
