@@ -58,7 +58,7 @@ para cá.
 | DEC-E16-03 | decisão | E16 / E16-F03 | Número do contrato importado (E16-T05) | fechado | Joel (PM) | a) sequência anual do ano de `data_contrato` | [DEC-E16-03.md](DEC-E16-03.md) |
 | DEC-E16-04 | decisão | E16 / E16-F03 | Método e data do pagamento consolidado importado (E16-T06) | fechado | Joel (PM) | a) `CASH`; sem data, hoje com motivo `PAID_DATE_MISSING` | [DEC-E16-04.md](DEC-E16-04.md) |
 | DEC-E16-05 | decisão | E16 / E16-F02 | Tolerância do cronograma da planilha (E16-T07) | fechado | Joel (PM) | a) 0 centavo | [DEC-E16-05.md](DEC-E16-05.md) |
-| DEC-E90-01 | decisão | pós-MVP / encargos | Arredondamento dos encargos ao passo de R$ 5 e encargos escondidos na tela | aguardando-joel | Joel (PM) | a) manter RN-C03 | [DEC-E90-01.md](DEC-E90-01.md) |
+| DEC-E90-01 | decisão | pós-MVP / encargos | Arredondamento dos encargos ao passo de R$ 5 e encargos escondidos na tela | fechado | Joel (PM) | a) manter RN-C03 | [DEC-E90-01.md](DEC-E90-01.md) |
 | DEC-E9-01 | decisão | E9 / E9-F06, E9-F01 | `skipped` em `tests` conta como done? | fechado | Joel (PM) | nenhum nos docs | [DEC-E9-01.md](DEC-E9-01.md) |
 | DEC-E14-01 | decisão | E14 / E14-F04 | `loans.created_by`: ator real e automações | fechado | Joel (PM) | nenhum nos docs (plano: `adminUserId`) | [DEC-E14-01.md](DEC-E14-01.md) |
 | DEC-E14-02 | decisão | E14 / E14-F03 | Tipo do `@CurrentActor()`: opcional ou obrigatório | fechado | Joel (PM) | nenhum nos docs (código: `RequestActor / undefined`) | [DEC-E14-02.md](DEC-E14-02.md) |
