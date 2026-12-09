@@ -1,8 +1,11 @@
-// Aplica as migrações drizzle de todas as pastas em DATABASE_URL (RFC-005 §8). Idempotente.
+// Aplica as migrações drizzle de todas as pastas em DATABASE_URL (RFC-005 §8) e cria os dados iniciais
+// (ADR-0021). Idempotente.
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import pg from "pg";
 import { migrationFolders } from "../src/db/migrate.ts";
+import { seedInitialDefaultTerms } from "../src/lending/infra/default-terms-repository.ts";
+import { seedBaseAccount } from "../src/treasury/infra/account-repository.ts";
 
 function readDatabaseUrl(): URL {
   const raw = process.env["DATABASE_URL"]?.trim() ?? "";
@@ -31,6 +34,9 @@ async function main(): Promise<void> {
         migrationsTable: `migrations_${folder}`,
       });
     }
+    // Dados mínimos de que o sistema depende; sem dados fictícios.
+    await seedInitialDefaultTerms(db);
+    await seedBaseAccount(db);
     process.stdout.write(`migrações aplicadas: ${migrationFolders.join(", ")}\n`);
   } finally {
     await pool.end();
