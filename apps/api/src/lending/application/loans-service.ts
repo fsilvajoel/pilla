@@ -1,12 +1,17 @@
 import { isDeepStrictEqual } from "node:util";
 import { Inject, Injectable } from "@nestjs/common";
+import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { bps, cents, daysBetween, generateSchedule, isoDate, type ScheduleInput } from "@pilla/finance";
 import {
   loanActivatedV1,
+  loanAmendedV1,
+  loanAmendmentResponse,
+  loanDisbursementReversedV1,
   loanRenegotiatedV1,
   loanRenewedV1,
   loanWrittenOffV1,
   type ActivateLoanRequest,
+  type AmendLoanRequest,
   type RenegotiateLoanRequest,
   type RenewLoanRequest,
   type CreateLoanRequest,
@@ -16,6 +21,7 @@ import {
   loanTypeSchema,
   payoffQuoteResponse,
   type DefaultTermsResponse,
+  type LoanAmendmentResponse,
   type LoanDetailResponse,
   type LoanListResponse,
   type LoanStanding,
@@ -30,12 +36,21 @@ import { recordAudit, type AuditEntry } from "../../core/public/audit";
 import { newId } from "../../core/public/ids";
 import { DATABASE, type Database } from "../../db/database";
 import { confirmedAllocationsByLoan } from "../../payments/public/confirmed-allocations";
+import { loanPaymentActivity } from "../../payments/public/loan-payment-activity";
 import { findPersonNames, personExists } from "../../people/public/person-lookup";
 import { isActiveAccount } from "../../treasury/public/account-lookup";
 import { findCurrentDefaultTerms, insertDefaultTerms } from "../infra/default-terms-repository";
 import { selectInstallmentsByLoan, selectLoan, selectLoanPage } from "../infra/loan-queries";
-import { loanRepository, type LoanDraftChanges, type LoanStore } from "../infra/loan-repository";
+import {
+  loanRepository,
+  type LoanAmendChanges,
+  type LoanDraftChanges,
+  type LoanStore,
+  type NewInstallmentRow,
+} from "../infra/loan-repository";
 import type { DefaultTermsRow, InstallmentRow, LoanRow } from "../infra/schema";
+import { amendBlockOf, type LoanAmendBlock } from "../domain/loan-amendment";
+import { AMEND_BLOCK_DETAIL } from "./amend-messages";
 import { todayInBrasilia } from "./today";
 import { assessLoan, quotePayoff, rolloverFigures, type LoanAssessment } from "./loan-assessment";
 
@@ -158,6 +173,46 @@ function auditEntry(
   };
 }
 
+// SINGLE_PAYMENT tem exatamente uma parcela, conferido com o que fica no contrato depois da mudança.
+function assertInstallmentCountFits(type: string, installmentCount: number | null): void {
+  if (type === "SINGLE_PAYMENT" && installmentCount !== 1) {
+    throw new ProblemException("VALIDATION_FAILED", "Dados inválidos.", [
+      { field: "installmentCount", message: "SINGLE_PAYMENT has exactly one installment" },
+    ]);
+  }
+}
+
+/** Parcela como a auditoria da edição guarda (ADR-0021: o cronograma antigo só fica lá). */
+type AuditedInstallment = Pick<
+  NewInstallmentRow,
+  "number" | "dueDate" | "principalCents" | "interestCents" | "totalCents"
+>;
+
+function auditedInstallments(rows: readonly AuditedInstallment[]): AuditedInstallment[] {
+  return rows.map(({ number, dueDate, principalCents, interestCents, totalCents }) => ({
+    number,
+    dueDate,
+    principalCents,
+    interestCents,
+    totalCents,
+  }));
+}
+
+// Lê o que decide a edição de contrato ativo (ADR-0021); `tx` é a transação que travou o contrato, quando houver.
+async function amendBlockFor(
+  store: Pick<LoanStore, "countSuccessors">,
+  tx: PgDatabase<PgQueryResultHKT>,
+  loan: LoanRow,
+): Promise<LoanAmendBlock | null> {
+  const activity = await loanPaymentActivity(tx, loan.id);
+  return amendBlockOf({
+    status: loan.status,
+    originLoanId: loan.originLoanId,
+    successorCount: await store.countSuccessors(loan.id),
+    ...activity,
+  });
+}
+
 function changesOf(request: UpdateLoanRequest): LoanDraftChanges {
   const { frequency, ...rest } = request;
   const defined = Object.fromEntries(Object.entries(rest).filter(([, value]) => value !== undefined));
@@ -220,16 +275,115 @@ export class LoansService {
     actor: RequestActor,
   ): Promise<LoanDraftResponse> {
     return this.inDraft(actor, id, expectedVersion, "loan.updated", async (store, current) => {
-      const merged = {
-        type: request.type ?? current.type,
-        installmentCount: request.installmentCount ?? current.installmentCount,
-      };
-      if (merged.type === "SINGLE_PAYMENT" && merged.installmentCount !== 1) {
-        throw new ProblemException("VALIDATION_FAILED", "Dados inválidos.", [
-          { field: "installmentCount", message: "SINGLE_PAYMENT has exactly one installment" },
-        ]);
-      }
+      assertInstallmentCountFits(request.type ?? current.type, request.installmentCount ?? current.installmentCount);
       return store.updateDraft(id, changesOf(request));
+    });
+  }
+
+  // Edição de contrato ativo (ADR-0021, Proposto): só sem pagamento, sem cobrança Pix e fora de renovação ou
+  // renegociação. Com o contrato travado: refaz as parcelas, grava a auditoria com antes e depois (inclusive o
+  // cronograma) e, no outbox, o estorno do desembolso antigo e o desembolso novo para o Caixa (treasury).
+  async amend(
+    id: string,
+    expectedVersion: number | null,
+    request: AmendLoanRequest,
+    actor: RequestActor,
+  ): Promise<LoanDraftResponse> {
+    if (request.personId !== undefined && !(await personExists(this.db, request.personId))) {
+      throw new ProblemException("VALIDATION_FAILED", "Dados inválidos.", [
+        { field: "personId", message: "Pessoa não encontrada." },
+      ]);
+    }
+    if (request.accountId !== undefined && !(await isActiveAccount(this.db, request.accountId))) {
+      throw new ProblemException("VALIDATION_FAILED", "Dados inválidos.", [
+        { field: "accountId", message: "Conta não encontrada ou inativa." },
+      ]);
+    }
+    return loanRepository(this.db).inTransaction(async (store, tx) => {
+      const current = await store.findForUpdate(id);
+      if (current === null) throw new ProblemException("NOT_FOUND", NOT_FOUND_DETAIL);
+      if (expectedVersion === null || expectedVersion !== current.version) {
+        throw new ProblemException("VERSION_CONFLICT", "Versão desatualizada.");
+      }
+      // Depois da trava: quem registra pagamento trava o mesmo contrato, então o pagamento ou já aparece aqui ou
+      // só entra depois da edição (ADR-0021).
+      const block = await amendBlockFor(store, tx, current);
+      if (block !== null) throw new ProblemException("LOAN_NOT_EDITABLE", AMEND_BLOCK_DETAIL[block]);
+      const { personId, disbursedAt, accountId, ...terms } = request;
+      assertInstallmentCountFits(terms.type ?? current.type, terms.installmentCount ?? current.installmentCount);
+      const changes: LoanAmendChanges = {
+        ...changesOf(terms),
+        ...(personId === undefined ? {} : { personId }),
+        ...(disbursedAt === undefined ? {} : { disbursedAt }),
+        ...(accountId === undefined ? {} : { accountId }),
+      };
+      const previousInstallments = await store.installmentsOf(id);
+      const amended = await store.amend(id, changes);
+      // ACTIVE sempre tem desembolso e conta (CHECK loans_disbursed_at_check e loans_account_id_check).
+      const disbursed = String(amended.disbursedAt);
+      if (amended.firstDueDate <= disbursed) {
+        throw new ProblemException(
+          "FIRST_DUE_DATE_BEFORE_DISBURSEMENT",
+          "O primeiro vencimento deve ser posterior ao desembolso.",
+        );
+      }
+      const schedule = generateSchedule(scheduleInputOf(amended, disbursed)).map((item) => ({
+        id: newId(),
+        loanId: id,
+        number: item.number,
+        dueDate: item.dueDate,
+        principalCents: Number(item.principal),
+        interestCents: Number(item.interest),
+        totalCents: Number(item.total),
+      }));
+      await store.replaceInstallments(id, schedule);
+      const now = new Date();
+      await store.audit({
+        ...auditEntry(actor, "loan.amended", id, current, amended, now),
+        before: { ...toResponse(current), installments: auditedInstallments(previousInstallments) },
+        after: { ...toResponse(amended), installments: auditedInstallments(schedule) },
+      });
+      const envelope = { version: 1, occurredAt: now.toISOString(), aggregateId: id } as const;
+      await store.outbox(
+        loanDisbursementReversedV1.parse({
+          ...envelope,
+          id: newId(),
+          type: "LoanDisbursementReversed",
+          payload: {
+            loanId: id,
+            accountId: current.accountId,
+            principalCents: current.principalCents,
+            reversedAt: todayInBrasilia(now),
+          },
+        }),
+      );
+      await store.outbox(
+        loanAmendedV1.parse({
+          ...envelope,
+          id: newId(),
+          type: "LoanAmended",
+          payload: {
+            loanId: id,
+            personId: amended.personId,
+            accountId: amended.accountId,
+            principalCents: amended.principalCents,
+            disbursedAt: disbursed,
+          },
+        }),
+      );
+      return toResponse(amended);
+    });
+  }
+
+  /** Se o contrato pode ser editado e, se não, por quê (ADR-0021); a tela usa para mostrar ou não o "Editar". */
+  async amendment(id: string): Promise<LoanAmendmentResponse> {
+    const loan = await this.requireLoan(id);
+    const block = await loanRepository(this.db).inTransaction((store, tx) => amendBlockFor(store, tx, loan));
+    return loanAmendmentResponse.parse({
+      allowed: block === null,
+      block,
+      detail: block === null ? null : AMEND_BLOCK_DETAIL[block],
+      accountId: loan.accountId,
     });
   }
 

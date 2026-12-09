@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Headers, HttpCode, Inject, Param, Patch, Post, Query, Res } from "@nestjs/common";
 import {
   activateLoanRequest,
+  amendLoanRequest,
   createLoanRequest,
   idSchema,
   payoffQuoteQuery,
@@ -9,7 +10,9 @@ import {
   updateLoanRequest,
   writeOffLoanRequest,
   type ActivateLoanRequest,
+  type AmendLoanRequest,
   type CreateLoanRequest,
+  type LoanAmendmentResponse,
   type LoanDetailResponse,
   type LoanListResponse,
   type PayoffQuoteQuery,
@@ -63,6 +66,11 @@ export class LoansController {
     return this.service.detail(id);
   }
 
+  @Get(":id/amendment")
+  amendment(@Param("id", new ZodValidationPipe<string>(idSchema)) id: string): Promise<LoanAmendmentResponse> {
+    return this.service.amendment(id);
+  }
+
   @Get(":id/payoff-quote")
   payoffQuote(
     @Param("id", new ZodValidationPipe<string>(idSchema)) id: string,
@@ -111,6 +119,18 @@ export class LoansController {
     @CurrentActor() actor: RequestActor,
   ): Promise<LoanDraftResponse> {
     return this.service.activate(id, ifMatchVersion(ifMatch), body, actor);
+  }
+
+  // Edição de contrato ativo sem pagamento (ADR-0021, Proposto).
+  @Post(":id/amend")
+  @HttpCode(200)
+  amend(
+    @Param("id", new ZodValidationPipe<string>(idSchema)) id: string,
+    @Headers("if-match") ifMatch: string | undefined,
+    @Body(new ZodValidationPipe<AmendLoanRequest>(amendLoanRequest)) body: AmendLoanRequest,
+    @CurrentActor() actor: RequestActor,
+  ): Promise<LoanDraftResponse> {
+    return this.service.amend(id, ifMatchVersion(ifMatch), body, actor);
   }
 
   @Post(":id/renew")
