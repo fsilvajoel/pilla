@@ -232,6 +232,7 @@ export class PaymentsService {
         createdBy: actor.adminUserId,
       },
       (row) => auditOf(actor, row, now, "payment.registered", null),
+      (tx) => loadLoanOrFail(tx, loan.id, true),
     );
     if (stored.id !== id) assertSameRequest(stored, request);
     return this.respond(stored, []);
