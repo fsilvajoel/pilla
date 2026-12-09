@@ -1,6 +1,13 @@
 import { eq, and } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
-import { loanActivatedPayload, paymentConfirmedPayload, paymentReversedPayload, type Allocation } from "@pilla/schemas";
+import {
+  loanActivatedPayload,
+  loanAmendedPayload,
+  loanDisbursementReversedPayload,
+  paymentConfirmedPayload,
+  paymentReversedPayload,
+  type Allocation,
+} from "@pilla/schemas";
 import type { OutboxConsumer } from "../../core/infra/outbox-dispatcher";
 import type { OutboxEvent } from "../../core/infra/outbox-writer";
 import { SYSTEM_ACTOR_ID } from "../../core/infra/system-actor";
@@ -19,19 +26,47 @@ function entry(event: OutboxEvent, fields: Omit<NewEntry, "id" | "sourceEventId"
 const sum = (allocations: readonly Allocation[], pick: (a: Allocation) => number): number =>
   allocations.reduce((total, a) => total + pick(a), 0);
 
+type Disbursement = { loanId: string; accountId: string; principalCents: number; disbursedAt: string };
+
+async function writeDisbursement(tx: Tx, event: OutboxEvent, d: Disbursement): Promise<void> {
+  await tx.insert(ledgerEntries).values(
+    entry(event, {
+      accountId: d.accountId,
+      type: "DISBURSEMENT",
+      component: "PRINCIPAL",
+      amountCents: -d.principalCents,
+      sourceType: "LOAN",
+      sourceId: d.loanId,
+      entryDate: d.disbursedAt,
+    }),
+  );
+}
+
 // RN-T02: contrato novo tira dinheiro do caixa; renovação e renegociação não (RFC-004 §7).
 async function onLoanActivated(tx: Tx, event: OutboxEvent): Promise<void> {
   const p = loanActivatedPayload.parse(event.payload);
   if (p.originType === "RENEWAL" || p.originType === "RENEGOTIATION") return;
+  await writeDisbursement(tx, event, p);
+}
+
+// ADR-0021: contrato editado sai do caixa de novo com os valores novos; o antigo volta por LoanDisbursementReversed.
+async function onLoanAmended(tx: Tx, event: OutboxEvent): Promise<void> {
+  await writeDisbursement(tx, event, loanAmendedPayload.parse(event.payload));
+}
+
+// ADR-0021: o desembolso desfeito volta à conta dele. Só o payload decide (nada é lido do livro-caixa), então a soma
+// fica certa em qualquer ordem de consumo.
+async function onLoanDisbursementReversed(tx: Tx, event: OutboxEvent): Promise<void> {
+  const p = loanDisbursementReversedPayload.parse(event.payload);
   await tx.insert(ledgerEntries).values(
     entry(event, {
       accountId: p.accountId,
-      type: "DISBURSEMENT",
+      type: "REVERSAL",
       component: "PRINCIPAL",
-      amountCents: -p.principalCents,
+      amountCents: p.principalCents,
       sourceType: "LOAN",
       sourceId: p.loanId,
-      entryDate: p.disbursedAt,
+      entryDate: p.reversedAt,
     }),
   );
 }
@@ -94,6 +129,8 @@ async function onPaymentReversed(tx: Tx, event: OutboxEvent): Promise<void> {
 
 const handlers: Record<string, (tx: Tx, event: OutboxEvent) => Promise<void>> = {
   LoanActivated: onLoanActivated,
+  LoanAmended: onLoanAmended,
+  LoanDisbursementReversed: onLoanDisbursementReversed,
   PaymentConfirmed: onPaymentConfirmed,
   PaymentReversed: onPaymentReversed,
 };
