@@ -1,4 +1,4 @@
-import type { DashboardPortfolioResponse } from "@pilla/schemas";
+import { ONLY_INTEREST_MONTHS, type DashboardPortfolioResponse } from "@pilla/schemas";
 import Link from "next/link";
 import type { ReactElement } from "react";
 import { formatMoney } from "@/components/treasury/treasury-format";
@@ -18,6 +18,42 @@ const segments: readonly Segment[] = [
   { key: "partial", label: "Parcial", variant: "warning", bar: "bg-warning-foreground" },
   { key: "overdue", label: "Em atraso", variant: "destructive", bar: "bg-destructive" },
 ];
+
+/** Juros mensais com reforço (RF-26, RFC-006 §3.16): juros recorrentes, reforços do mês e contratos parados. */
+function OpenEndedBlock({ openEnded }: { readonly openEnded: DashboardPortfolioResponse["openEnded"] }): ReactElement {
+  return (
+    <div className="flex flex-col gap-2 border-t pt-3 text-sm">
+      <h3 className="font-semibold">Juros mensais</h3>
+      <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-2 tabular-nums">
+        <dt>Contratos</dt>
+        <dd className="font-semibold">{openEnded.loanCount}</dd>
+        <dt>Juros recorrentes/mês</dt>
+        <dd className="font-semibold">{formatMoney(openEnded.recurringInterestCents)}</dd>
+        <dt>Reforços no mês</dt>
+        <dd className="font-semibold">
+          {openEnded.prepaymentsThisMonth.count} · {formatMoney(openEnded.prepaymentsThisMonth.amountCents)}
+        </dd>
+      </dl>
+      {openEnded.interestOnlyWithoutPrepayment.length > 0 && (
+        <>
+          <p className="text-muted-foreground">
+            Só juros há {ONLY_INTEREST_MONTHS}+ meses, sem reforço (vale conversar):
+          </p>
+          <ul className="flex flex-col gap-1">
+            {openEnded.interestOnlyWithoutPrepayment.map((item) => (
+              <li key={item.loanId}>
+                <Link href={`/emprestimos/${item.loanId}`} className="text-primary hover:underline">
+                  {item.loanNumber}
+                </Link>{" "}
+                <span className="text-muted-foreground">({item.monthsSinceLastPrepayment} meses)</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
+  );
+}
 
 /** Saúde da carteira (RF-32): situação dos contratos ativos, inadimplência, atraso médio, quitados e a vencer. */
 export function PortfolioHealth({ portfolio }: { readonly portfolio: DashboardPortfolioResponse }): ReactElement {
@@ -65,6 +101,7 @@ export function PortfolioHealth({ portfolio }: { readonly portfolio: DashboardPo
                 </Link>
               </dd>
             </dl>
+            {portfolio.openEnded.loanCount > 0 && <OpenEndedBlock openEnded={portfolio.openEnded} />}
           </>
         )}
       </CardContent>

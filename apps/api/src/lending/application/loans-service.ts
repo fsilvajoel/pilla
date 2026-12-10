@@ -659,6 +659,7 @@ export class LoansService {
           id: loan.id,
           loanNumber: loan.loanNumber,
           personName: personNameOf(names, loan.personId),
+          type: loan.type,
           principalCents: loan.principalCents,
           outstandingCents: assessment.outstandingCents,
           status: loan.status,

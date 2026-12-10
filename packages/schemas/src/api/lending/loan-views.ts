@@ -25,6 +25,8 @@ export const loanListItemSchema = z.strictObject({
   id: idSchema,
   loanNumber: loanNumberSchema,
   personName: z.string().min(1),
+  /** modalidade, para o selo "juros mensais" (RFC-006 §3.16) */
+  type: loanTypeSchema,
   principalCents: positiveCentsSchema,
   outstandingCents: centsSchema,
   status: loanStatusSchema,

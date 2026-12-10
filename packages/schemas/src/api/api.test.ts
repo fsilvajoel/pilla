@@ -89,6 +89,7 @@ const listItem = {
   id: id(2),
   loanNumber: "2026-0012",
   personName: "Maria da Silva",
+  type: "INSTALLMENT",
   principalCents: 500000,
   outstandingCents: 460000,
   status: "ACTIVE",
