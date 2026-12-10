@@ -1,9 +1,10 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { daysBetween, isoDate } from "@pilla/finance";
+import { daysBetween, isoDate, unscheduledPrincipal } from "@pilla/finance";
 import {
   idSchema,
   installmentPaidV1,
   paymentConfirmedV1,
+  paymentKindSchema,
   paymentReversedV1,
   type PaymentAllocation,
   type AllocationPreviewRequest,
@@ -17,6 +18,7 @@ import {
 } from "@pilla/schemas";
 import { isReversalBlocked, reopensOnReversal } from "../../lending/domain/reversal";
 import { ProblemException } from "../../core/http/problem-exception";
+import { sql } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import type { RequestActor } from "../../core/public/actor";
 import { recordAudit, type AuditEntry } from "../../core/public/audit";
@@ -25,6 +27,8 @@ import { newId } from "../../core/public/ids";
 import { DATABASE, type Database } from "../../db/database";
 import { findLoanNumbers, loadLoanForPayment, type PaymentLoan } from "../../lending/public/loan-for-payment";
 import { todayInBrasilia } from "../../lending/public/brasilia-today";
+import { ensureOpenEndedInstallments } from "../../lending/public/ensure-open-ended";
+import { openEndedFactsOf } from "../../lending/public/open-ended-facts";
 import { markLoanPaidOff } from "../../lending/public/mark-loan-paid-off";
 import { reopenLoan } from "../../lending/public/reopen-loan";
 import { findPersonNames } from "../../people/public/person-lookup";
@@ -43,7 +47,7 @@ import {
 } from "../infra/payment-repository";
 import type { PaymentRow } from "../infra/schema";
 import { toListItem, toPaymentResponse } from "./payment-views";
-import { confirmedAllocationsByLoan } from "../public/confirmed-allocations";
+import { confirmedAllocationsByLoan, confirmedPrepaymentsByLoan } from "../public/confirmed-allocations";
 import { previewAllocation, previewForLoan } from "./preview-allocation";
 
 function invalid(field: string, message: string): ProblemException {
@@ -114,6 +118,7 @@ function auditSnapshot(row: PaymentRow): Record<string, unknown> {
     paidAt: row.paidAt,
     amountCents: row.amountCents,
     method: row.method,
+    kind: row.kind,
     channel: row.channel,
     status: row.status,
     isRecovery: row.isRecovery,
@@ -164,7 +169,15 @@ async function openPrincipalAndInterest(tx: PgDatabase<PgQueryResultHKT>, loan: 
     (sum, item) => sum + item.principalCents + item.interestCents + item.discountInterestCents,
     0,
   );
-  return BigInt(scheduled - paid);
+  // RN-C25: o principal ainda não parcelado também é saldo (zero fora de "Juros mensais com reforço").
+  const unscheduled =
+    loan.openEnded === null
+      ? 0n
+      : unscheduledPrincipal(
+          loan.openEnded,
+          openEndedFactsOf(loan.installments, await confirmedPrepaymentsByLoan(tx, loan.id)),
+        );
+  return BigInt(scheduled - paid) + unscheduled;
 }
 
 /** A chave só repete o mesmo pedido: contrato, conta, data, valor, forma, desconto e motivo iguais aos do pagamento já gravado. */
@@ -175,6 +188,7 @@ function sameRequest(row: PaymentRow, request: CreatePaymentRequest): boolean {
     row.paidAt === request.paidAt &&
     row.amountCents === request.amountCents &&
     row.method === request.method &&
+    row.kind === (request.kind ?? "REGULAR") &&
     row.discountCents === (request.discountCents ?? 0) &&
     row.discountReason === (request.discountReason ?? null)
   );
@@ -233,6 +247,7 @@ export class PaymentsService {
         paidAt: request.paidAt,
         amountCents: request.amountCents,
         method: request.method,
+        kind: request.kind ?? "REGULAR",
         discountCents: request.discountCents ?? 0,
         discountReason: request.discountReason ?? null,
         channel: "ADMIN",
@@ -280,10 +295,14 @@ export class PaymentsService {
     const now = new Date();
     const confirmed = await this.db.transaction(async (tx) => {
       const current = await lockPendingPayment(tx, id, expectedVersion);
-      const loan = await loadLoanOrFail(tx, current.loanId, true);
-      if (loan.status === "DRAFT") {
+      const locked = await loadLoanOrFail(tx, current.loanId, true);
+      if (locked.status === "DRAFT") {
         throw new ProblemException("LOAN_NOT_ACTIVE", "O contrato ainda não foi ativado.");
       }
+      // RFC-006 §3.4: grava as parcelas devidas antes de alocar (idempotente); o contrato segue travado.
+      const written =
+        locked.openEnded === null ? 0 : await ensureOpenEndedInstallments(tx, locked.id, isoDate(todayInBrasilia(now)));
+      const loan = written === 0 ? locked : await loadLoanOrFail(tx, current.loanId, true);
       const preview = await previewForLoan(
         tx,
         loan,
@@ -291,6 +310,7 @@ export class PaymentsService {
           loanId: loan.id,
           amountCents: current.amountCents,
           paidAt: current.paidAt,
+          kind: paymentKindSchema.parse(current.kind),
           ...(current.discountCents > 0 ? { discountCents: current.discountCents } : {}),
         },
         todayInBrasilia(now),
@@ -306,7 +326,9 @@ export class PaymentsService {
         return item === undefined ? [] : [{ installment, item }];
       });
       const stored = await markPaymentConfirmed(tx, id, {
-        confirmedAt: now,
+        // RFC-006 §3.13: em juros mensais a ordem entre reforço e parcela vem de `clock_timestamp()` (mesma fonte
+        // de `installments.created_at`), depois do bloqueio do contrato.
+        confirmedAt: loan.openEnded === null ? now : sql`clock_timestamp()`,
         confirmedBy: actor.adminUserId,
         isRecovery: loan.status === "WRITTEN_OFF",
       });
@@ -321,6 +343,21 @@ export class PaymentsService {
           interestCents: item.interestCents,
           principalCents: item.principalCents,
         })),
+        // Abate do principal não parcelado: alocação sem parcela, só principal (RFC-006 §3.6).
+        ...(preview.prepaymentPrincipalCents === 0
+          ? []
+          : [
+              {
+                id: newId(),
+                paymentId: id,
+                loanId: loan.id,
+                installmentId: null,
+                kind: "PAYMENT",
+                lateChargesCents: 0,
+                interestCents: 0,
+                principalCents: preview.prepaymentPrincipalCents,
+              },
+            ]),
         ...discountParts.map(({ installment, item }) => ({
           id: newId(),
           paymentId: id,
@@ -355,6 +392,9 @@ export class PaymentsService {
               interestCents: item.interestCents,
               principalCents: item.principalCents,
             })),
+            ...(preview.prepaymentPrincipalCents === 0
+              ? {}
+              : { prepaymentPrincipalCents: preview.prepaymentPrincipalCents }),
             ...(discountParts.length === 0
               ? {}
               : {
@@ -408,9 +448,9 @@ export class PaymentsService {
         interestCents: item.interestCents,
         principalCents: item.principalCents,
       }));
-      return { stored, allocations };
+      return { stored, allocations, prepaymentPrincipalCents: preview.prepaymentPrincipalCents };
     });
-    return this.respond(confirmed.stored, confirmed.allocations);
+    return this.respond(confirmed.stored, confirmed.allocations, confirmed.prepaymentPrincipalCents);
   }
 
   /**
@@ -461,6 +501,19 @@ export class PaymentsService {
         );
       }
       const marked = await markAllocationsReversed(tx, id, now);
+      // RFC-006 §3.12: com parcela gravada depois do reforço, desfazê-lo mudaria juros já fixados.
+      const prepaymentItems = marked.filter((item) => item.installmentId === null);
+      if (
+        prepaymentItems.length > 0 &&
+        current.confirmedAt !== null &&
+        loan.installments.some((installment) => installment.createdAt > (current.confirmedAt ?? new Date(0)))
+      ) {
+        throw new ProblemException(
+          "REVERSAL_BLOCKED_BY_LATER_INSTALLMENT",
+          "Já foi gravada uma parcela depois deste reforço; o pagamento não pode ser estornado.",
+        );
+      }
+      const prepaymentPrincipalCents = prepaymentItems.reduce((sum, item) => sum + item.principalCents, 0);
       const reversed = await markPaymentReversed(tx, id, {
         reversedAt: now,
         reversedBy: actor.adminUserId,
@@ -481,25 +534,34 @@ export class PaymentsService {
             accountId: reversed.accountId,
             amountCents: reversed.amountCents,
             // RFC-007 §3.4: `allocations` só com dinheiro (somam amountCents); o desconto vai em `discountAllocations`.
-            allocations: marked
-              .filter((item) => item.kind === "PAYMENT")
-              .map((item) => ({
-                installmentId: item.installmentId,
-                lateChargesCents: item.lateChargesCents,
-                interestCents: item.interestCents,
-                principalCents: item.principalCents,
-              })),
+            allocations: marked.flatMap((item) =>
+              item.kind === "PAYMENT" && item.installmentId !== null
+                ? [
+                    {
+                      installmentId: item.installmentId,
+                      lateChargesCents: item.lateChargesCents,
+                      interestCents: item.interestCents,
+                      principalCents: item.principalCents,
+                    },
+                  ]
+                : [],
+            ),
+            ...(prepaymentPrincipalCents === 0 ? {} : { prepaymentPrincipalCents }),
             ...(reversed.discountCents === 0
               ? {}
               : {
                   discountCents: reversed.discountCents,
-                  discountAllocations: marked
-                    .filter((item) => item.kind === "DISCOUNT")
-                    .map((item) => ({
-                      installmentId: item.installmentId,
-                      lateChargesCents: item.lateChargesCents,
-                      interestCents: item.interestCents,
-                    })),
+                  discountAllocations: marked.flatMap((item) =>
+                    item.kind === "DISCOUNT" && item.installmentId !== null
+                      ? [
+                          {
+                            installmentId: item.installmentId,
+                            lateChargesCents: item.lateChargesCents,
+                            interestCents: item.interestCents,
+                          },
+                        ]
+                      : [],
+                  ),
                 }),
             reason: request.reason,
           },
@@ -519,10 +581,14 @@ export class PaymentsService {
     return loadLoanOrFail(this.db, loanId, false);
   }
 
-  private async respond(row: PaymentRow, allocations: readonly PaymentAllocation[]): Promise<PaymentResponse> {
+  private async respond(
+    row: PaymentRow,
+    allocations: readonly PaymentAllocation[],
+    prepaymentPrincipalCents = 0,
+  ): Promise<PaymentResponse> {
     const loan = await this.loanOf(row.loanId);
     const names = await findPersonNames(this.db, [row.personId]);
     const txids = await findTxidsByPaymentIds(this.db, [row.id]);
-    return toPaymentResponse(row, loan, names, txids, allocations);
+    return toPaymentResponse(row, loan, names, txids, allocations, prepaymentPrincipalCents);
   }
 }
