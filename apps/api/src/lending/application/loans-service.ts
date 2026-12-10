@@ -69,7 +69,13 @@ import { cancelLoanPayments, paymentsToCancel } from "../../payments/public/canc
 import { ledgerEntriesOfLoan } from "../../treasury/public/loan-ledger-entries";
 import { CANCEL_BLOCK_DETAIL } from "./cancel-messages";
 import { AMEND_BLOCK_DETAIL } from "./amend-messages";
-import { assertFixedCoversInterest, isOpenEnded, openEndedFactsOf, openEndedTermsOf } from "./open-ended";
+import {
+  assertFixedCoversInterest,
+  isOpenEnded,
+  openEndedFactsOf,
+  openEndedTermsOf,
+  requireOpenEndedFields,
+} from "./open-ended";
 import { openEndedDetailOf, prepaymentQuoteOf } from "./open-ended-view";
 import { todayInBrasilia } from "./today";
 import { assessLoan, quotePayoff, rolloverFigures, type LoanAssessment } from "./loan-assessment";
@@ -915,15 +921,11 @@ export class LoansService {
     };
     let openEndedFields: LoanDraftChanges = { installmentCount: null };
     if (type === "INTEREST_ONLY") {
-      const fixedInstallmentCents =
+      const { fixedInstallmentCents, interestBase } = requireOpenEndedFields(
         ("fixedInstallmentCents" in request ? request.fixedInstallmentCents : undefined) ??
-        origin.fixedInstallmentCents;
-      const interestBase = ("interestBase" in request ? request.interestBase : undefined) ?? origin.interestBase;
-      if (fixedInstallmentCents === null || (interestBase !== "CURRENT_BALANCE" && interestBase !== "BASE_DEBT")) {
-        throw new ProblemException("VALIDATION_FAILED", "Dados inválidos.", [
-          { field: "fixedInstallmentCents", message: "Informe a parcela fixa e a base dos juros." },
-        ]);
-      }
+          origin.fixedInstallmentCents,
+        ("interestBase" in request ? request.interestBase : undefined) ?? origin.interestBase,
+      );
       assertFixedCoversInterest({
         ...rolloverTerms,
         firstDueDate: request.firstDueDate,
@@ -1072,12 +1074,10 @@ function createOpenEndedFields(
   roundingStepCents: number,
 ): LoanDraftChanges {
   if (request.type !== "INTEREST_ONLY") return {};
-  const { fixedInstallmentCents, interestBase } = request;
-  if (fixedInstallmentCents === undefined || interestBase === undefined) {
-    throw new ProblemException("VALIDATION_FAILED", "Dados inválidos.", [
-      { field: "fixedInstallmentCents", message: "Informe a parcela fixa e a base dos juros." },
-    ]);
-  }
+  const { fixedInstallmentCents, interestBase } = requireOpenEndedFields(
+    request.fixedInstallmentCents,
+    request.interestBase,
+  );
   assertFixedCoversInterest({
     principalCents: request.principalCents,
     monthlyInterestRateBps,

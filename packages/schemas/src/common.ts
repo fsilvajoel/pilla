@@ -9,6 +9,13 @@ export const idSchema = z.uuidv7();
 export const centsSchema = z.int().nonnegative();
 /** Centavos, inteiro > 0 (valores que não podem ser zero, como um pagamento). */
 export const positiveCentsSchema = z.int().positive();
+/** Centavos positivos vindos da URL (query string): só dígitos, até 12, convertidos em número. */
+export const queryPositiveCentsSchema = z
+  .string()
+  .max(12)
+  .refine((text) => text !== "" && Array.from(text).every((char) => "0123456789".includes(char)))
+  .transform((text) => Number(text))
+  .pipe(positiveCentsSchema);
 /** Centavos com sinal próprio, nunca zero (ajuste de tesouraria, RFC-005). */
 export const signedCentsSchema = z.int().refine((cents) => cents !== 0, "valor não pode ser zero");
 /** Pontos-base, inteiro >= 0 (sufixo `Bps`; 6,33% = 633). */

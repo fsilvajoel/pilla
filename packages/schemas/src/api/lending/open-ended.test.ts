@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import { paymentConfirmedV1 } from "../../events/payment-confirmed";
 import { paymentReversedV1 } from "../../events/payment-reversed";
 import { pixChargeRequest, portalPixOptionsResponse } from "../payments/portal-pix";
+import { amendLoanRequest } from "./amend-loan";
 import { createLoanRequest } from "./create-loan";
 import { portalPrepaymentQuoteQuery, prepaymentQuoteQuery, prepaymentQuoteResponse } from "./prepayment-quote";
 import { renegotiateLoanRequest } from "./renegotiate-loan";
 import { simulateLoanRequest, simulateLoanResponse } from "./simulate-loan";
+import { updateLoanRequest } from "./update-loan";
 
 // RFC-006 §3.1, §3.10, §3.11, §3.14. Ids fictícios em UUID v7.
 const id = (n: number): string => `01936f8e-7b2c-7cde-8f00-${String(n).padStart(12, "0")}`;
@@ -216,5 +218,15 @@ describe("portal prepayment", () => {
     expect(portalPixOptionsResponse.safeParse({ ...base, prepayment: { minCents: 0, maxCents: 99 } }).success).toBe(
       false,
     );
+  });
+});
+
+describe("updateLoanRequest and amendLoanRequest with INTEREST_ONLY", () => {
+  it("refuse the installment-amount mode together with INTEREST_ONLY", () => {
+    for (const schema of [updateLoanRequest, amendLoanRequest]) {
+      expect(schema.safeParse({ type: "INTEREST_ONLY", fixedInstallmentCents: 50000 }).success).toBe(true);
+      expect(schema.safeParse({ type: "INTEREST_ONLY", installmentAmountCents: 50000 }).success).toBe(false);
+      expect(schema.safeParse({ type: "INSTALLMENT", installmentAmountCents: 50000 }).success).toBe(true);
+    }
   });
 });

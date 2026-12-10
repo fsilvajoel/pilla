@@ -10,6 +10,7 @@ import type { ApiEnv } from "../../core/http/env";
 import { loginAsAdmin, type AdminAgent } from "../../core/http/test-admin-agent";
 import { DATABASE_HANDLE } from "../../db/database";
 import { migratedTestDb } from "../../db/test-db";
+import * as openEndedView from "../../lending/application/open-ended-view";
 
 // Reforço no Pix do portal (RFC-006 §3.14, ADR-0018, ADR-0023 item 7): faixa do dia, valor do cliente e aviso
 // que grava um pagamento de kind PREPAYMENT. Hoje em Brasília: 2026-11-14 (relógio falso só em Date).
@@ -221,5 +222,107 @@ describe("E18/RFC-006: prepayment on the portal Pix", () => {
       status: "PENDING_REVIEW",
     });
     expect(await count("payments.payment_allocations")).toBe(0);
+  });
+});
+
+describe("RFC-006 §3.14: open-ended loan on the portal", () => {
+  const quote = (id: string, amountCents: number): Promise<Res> =>
+    call("get", `/loans/${id}/prepayment-quote?amountCents=${String(amountCents)}`);
+
+  it("lists the loan and shows the openEnded block without technical fields", async () => {
+    const list = await call("get", "/loans");
+    expect(list.status).toBe(200);
+    expect((list.body["items"] as { id: string }[]).map((item) => item.id)).toEqual([loanId]);
+    const detail = await call("get", `/loans/${loanId}`);
+    expect(detail.status).toBe(200);
+    expect(detail.body["openEnded"]).toMatchObject({
+      fixedInstallmentCents: 60000,
+      interestBase: "CURRENT_BALANCE",
+      unscheduledPrincipalCents: 490000,
+      nextInterestCents: 50000,
+      nextAmortizationCents: 10000,
+      prepayments: [],
+    });
+  });
+
+  it("shows the base B and no openEnded block once the loan is not ACTIVE", async () => {
+    await client.query("update lending.loans set interest_base = 'BASE_DEBT' where id = $1", [loanId]);
+    const active = await call("get", `/loans/${loanId}`);
+    expect(active.body["openEnded"]).toMatchObject({ interestBase: "BASE_DEBT" });
+    await client.query("update lending.loans set status = 'PAID_OFF' where id = $1", [loanId]);
+    expect((await call("get", `/loans/${loanId}`)).body["openEnded"]).toBeNull();
+    const refused = await quote(loanId, 100);
+    expect(refused.status).toBe(422);
+    expect(refused.body["code"]).toBe("PREPAYMENT_NOT_ALLOWED");
+  });
+
+  it("simulates a prepayment for today, without shortcuts", async () => {
+    const res = await quote(loanId, 100000);
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({
+      amountCents: 100000,
+      date: TODAY,
+      toInstallmentsCents: 0,
+      prepaymentPrincipalCents: 100000,
+    });
+    expect(res.body["shortcuts"]).toBeUndefined();
+  });
+
+  it("answers 422 PREPAYMENT_AMOUNT_OUT_OF_RANGE above the payoff", async () => {
+    const res = await quote(loanId, 550001);
+    expect(res.status).toBe(422);
+    expect(res.body["code"]).toBe("PREPAYMENT_AMOUNT_OUT_OF_RANGE");
+  });
+
+  it("answers 404 for an unknown or malformed id, and 422 for a loan that is not open-ended", async () => {
+    expect((await quote(nextId(), 100)).status).toBe(404);
+    expect((await quote("not-a-uuid", 100)).status).toBe(404);
+    const draft = await admin.post("/api/v1/loans").send({
+      ...loanBody,
+      type: "INSTALLMENT",
+      installmentCount: 2,
+      fixedInstallmentCents: undefined,
+      interestBase: undefined,
+    });
+    const body = draft.body as { id: string; version: number };
+    await admin
+      .post(`/api/v1/loans/${body.id}/activate`)
+      .set("If-Match", String(body.version))
+      .send({ disbursedAt: TODAY, accountId: ACCOUNT });
+    const refused = await quote(body.id, 100);
+    expect(refused.status).toBe(422);
+    expect(refused.body["code"]).toBe("PREPAYMENT_NOT_ALLOWED");
+  });
+
+  it("lists the confirmed prepayments with the interest before and after", async () => {
+    const created = await admin
+      .post("/api/v1/payments")
+      .send({ loanId, accountId: ACCOUNT, method: "PIX", amountCents: 100000, paidAt: TODAY, kind: "PREPAYMENT" });
+    const payment = created.body as { id: string; version: number };
+    const confirmed = await admin
+      .post(`/api/v1/payments/${payment.id}/confirm`)
+      .set("If-Match", String(payment.version))
+      .send({});
+    expect(confirmed.status).toBe(200);
+    const detail = await call("get", `/loans/${loanId}`);
+    expect((detail.body["openEnded"] as { prepayments: unknown[] }).prepayments).toEqual([
+      { paidAt: TODAY, amountCents: 100000, interestBeforeCents: 50000, interestAfterCents: 40000 },
+    ]);
+  });
+
+  it("quotes a loan with no installment written yet", async () => {
+    await client.query("delete from lending.installments where loan_id = $1", [loanId]);
+    const res = await quote(loanId, 100000);
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ toInstallmentsCents: 0, prepaymentPrincipalCents: 100000 });
+  });
+
+  it("an unexpected failure of the quote is not disguised as a business error", async () => {
+    const spy = vi.spyOn(openEndedView, "portalPrepaymentQuoteOf").mockImplementation(() => {
+      throw new Error("boom");
+    });
+    const res = await quote(loanId, 100);
+    spy.mockRestore();
+    expect(res.status).toBe(500);
   });
 });

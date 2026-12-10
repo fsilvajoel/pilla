@@ -1,6 +1,7 @@
 import type { PGlite } from "@electric-sql/pglite";
 import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
+import { isoDate } from "@pilla/finance";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppModule } from "../../app.module";
 import { configureApp } from "../../core/http/configure-app";
@@ -8,7 +9,9 @@ import type { ApiEnv } from "../../core/http/env";
 import { type AdminAgent, loginAsAdmin } from "../../core/http/test-admin-agent";
 import { DATABASE_HANDLE, type Database } from "../../db/database";
 import { migratedTestDb } from "../../db/test-db";
+import * as openEndedView from "../application/open-ended-view";
 import { OpenEndedInstallmentsPoller } from "../infra/open-ended-poller";
+import { ensureOpenEndedInstallments } from "../public/ensure-open-ended";
 
 const PERSON_ID = "01970000-0000-7000-8000-000000000001";
 const ACCOUNT_ID = "01970000-0000-7000-8000-0000000000b1";
@@ -159,6 +162,14 @@ describe("Juros mensais com reforço: contrato (RFC-006 T3)", () => {
     ]);
   });
 
+  it("ensureOpenEndedInstallments leaves alone an unknown loan and one that is not open-ended", async () => {
+    const today = isoDate("2027-02-20");
+    expect(await db.transaction((tx) => ensureOpenEndedInstallments(tx, PERSON_ID, today))).toBe(0);
+    const draft = await createLoan();
+    expect(await db.transaction((tx) => ensureOpenEndedInstallments(tx, draft.id, today))).toBe(0);
+    expect(await installments(draft.id)).toEqual([]);
+  });
+
   it("poller catches up several periods after downtime", async () => {
     const loan = await activeLoan();
     expect(await new OpenEndedInstallmentsPoller(db).run(new Date("2027-02-20T12:00:00Z"))).toBe(3);
@@ -242,6 +253,53 @@ describe("Juros mensais com reforço: contrato (RFC-006 T3)", () => {
     expect((notActive.body as Body).code).toBe("LOAN_NOT_ACTIVE");
     const loan = await activeLoan();
     expect((await admin.get(`/api/v1/loans/${loan.id}/prepayment-quote?amountCents=100`)).status).toBe(200);
+  });
+
+  it("an unexpected failure of the prepayment quote is not disguised as a business error", async () => {
+    const loan = await activeLoan();
+    const spy = vi.spyOn(openEndedView, "prepaymentQuoteOf").mockImplementation(() => {
+      throw new Error("boom");
+    });
+    const res = await admin.get(`/api/v1/loans/${loan.id}/prepayment-quote?amountCents=100`);
+    spy.mockRestore();
+    expect(res.status).toBe(500);
+    expect((res.body as Body).code).toBe("INTERNAL_ERROR");
+  });
+
+  it("activation with the disbursement still ahead writes no installment yet", async () => {
+    const draft = await createLoan();
+    const res = await admin
+      .post(`/api/v1/loans/${draft.id}/activate`)
+      .set("If-Match", String(draft.version))
+      .send({ disbursedAt: "2026-11-20", accountId: ACCOUNT_ID });
+    expect(res.status).toBe(200);
+    expect(await installments(draft.id)).toEqual([]);
+    const portfolio = await admin.get("/api/v1/dashboard/portfolio");
+    expect((portfolio.body as { openEnded: { loanCount: number } }).openEnded.loanCount).toBe(1);
+  });
+
+  it("turning a draft into INTEREST_ONLY needs the interest base", async () => {
+    const draft = await createLoan({
+      type: "INSTALLMENT",
+      installmentCount: 6,
+      fixedInstallmentCents: undefined,
+      interestBase: undefined,
+    });
+    const res = await admin
+      .patch(`/api/v1/loans/${draft.id}`)
+      .set("If-Match", String(draft.version))
+      .send({ type: "INTEREST_ONLY", fixedInstallmentCents: 60000 });
+    expect((res.body as Body).code).toBe("VALIDATION_FAILED");
+    expect(JSON.stringify(res.body)).toContain("interestBase");
+  });
+
+  it("INTEREST_ONLY refuses the installment-amount mode and needs the rate", async () => {
+    const byAmount = await admin.post("/api/v1/loans").send({ ...loanBody, installmentAmountCents: 60000 });
+    expect(byAmount.status).toBe(400);
+    const noRate = await admin
+      .post("/api/v1/loans")
+      .send({ ...loanBody, monthlyInterestRateBps: undefined, installmentAmountCents: 60000 });
+    expect(noRate.status).toBe(400);
   });
 
   it("refuses to renew a monthly-interest loan (RN-C27)", async () => {

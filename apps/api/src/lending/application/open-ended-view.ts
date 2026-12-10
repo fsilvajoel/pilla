@@ -9,7 +9,6 @@ import {
   prepaymentToFinishIn,
   projectOpenEnded,
   unscheduledPrincipal,
-  type Cents,
   type IsoDate,
   type OpenEndedSummary,
 } from "@pilla/finance";
@@ -97,12 +96,6 @@ function withPending(state: OpenEndedLoanState, date: IsoDate) {
     opens: openInstallments(rows, state.allocations).map((item) => item.open),
     nextNumber: rows.length + 1,
   };
-}
-
-/** Valor que quita o contrato em `date` (RN-C26): parcelas em aberto, encargos e principal não parcelado. */
-export function openEndedPayoffAt(state: OpenEndedLoanState, date: IsoDate): Cents {
-  const { terms, facts, opens } = withPending(state, date);
-  return openEndedBalance(opens, unscheduledPrincipal(terms, facts), lateTermsOf(state.loan), date);
 }
 
 /** Simulação do reforço (RFC-006 §3.9, RF-26), com atalhos. Falha com AllocationError se passar da quitação. */

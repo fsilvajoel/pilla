@@ -9,6 +9,7 @@ import {
   openAmount,
   outstandingBalance,
   payoffAmount,
+  type InstallmentPayment,
   type IsoDate,
   type LateTerms,
   type OpenInstallment,
@@ -82,10 +83,13 @@ export type InstallmentValues = {
 };
 
 /** Parcela com o que falta pagar: o valor da parcela menos as alocações confirmadas, com o histórico de pagamentos. */
+/** Parcela em aberto montada aqui: o histórico de pagamentos sempre vem (vazio quando não há). */
+type OpenWithHistory = OpenInstallment & { readonly payments: readonly InstallmentPayment[] };
+
 function openInstallmentOf(
   row: InstallmentValues,
   allocation: Omit<ConfirmedAllocation, "installmentId">,
-): OpenInstallment {
+): OpenWithHistory {
   return {
     number: row.number,
     dueDate: isoDate(row.dueDate),
@@ -114,7 +118,7 @@ export function openInstallmentsWithHistory(
 export function openInstallments(
   rows: readonly InstallmentRow[],
   allocations: readonly ConfirmedAllocation[],
-): { row: InstallmentRow; paid: number; open: OpenInstallment }[] {
+): { row: InstallmentRow; paid: number; open: OpenWithHistory }[] {
   const byInstallment = new Map(allocations.map((allocation) => [allocation.installmentId, allocation]));
   return rows.map((row) => {
     const allocation = byInstallment.get(row.id) ?? NO_ALLOCATION;
@@ -150,7 +154,7 @@ export function assessLoan(
   const views = items.map(({ row, paid, open }): LoanInstallment => {
     const overdue = active && daysBetween(open.dueDate, today) > 0;
     const charges = active ? lateChargesAt(open, terms, today) : 0n;
-    const chargesPaid = open.payments?.reduce((sum, payment) => sum + payment.lateCharges, 0n) ?? 0n;
+    const chargesPaid = open.payments.reduce((sum, payment) => sum + payment.lateCharges, 0n);
     return {
       number: row.number,
       dueDate: row.dueDate,

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { idSchema, isoDateSchema, pixTxidSchema, positiveCentsSchema } from "../../common";
+import { centsSchema, idSchema, isoDateSchema, pixTxidSchema, positiveCentsSchema } from "../../common";
 
 /**
  * Escolha do cliente na cobrança Pix: próxima parcela, todas as vencidas ou reforço (ADR-0018 item 3, E18 D3;
@@ -15,7 +15,8 @@ export type PixChargeOption = z.infer<typeof pixChargeOptionSchema>;
 export const pixChargeRequest = z
   .strictObject({
     option: pixChargeOptionSchema,
-    amountCents: z.int().optional(),
+    /** 0 passa aqui e o servidor recusa com PREPAYMENT_AMOUNT_OUT_OF_RANGE (faixa do dia) */
+    amountCents: centsSchema.optional(),
   })
   .refine((r) => (r.option === "PREPAYMENT") === (r.amountCents !== undefined), {
     message: "amountCents goes with PREPAYMENT only",

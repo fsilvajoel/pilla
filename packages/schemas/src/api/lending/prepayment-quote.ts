@@ -1,23 +1,15 @@
 import { z } from "zod";
-import { centsSchema, isoDateSchema, positiveCentsSchema } from "../../common";
-
-/** Valor na URL: só dígitos, até 12 (centavos inteiros). */
-const amountQuerySchema = z
-  .string()
-  .max(12)
-  .refine((text) => text !== "" && Array.from(text).every((char) => "0123456789".includes(char)))
-  .transform((text) => Number(text))
-  .pipe(positiveCentsSchema);
+import { centsSchema, isoDateSchema, positiveCentsSchema, queryPositiveCentsSchema } from "../../common";
 
 /** GET /loans/{id}/prepayment-quote?amountCents=&date= (RFC-006 §3.10, RF-26); sem `date`, hoje em Brasília. */
 export const prepaymentQuoteQuery = z.strictObject({
-  amountCents: amountQuerySchema,
+  amountCents: queryPositiveCentsSchema,
   date: isoDateSchema.optional(),
 });
 export type PrepaymentQuoteQuery = z.infer<typeof prepaymentQuoteQuery>;
 
 /** GET /portal/loans/{id}/prepayment-quote?amountCents= (RFC-006 §3.14): a data é hoje no servidor. */
-export const portalPrepaymentQuoteQuery = z.strictObject({ amountCents: amountQuerySchema });
+export const portalPrepaymentQuoteQuery = z.strictObject({ amountCents: queryPositiveCentsSchema });
 export type PortalPrepaymentQuoteQuery = z.infer<typeof portalPrepaymentQuoteQuery>;
 
 /** RFC-006 §3.9 `OpenEndedSummary`: situação do contrato antes ou depois do reforço. */

@@ -47,7 +47,8 @@ export async function readConfirmedAllocationsForLoans(
   const rows = await db
     .select({
       loanId: paymentAllocations.loanId,
-      installmentId: paymentAllocations.installmentId,
+      // não nulo pelo filtro `isNotNull` abaixo (alocação sem parcela é reforço e fica de fora)
+      installmentId: sql<string>`${paymentAllocations.installmentId}`,
       paymentId: payments.id,
       paidAt: payments.paidAt,
       kind: paymentAllocations.kind,
@@ -76,8 +77,6 @@ export async function readConfirmedAllocationsForLoans(
     .orderBy(payments.paidAt, payments.id);
   const byLoan = new Map<string, Map<string, InstallmentTotals>>();
   for (const row of rows) {
-    // O filtro da consulta já tira as alocações sem parcela (reforço); o tipo ainda é anulável.
-    if (row.installmentId === null) continue;
     const byInstallment = byLoan.get(row.loanId) ?? new Map<string, InstallmentTotals>();
     const totals = byInstallment.get(row.installmentId) ?? {
       principalCents: 0,
@@ -156,7 +155,8 @@ export async function readConfirmedPrepaymentsForLoans(
       amountCents: payments.amountCents,
       principalCents: paymentAllocations.principalCents,
       paidAt: payments.paidAt,
-      confirmedAt: payments.confirmedAt,
+      // CONFIRMED sempre tem confirmed_at (filtro `status` abaixo); a coluna é anulável só pelos outros status.
+      confirmedAt: sql<Date>`${payments.confirmedAt}`.mapWith(payments.confirmedAt),
     })
     .from(paymentAllocations)
     .innerJoin(payments, eq(payments.id, paymentAllocations.paymentId))
@@ -171,10 +171,8 @@ export async function readConfirmedPrepaymentsForLoans(
     )
     .orderBy(payments.confirmedAt, payments.id);
   for (const row of rows) {
-    // CONFIRMED sempre tem confirmed_at; o tipo da coluna é anulável.
-    if (row.confirmedAt === null) continue;
     const { loanId, ...prepayment } = row;
-    result.set(loanId, [...(result.get(loanId) ?? []), { ...prepayment, confirmedAt: row.confirmedAt }]);
+    result.set(loanId, [...(result.get(loanId) ?? []), prepayment]);
   }
   return result;
 }

@@ -318,6 +318,25 @@ describe("Pagamentos em Juros mensais com reforço: prévia", () => {
     expect(notPayoff.body.code).toBe("DISCOUNT_REQUIRES_PAYOFF");
   });
 
+  it("previews a payoff whose cash is only the unscheduled principal: the installments' interest is all discount", async () => {
+    // parcela fixa = juros: a parcela não amortiza, então o principal todo segue não parcelado (RFC-007 D-09)
+    const draft = await createLoan({ fixedInstallmentCents: 50000 });
+    await admin
+      .post(`/api/v1/loans/${draft.id}/activate`)
+      .set("If-Match", String(draft.version))
+      .send({ disbursedAt: "2026-11-14", accountId: ACCOUNT_ID });
+    await confirmPayment(await createPayment(draft.id, { amountCents: 50000, paidAt: "2026-11-14" }));
+    vi.setSystemTime(new Date("2026-12-20T15:00:00Z"));
+    const res = await preview(draft.id, { amountCents: 500000, paidAt: "2026-12-20", discountCents: 50000 });
+    expect(res.status).toBe(200);
+    expect(res.body.allocations).toEqual([]);
+    expect(res.body.prepaymentPrincipalCents).toBe(500000);
+    expect(res.body.discountAllocations).toEqual([
+      { installmentNumber: 2, dueDate: "2027-01-14", lateChargesCents: 0, interestCents: 50000 },
+    ]);
+    expect(res.body.paysOff).toBe(true);
+  });
+
   // Cenário 6: reforço só existe em INTEREST_ONLY.
   it("refuses a prepayment preview on an active installment loan", async () => {
     const draft = await createLoan({

@@ -86,6 +86,26 @@ export type OpenEndedConditions = Pick<
   | "roundingStepCents"
 > & { readonly fixedInstallmentCents: number; readonly interestBase: "CURRENT_BALANCE" | "BASE_DEBT" };
 
+/**
+ * Parcela fixa e base de juros de INTEREST_ONLY já resolvidas (pedido ou contrato de origem). O esquema e o CHECK
+ * `loans_open_ended_check` garantem as duas; faltando alguma, é erro de campo e não um contrato pela metade.
+ */
+export function requireOpenEndedFields(
+  fixedInstallmentCents: number | null | undefined,
+  interestBase: string | null | undefined,
+): { fixedInstallmentCents: number; interestBase: "CURRENT_BALANCE" | "BASE_DEBT" } {
+  if (
+    fixedInstallmentCents === null ||
+    fixedInstallmentCents === undefined ||
+    (interestBase !== "CURRENT_BALANCE" && interestBase !== "BASE_DEBT")
+  ) {
+    throw new ProblemException("VALIDATION_FAILED", "Dados inválidos.", [
+      { field: "fixedInstallmentCents", message: "Informe a parcela fixa e a base dos juros." },
+    ]);
+  }
+  return { fixedInstallmentCents, interestBase };
+}
+
 /** RN-C21: a parcela fixa não pode ser menor que os juros do 1º período (senão a dívida cresceria). */
 export function assertFixedCoversInterest(conditions: OpenEndedConditions): void {
   const terms = openEndedTermsOf({ ...conditions, disbursedAt: conditions.firstDueDate });

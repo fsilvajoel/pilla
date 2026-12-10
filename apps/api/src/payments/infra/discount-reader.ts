@@ -8,5 +8,6 @@ export async function readDiscountsGranted(db: Database, from: string, to: strin
     .select({ total: sql<string>`coalesce(sum(${payments.discountCents}), 0)` })
     .from(payments)
     .where(and(eq(payments.status, "CONFIRMED"), between(payments.paidAt, from, to)));
-  return Number(row?.total ?? 0);
+  // agregado sem GROUP BY: sempre uma linha, com `coalesce` para nenhum pagamento
+  return Number(row?.total);
 }

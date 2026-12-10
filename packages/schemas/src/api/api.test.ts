@@ -25,6 +25,12 @@ import { dashboardForecastQuery, dashboardForecastResponse } from "./lending/das
 import { dashboardPortfolioResponse } from "./lending/dashboard-portfolio";
 import { dashboardTodayResponse } from "./lending/dashboard-today";
 import { payoffQuoteQuery, payoffQuoteResponse } from "./lending/payoff-quote";
+import {
+  portalPrepaymentQuoteQuery,
+  portalPrepaymentQuoteResponse,
+  prepaymentQuoteQuery,
+  prepaymentQuoteResponse,
+} from "./lending/prepayment-quote";
 import { simulateLoanRequest, simulateLoanResponse } from "./lending/simulate-loan";
 import { updateDefaultTermsRequest } from "./lending/update-default-terms";
 import { updateLoanRequest } from "./lending/update-loan";
@@ -127,6 +133,25 @@ interface BodyCase {
   /** um valor inválido por campo (cada um deve ser recusado) */
   readonly invalid: Record<string, unknown>;
 }
+
+// RFC-006 §3.9: reforço de R$ 1.000,00 num contrato de R$ 5.000,00 a 10% a.m.
+const prepaymentSummary = {
+  unscheduledPrincipalCents: 490000,
+  nextInterestCents: 49000,
+  nextAmortizationCents: 11000,
+  remainingInstallments: 30,
+  payoffDate: "2029-06-14",
+  futureInterestCents: 700000,
+};
+const prepaymentQuote = {
+  date: "2026-11-20",
+  amountCents: 100000,
+  toInstallmentsCents: 0,
+  prepaymentPrincipalCents: 100000,
+  effectiveFromDueDate: "2026-12-14",
+  before: prepaymentSummary,
+  after: { ...prepaymentSummary, unscheduledPrincipalCents: 390000 },
+};
 
 const cases: BodyCase[] = [
   {
@@ -356,6 +381,34 @@ const cases: BodyCase[] = [
       interestCents: "60000",
       lateChargesCents: null,
     },
+  },
+  {
+    name: "prepaymentQuoteQuery",
+    schema: prepaymentQuoteQuery,
+    body: { amountCents: "100000" },
+    optional: { date: "2026-11-20" },
+    invalid: { amountCents: "10,00", date: "20/11/2026" },
+  },
+  {
+    name: "portalPrepaymentQuoteQuery",
+    schema: portalPrepaymentQuoteQuery,
+    body: { amountCents: "100000" },
+    invalid: { amountCents: "0" },
+  },
+  {
+    name: "prepaymentQuoteResponse",
+    schema: prepaymentQuoteResponse,
+    body: {
+      ...prepaymentQuote,
+      shortcuts: { halfCents: 245000, payoffCents: 550000, finishIn6Cents: 400000, finishIn12Cents: 300000 },
+    },
+    invalid: { amountCents: 0, toInstallmentsCents: -1, shortcuts: { halfCents: 1 } },
+  },
+  {
+    name: "portalPrepaymentQuoteResponse",
+    schema: portalPrepaymentQuoteResponse,
+    body: prepaymentQuote,
+    invalid: { date: "20/11/2026", prepaymentPrincipalCents: 1.5, effectiveFromDueDate: "x" },
   },
   {
     name: "dashboardPortfolioResponse",
