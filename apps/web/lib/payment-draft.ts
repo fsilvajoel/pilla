@@ -11,6 +11,8 @@ export interface PaymentFormValues {
   /** valor em reais, ex.: "1.150,00" */
   readonly amount: string;
   readonly method: PaymentMethod;
+  /** reforço (RF-25): abate o principal não parcelado; sem ele, pagamento comum */
+  readonly kind?: "REGULAR" | "PREPAYMENT";
   /** "Dar desconto" marcado (RF-24): só na quitação total, por ADMIN */
   readonly giveDiscount?: boolean;
   /** desconto em reais, ex.: "100,00" (RN-D02) */
@@ -31,6 +33,7 @@ export function toPaymentDraft(loanId: string, values: PaymentFormValues): Payme
     paidAt: values.paidAt,
     amountCents: Number(parseReais(values.amount)),
     method: values.method,
+    ...(values.kind === "PREPAYMENT" ? { kind: "PREPAYMENT" } : {}),
     ...(values.giveDiscount === true
       ? { discountCents: Number(parseReais(values.discount ?? "")), discountReason: values.discountReason ?? "" }
       : {}),

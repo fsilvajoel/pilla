@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DueDateError, isoDate } from "@pilla/finance";
 import type { SimulateLoanRequest } from "@pilla/schemas";
-import { frequencyOf, simulate } from "./simulation";
+import { frequencyOf, simulate, simulateOpenEnded } from "./simulation";
 
 describe("frequencyOf", () => {
   it("C1 (A3): gives DAY 7 for WEEKLY", () => {
@@ -73,5 +73,31 @@ describe("simulate", () => {
       firstDueDate: "2026-11-14",
     };
     expect(() => simulate(badRequest, disbursementDate)).toThrow(DueDateError);
+  });
+});
+
+describe("open-ended simulation", () => {
+  const request: SimulateLoanRequest = {
+    type: "INTEREST_ONLY",
+    principalCents: 10000000,
+    monthlyInterestRateBps: 600,
+    fixedInstallmentCents: 800000,
+    frequency: { unit: "MONTH", interval: 1 },
+    firstDueDate: "2027-01-15",
+  };
+
+  it("projects bases A and B side by side", () => {
+    const result = simulateOpenEnded(request, isoDate("2026-12-15"));
+    expect(Number(result.firstPeriodInterest)).toBeGreaterThan(0);
+    expect(Object.keys(result.projections).sort()).toEqual(["BASE_DEBT", "CURRENT_BALANCE"]);
+  });
+
+  it("requires the fixed installment", () => {
+    const rest: SimulateLoanRequest = { ...request, fixedInstallmentCents: undefined };
+    expect(() => simulateOpenEnded(rest, isoDate("2026-12-15"))).toThrow("fixedInstallmentCents is required");
+  });
+
+  it("requires the installment count in a closed schedule", () => {
+    expect(() => simulate(request, isoDate("2026-12-15"))).toThrow("installmentCount is required");
   });
 });

@@ -62,6 +62,8 @@ const MESSAGES: Readonly<Record<string, string>> = {
   LOAN_NOT_ACTIVE: "Só contratos ativos aceitam esta operação.",
   RENEWAL_REQUIRES_INTEREST_PAID:
     "Há juros ou encargos vencidos em aberto. Pague-os antes de renovar ou use a renegociação.",
+  FIXED_INSTALLMENT_BELOW_INTEREST: "A parcela fixa precisa cobrir ao menos os juros do primeiro período.",
+  RENEWAL_NOT_ALLOWED_FOR_TYPE: "Contrato de juros mensais não se renova: use o reforço ou a renegociação.",
   INSUFFICIENT_ACCOUNT_BALANCE: "A conta escolhida não tem saldo para este desembolso.",
 };
 

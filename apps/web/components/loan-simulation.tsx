@@ -66,7 +66,7 @@ export function LoanSimulation({ disbursementDate }: LoanSimulationProps): JSX.E
   const onSubmit = (values: SimulationFormValues): void => {
     try {
       const request = toSimulateRequest(normalizeSimulationValues(values));
-      setOutcome({ kind: "result", result: simulate(request, disbursementDate), count: request.installmentCount });
+      setOutcome({ kind: "result", result: simulate(request, disbursementDate), count: request.installmentCount ?? 0 });
     } catch {
       setOutcome({ kind: "invalid" });
     }

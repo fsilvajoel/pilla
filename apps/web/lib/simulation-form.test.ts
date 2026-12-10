@@ -70,3 +70,19 @@ describe("toSimulateRequest", () => {
     expect(() => toSimulateRequest(badForm)).toThrow("Taxa deve ser até 99,99%");
   });
 });
+
+describe("toSimulateRequest interest-only", () => {
+  it("sends the fixed installment instead of the count", () => {
+    const request = toSimulateRequest({
+      amount: "100.000,00",
+      monthlyRate: "6,00",
+      installmentCount: "",
+      type: "INTEREST_ONLY",
+      fixedInstallment: "8.000,00",
+      frequency: "MONTHLY",
+      firstDueDate: "2027-01-15",
+    });
+    expect(request).toMatchObject({ type: "INTEREST_ONLY", fixedInstallmentCents: 800000 });
+    expect("installmentCount" in request).toBe(false);
+  });
+});

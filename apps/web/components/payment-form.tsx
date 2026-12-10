@@ -33,6 +33,8 @@ export interface PaymentFormProps {
   readonly onPreview?: (input: unknown) => Promise<PreviewActionResult>;
   /** abre a tela com "Dar desconto" marcado (fluxo de quitação, RF-24) */
   readonly initialDiscount?: boolean;
+  /** abre a tela como reforço (RF-25), com o valor em centavos já preenchido */
+  readonly initialPrepayment?: { readonly amountCents: number } | null;
   /** cotação de quitação na data do pagamento (server action): total e teto do desconto */
   readonly onQuote?: (loanId: string, date: string) => Promise<PayoffQuoteActionResult>;
   /** registra o pagamento (server action); a mesma chave repete o mesmo registro */
@@ -79,6 +81,7 @@ export function PaymentForm({
   today = "",
   successorLoanId,
   initialDiscount = false,
+  initialPrepayment = null,
   onQuote,
   onPreview,
   onSubmit,
@@ -88,8 +91,9 @@ export function PaymentForm({
     defaultValues: {
       accountId: activeAccounts[0]?.id ?? "",
       paidAt: today,
-      amount: "",
+      amount: initialPrepayment === null ? "" : formatReais(cents(BigInt(initialPrepayment.amountCents))),
       method: "PIX",
+      kind: initialPrepayment === null ? "REGULAR" : "PREPAYMENT",
       giveDiscount: initialDiscount,
       discount: "",
       discountReason: "",
@@ -108,6 +112,7 @@ export function PaymentForm({
   const giveDiscount = useWatch({ control, name: "giveDiscount" }) === true;
   const discount = useWatch({ control, name: "discount" }) ?? "";
   const closed = isClosedStatus(loan.status);
+  const prepayment = initialPrepayment !== null;
 
   // RF-24: com desconto, o "Valor" é o total da quitação na data menos o desconto (RN-D01), calculado pela cotação.
   const quoteKey = giveDiscount && paidAt !== "" ? paidAt : "";
@@ -137,14 +142,15 @@ export function PaymentForm({
     try {
       const amountCents = Number(parseReais(amount));
       if (!(amountCents > 0) || paidAt === "") return null;
-      if (!giveDiscount) return { loanId: loan.id, amountCents, paidAt };
+      const kind = prepayment ? ({ kind: "PREPAYMENT" } as const) : {};
+      if (!giveDiscount) return { loanId: loan.id, amountCents, paidAt, ...kind };
       return discountCheck?.ok === true
-        ? { loanId: loan.id, amountCents, paidAt, discountCents: discountCheck.discountCents }
+        ? { loanId: loan.id, amountCents, paidAt, discountCents: discountCheck.discountCents, ...kind }
         : null;
     } catch {
       return null;
     }
-  }, [loan.id, amount, paidAt, giveDiscount, discountCheck]);
+  }, [loan.id, amount, paidAt, giveDiscount, discountCheck, prepayment]);
   const previewKey =
     previewInput === null
       ? ""
@@ -175,7 +181,9 @@ export function PaymentForm({
 
   const header = (
     <>
-      <h1 className="text-2xl font-semibold tracking-tight">Registrar pagamento</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">
+        {prepayment ? "Registrar reforço" : "Registrar pagamento"}
+      </h1>
       <p>Contrato {loan.loanNumber}</p>
       <p>Saldo devedor R$ {formatReais(cents(BigInt(loan.outstandingCents)))}</p>
     </>
@@ -265,10 +273,12 @@ export function PaymentForm({
         <FormField id="paidAt" label="Data do pagamento" {...(fieldErrors.paidAt ? { error: fieldErrors.paidAt } : {})}>
           <DateField {...register("paidAt")} />
         </FormField>
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" {...register("giveDiscount")} />
-          Dar desconto na quitação
-        </label>
+        {!prepayment && (
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" {...register("giveDiscount")} />
+            Dar desconto na quitação
+          </label>
+        )}
         {giveDiscount && (
           <div className="flex flex-col gap-4 rounded-lg border p-4">
             <p className="text-sm text-muted-foreground">

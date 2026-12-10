@@ -5,6 +5,7 @@ import {
   loanDetailResponse,
   loanListResponse,
   payoffQuoteResponse,
+  prepaymentQuoteResponse,
   type AccountListResponse,
   type ActivateLoanRequest,
   type AmendLoanRequest,
@@ -15,6 +16,7 @@ import {
   type LoanStanding,
   type LoanStatus,
   type PayoffQuoteResponse,
+  type PrepaymentQuoteResponse,
   type RenegotiateLoanRequest,
   type RenewLoanRequest,
   type UpdateLoanRequest,
@@ -168,5 +170,14 @@ export function amendLoan(id: string, version: number, body: AmendLoanRequest): 
     body,
     headers: ifMatch(version),
     schema: loanDraftResponse,
+  });
+}
+
+/** GET /loans/{id}/prepayment-quote?amountCents=&date= (RFC-006 §3.10, RF-26). */
+export function getPrepaymentQuote(id: string, amountCents: number, date: string): Promise<PrepaymentQuoteResponse> {
+  return apiFetch({
+    path: `/loans/${id}/prepayment-quote`,
+    query: { amountCents: String(amountCents), date },
+    schema: prepaymentQuoteResponse,
   });
 }

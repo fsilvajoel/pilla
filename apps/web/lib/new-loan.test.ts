@@ -19,6 +19,9 @@ describe("new loan form", () => {
     amount: "5.000,00",
     monthlyRate: "6,33",
     installmentCount: "6",
+    type: "INSTALLMENT",
+    fixedInstallment: "",
+    interestBase: "CURRENT_BALANCE",
     frequency: "MONTHLY",
     firstDueDate: "2026-12-14",
     personId: "01936f8e-7b2c-7cde-8f00-000000000001",
@@ -45,6 +48,9 @@ describe("new loan form", () => {
       amount: "",
       monthlyRate: "6,33",
       installmentCount: "",
+      type: "INSTALLMENT",
+      fixedInstallment: "",
+      interestBase: "CURRENT_BALANCE",
       frequency: "MONTHLY",
       firstDueDate: "",
       personId: "",
@@ -110,5 +116,23 @@ describe("new loan form", () => {
     expect(describeNewLoanError(personError)).toBe("Confira o cliente.");
     expect(describeNewLoanError(new MoneyError("x"))).toMatch(/formato inválido/);
     expect(describeNewLoanError(new Error("x"))).toBe("Confira os campos do contrato.");
+  });
+
+  it("builds an interest-only loan with the chosen base", () => {
+    const open: NewLoanFormValues = {
+      ...example,
+      type: "INTEREST_ONLY",
+      installmentCount: "",
+      fixedInstallment: "600,00",
+      interestBase: "BASE_DEBT",
+    };
+    expect(toCreateLoanRequest(open)).toMatchObject({
+      type: "INTEREST_ONLY",
+      fixedInstallmentCents: 60000,
+      interestBase: "BASE_DEBT",
+    });
+    expect(toCreateLoanRequest({ ...open, interestBase: undefined })).toMatchObject({
+      interestBase: "CURRENT_BALANCE",
+    });
   });
 });

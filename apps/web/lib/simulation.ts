@@ -1,5 +1,13 @@
-import { bps, cents, generateSchedule, isoDate } from "@pilla/finance";
-import type { Cents, Frequency, IsoDate, ScheduledInstallment } from "@pilla/finance";
+import { bps, cents, generateSchedule, isoDate, projectOpenEnded, firstPeriodInterest } from "@pilla/finance";
+import type {
+  Cents,
+  Frequency,
+  InterestBase,
+  IsoDate,
+  OpenEndedProjection,
+  OpenEndedTerms,
+  ScheduledInstallment,
+} from "@pilla/finance";
 import type { SimulateLoanRequest } from "@pilla/schemas";
 
 /** Periodicidades do esboço da tela (PRD-001 RF-10) com os exemplos da RN-C04. */
@@ -39,9 +47,11 @@ export function frequencyOf(preset: FrequencyPreset): Frequency {
  * posterior ao desembolso, RN-C04) sobem sem tratamento.
  */
 export function simulate(request: SimulateLoanRequest, disbursementDate: IsoDate): SimulationResult {
+  const installmentCount = request.installmentCount;
+  if (installmentCount === undefined) throw new Error("installmentCount is required for a closed schedule");
   const schedule = generateSchedule({
     type: "INSTALLMENT",
-    count: request.installmentCount,
+    count: installmentCount,
     principal: cents(BigInt(request.principalCents)),
     monthlyInterestRate: bps(BigInt(request.monthlyInterestRateBps)),
     firstDueDate: isoDate(request.firstDueDate),
@@ -54,7 +64,39 @@ export function simulate(request: SimulateLoanRequest, disbursementDate: IsoDate
   const interest = cents(schedule.reduce((acc, line) => acc + line.interest, 0n));
   const total = cents(schedule.reduce((acc, line) => acc + line.total, 0n));
   // RN-C03: todas as parcelas têm o mesmo valor
-  const installmentAmount = cents(total / BigInt(request.installmentCount));
+  const installmentAmount = cents(total / BigInt(installmentCount));
 
   return { interest, total, installmentAmount, schedule };
+}
+
+/** Simulação de "Juros mensais com reforço" (RFC-006 §3.9, RF-19): A e B lado a lado, sem reforço. */
+export interface OpenEndedSimulationResult {
+  readonly firstPeriodInterest: Cents;
+  readonly projections: Readonly<Record<InterestBase, OpenEndedProjection>>;
+}
+
+/**
+ * Projeta o contrato aberto pelas duas bases de juros, no navegador (ADR-0013). `request` precisa ter
+ * `fixedInstallmentCents`; os erros do motor sobem sem tratamento.
+ */
+export function simulateOpenEnded(request: SimulateLoanRequest, disbursementDate: IsoDate): OpenEndedSimulationResult {
+  if (request.fixedInstallmentCents === undefined) throw new Error("fixedInstallmentCents is required");
+  const terms = (interestBase: InterestBase): OpenEndedTerms => ({
+    principal: cents(BigInt(request.principalCents)),
+    monthlyInterestRate: bps(BigInt(request.monthlyInterestRateBps)),
+    fixedInstallment: cents(BigInt(request.fixedInstallmentCents ?? 0)),
+    interestBase,
+    frequency: request.frequency,
+    firstDueDate: isoDate(request.firstDueDate),
+    disbursementDate,
+    roundingStep: cents(500n),
+  });
+  const facts = { scheduledPrincipal: [], prepaidPrincipal: [], scheduledPrincipalSinceLastPrepayment: cents(0n) };
+  return {
+    firstPeriodInterest: firstPeriodInterest(terms("CURRENT_BALANCE")),
+    projections: {
+      CURRENT_BALANCE: projectOpenEnded(terms("CURRENT_BALANCE"), facts, 1),
+      BASE_DEBT: projectOpenEnded(terms("BASE_DEBT"), facts, 1),
+    },
+  };
 }

@@ -167,6 +167,7 @@ describe("getPortalLoans e getPortalLoan", () => {
         outstandingCents: 0,
         lateChargesCents: 0,
         nextInstallment: null,
+        openEnded: null,
         installments: [],
         payments: [],
       }),

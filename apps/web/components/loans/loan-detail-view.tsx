@@ -77,8 +77,13 @@ export function LoanDetailView({ loan, amendment = null, children }: LoanDetailV
             <Button asChild variant="outline">
               <Link href={`/pagamentos?loanId=${loan.id}`}>Pagamentos do contrato</Link>
             </Button>
+            {canRollover(loan.status) && loan.openEnded !== null && (
+              <Button asChild variant="outline">
+                <Link href={`/emprestimos/${loan.id}/reforco`}>Reforço</Link>
+              </Button>
+            )}
             {canRollover(loan.status) &&
-              ROLLOVER_LINKS.map((item) => (
+              ROLLOVER_LINKS.filter((item) => loan.openEnded === null || item.path !== "renovar").map((item) => (
                 <Button key={item.path} asChild variant="outline">
                   <Link href={`/emprestimos/${loan.id}/${item.path}`}>{item.label}</Link>
                 </Button>
@@ -94,6 +99,45 @@ export function LoanDetailView({ loan, amendment = null, children }: LoanDetailV
           </div>
         ))}
       </dl>
+      {loan.openEnded !== null && (
+        <section aria-label="Juros mensais" className="flex flex-col gap-2 rounded-lg border p-4">
+          <h2 className="text-lg font-semibold">Juros mensais</h2>
+          <p className="text-sm text-muted-foreground">
+            Base dos juros: {loan.interestBase === "BASE_DEBT" ? "dívida base (B)" : "saldo atual (A)"} · parcela fixa{" "}
+            {money(loan.fixedInstallmentCents ?? 0)}
+          </p>
+          <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            <div>
+              <dt className="text-sm text-muted-foreground">Principal não parcelado</dt>
+              <dd className="font-medium">{money(loan.openEnded.unscheduledPrincipalCents)}</dd>
+            </div>
+            <div>
+              <dt className="text-sm text-muted-foreground">Próximo vencimento</dt>
+              <dd className="font-medium">
+                {loan.openEnded.nextDueDate === null ? "—" : formatDateBr(loan.openEnded.nextDueDate)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-sm text-muted-foreground">Juros / amortização do mês</dt>
+              <dd className="font-medium">
+                {money(loan.openEnded.nextInterestCents)} / {money(loan.openEnded.nextAmortizationCents)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-sm text-muted-foreground">Fim previsto</dt>
+              <dd className="font-medium">
+                {loan.openEnded.projectedPayoffDate === null
+                  ? "sem fim"
+                  : formatDateBr(loan.openEnded.projectedPayoffDate)}
+              </dd>
+            </div>
+          </dl>
+          <p className="text-sm text-muted-foreground">
+            Juros recebidos: {money(loan.openEnded.interestReceivedCents)} · reforços:{" "}
+            {String(loan.openEnded.prepayments.length)}
+          </p>
+        </section>
+      )}
       {amendment !== null && !amendment.allowed && amendment.detail !== null && (
         <p role="note" className="text-sm text-muted-foreground">
           Edição indisponível: {amendment.detail}

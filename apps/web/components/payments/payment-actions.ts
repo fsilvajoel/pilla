@@ -32,6 +32,10 @@ const MESSAGES: Readonly<Record<string, string>> = {
   PIX_CHARGE_EXPIRED: "Este Pix venceu. Gere um novo para avisar o pagamento.",
   PAYMENT_ALREADY_NOTIFIED: "Já existe um aviso de pagamento aguardando conferência neste contrato.",
   PIX_CHARGE_UNAVAILABLE: "O Pix não está disponível para este contrato no momento.",
+  PREPAYMENT_NOT_ALLOWED: "Reforço só existe em contrato de juros mensais.",
+  REVERSAL_BLOCKED_BY_LATER_INSTALLMENT:
+    "Há parcela gravada depois deste reforço. Não dá para estornar sem desfazer o cálculo dela.",
+  PREPAYMENT_AMOUNT_OUT_OF_RANGE: "O valor do reforço está fora do permitido para este contrato.",
   VERSION_CONFLICT: "Este pagamento foi alterado por outra pessoa. Recarregue a página e tente de novo.",
 };
 

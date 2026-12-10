@@ -15,6 +15,10 @@ export interface SimulationFormValues {
   readonly frequency: FrequencyPreset;
   /** 1º vencimento "AAAA-MM-DD" (valor de um input type="date") */
   readonly firstDueDate: string;
+  /** modalidade; sem ela, parcelado */
+  readonly type?: "INSTALLMENT" | "INTEREST_ONLY";
+  /** parcela fixa em reais, ex.: "600,00" (só em juros mensais com reforço) */
+  readonly fixedInstallment?: string;
 }
 
 /** Texto da tela fora do formato aceito (D1, D2); `message` é o texto mostrado ao usuário. */
@@ -44,12 +48,16 @@ function parseMonthlyRateBps(text: string): number {
  * do formato lança o erro de `parseReais` (MoneyError) ou do Zod (ZodError).
  */
 export function toSimulateRequest(values: SimulationFormValues): SimulateLoanRequest {
+  const openEnded = values.type === "INTEREST_ONLY";
   return simulateLoanRequest.parse({
-    type: "INSTALLMENT",
+    type: openEnded ? "INTEREST_ONLY" : "INSTALLMENT",
     principalCents: Number(parseReais(values.amount)),
     // taxa em % com duas casas: "6,33" vira 633 bps
     monthlyInterestRateBps: parseMonthlyRateBps(values.monthlyRate),
-    installmentCount: parseInstallmentCount(values.installmentCount),
+    // RFC-006 §3.1: juros mensais têm parcela fixa e não têm nº de parcelas
+    ...(openEnded
+      ? { fixedInstallmentCents: Number(parseReais(values.fixedInstallment ?? "")) }
+      : { installmentCount: parseInstallmentCount(values.installmentCount) }),
     frequency: frequencyOf(values.frequency),
     firstDueDate: values.firstDueDate,
   });
@@ -67,5 +75,8 @@ export function normalizeSimulationValues<T extends SimulationFormValues>(values
     amount: normalizeDecimalText(values.amount),
     monthlyRate: normalizeDecimalText(values.monthlyRate),
     installmentCount: values.installmentCount.trim(),
+    ...(values.fixedInstallment === undefined
+      ? {}
+      : { fixedInstallment: normalizeDecimalText(values.fixedInstallment) }),
   };
 }

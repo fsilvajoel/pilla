@@ -28,6 +28,7 @@ const loanWith = (
   outstandingCents: 987654,
   lateChargesCents: 0,
   nextInstallment: null,
+  openEnded: null,
   installments,
   payments: [],
 });

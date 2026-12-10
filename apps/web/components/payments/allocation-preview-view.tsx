@@ -113,6 +113,13 @@ export function AllocationPreviewView({ preview }: { readonly preview: Allocatio
           </div>
         )}
       </dl>
+      {preview.prepaymentPrincipalCents > 0 && (
+        <p role="note" className="text-sm text-muted-foreground">
+          {preview.autoPrepayment ? "O valor passa do que está vencido: " : "Reforço: "}
+          {money(preview.prepaymentPrincipalCents)} abatem o principal não parcelado
+          {preview.autoPrepayment ? " (reforço automático)." : "."}
+        </p>
+      )}
       {preview.isRecovery && (
         <p className="text-sm text-muted-foreground">Contrato baixado como perda: o valor entra como recuperação.</p>
       )}

@@ -17,6 +17,10 @@ export interface NewLoanFormValues extends SimulationFormValues {
   readonly gracePeriodDays: string;
   /** texto livre; "" = ausente */
   readonly internalNotes: string;
+  /** base dos juros em juros mensais com reforço: A (saldo atual) ou B (dívida base) */
+  readonly interestBase?: "CURRENT_BALANCE" | "BASE_DEBT" | undefined;
+  readonly type: "INSTALLMENT" | "INTEREST_ONLY";
+  readonly fixedInstallment: string;
 }
 
 function bpsText(bps: number): string {
@@ -34,6 +38,9 @@ export function newLoanFormDefaults(defaults: DefaultTermsResponse): NewLoanForm
     amount: "",
     monthlyRate: bpsText(defaults.suggestedMonthlyRateBps),
     installmentCount: "",
+    type: "INSTALLMENT",
+    fixedInstallment: "",
+    interestBase: "CURRENT_BALANCE",
     frequency: "MONTHLY",
     firstDueDate: "",
     personId: "",
@@ -54,6 +61,7 @@ export function newLoanFormDefaults(defaults: DefaultTermsResponse): NewLoanForm
 export function toCreateLoanRequest(values: NewLoanFormValues): CreateLoanRequest {
   return createLoanRequest.parse({
     ...toSimulateRequest(normalizeSimulationValues(values)),
+    ...(values.type === "INTEREST_ONLY" ? { interestBase: values.interestBase ?? "CURRENT_BALANCE" } : {}),
     personId: values.personId,
     lateFeeBps: Number(parseReais(normalizeDecimalText(values.lateFee))),
     lateInterestMonthlyBps: Number(parseReais(normalizeDecimalText(values.lateInterest))),
@@ -68,6 +76,8 @@ const FIELD_LABELS: Readonly<Record<string, string>> = {
   principalCents: "o valor emprestado",
   monthlyInterestRateBps: "a taxa ao mês",
   installmentCount: "o número de parcelas",
+  fixedInstallmentCents: "a parcela fixa",
+  interestBase: "a base dos juros",
   frequency: "a periodicidade",
   firstDueDate: "o 1º vencimento",
   lateFeeBps: "a multa",

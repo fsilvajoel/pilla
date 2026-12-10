@@ -24,10 +24,10 @@ export default async function PaymentPage({
   searchParams,
 }: {
   readonly params: Promise<{ id: string }>;
-  readonly searchParams: Promise<{ desconto?: string; date?: string }>;
+  readonly searchParams: Promise<{ desconto?: string; date?: string; reforco?: string; valor?: string }>;
 }): Promise<ReactElement> {
   const { id } = await params;
-  const { desconto, date } = await searchParams;
+  const { desconto, date, reforco, valor } = await searchParams;
   const now = todayInBrt(new Date());
   // fluxo da quitação: `?desconto=1&date=` abre o formulário com o desconto marcado na data cotada
   const today = date !== undefined && ISO_DATE.test(date) ? date : now;
@@ -46,6 +46,9 @@ export default async function PaymentPage({
       accounts={accounts.items}
       today={today}
       initialDiscount={desconto === "1"}
+      {...(reforco === "1" && loan.type === "INTEREST_ONLY"
+        ? { initialPrepayment: { amountCents: /^\d{1,12}$/.test(valor ?? "") ? Number(valor) : 0 } }
+        : {})}
       onQuote={payoffQuoteAction}
       {...(successorLoanId === undefined ? {} : { successorLoanId })}
       onPreview={previewPaymentAction}

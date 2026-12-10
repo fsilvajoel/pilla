@@ -55,6 +55,7 @@ export function NewLoanForm({
     mode: "onTouched",
   });
   const firstDueDate = useWatch({ control, name: "firstDueDate" });
+  const openEnded = useWatch({ control, name: "type" }) === "INTEREST_ONLY";
 
   function onValid(values: NewLoanFormValues): void {
     setFormError(null);
@@ -111,13 +112,39 @@ export function NewLoanForm({
         error={errors.monthlyRate?.message}
         {...register("monthlyRate", rateRule)}
       />
-      <FormField id="installmentCount" label="Nº de parcelas" error={errors.installmentCount?.message}>
-        <Input
-          type="text"
-          inputMode="numeric"
-          {...register("installmentCount", { validate: validateWholeNumber(1) })}
-        />
+      <FormField id="type" label="Modalidade">
+        <select className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm" {...register("type")}>
+          <option value="INSTALLMENT">Parcelado</option>
+          <option value="INTEREST_ONLY">Juros mensais com reforço</option>
+        </select>
       </FormField>
+      {openEnded ? (
+        <>
+          <MoneyField
+            id="fixedInstallment"
+            label="Parcela fixa do mês"
+            error={errors.fixedInstallment?.message}
+            {...register("fixedInstallment", moneyRule)}
+          />
+          <FormField id="interestBase" label="Base dos juros">
+            <select
+              className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm"
+              {...register("interestBase")}
+            >
+              <option value="CURRENT_BALANCE">A: saldo atual (reforço reduz os juros)</option>
+              <option value="BASE_DEBT">B: dívida base (juros fixos)</option>
+            </select>
+          </FormField>
+        </>
+      ) : (
+        <FormField id="installmentCount" label="Nº de parcelas" error={errors.installmentCount?.message}>
+          <Input
+            type="text"
+            inputMode="numeric"
+            {...register("installmentCount", { validate: validateWholeNumber(1) })}
+          />
+        </FormField>
+      )}
       <FormField id="frequency" label="Periodicidade">
         <FrequencySelect {...register("frequency")} />
       </FormField>
