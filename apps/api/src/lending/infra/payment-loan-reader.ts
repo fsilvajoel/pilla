@@ -2,6 +2,7 @@ import { bps, cents, type LateTerms } from "@pilla/finance";
 import { loanStatusSchema } from "@pilla/schemas";
 import { asc, eq, inArray } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
+import { openEndedTermsOf } from "../application/open-ended";
 import type { PaymentLoan } from "../domain/payment-loan";
 import { installments, loans, type LoanRow } from "./schema";
 
@@ -35,16 +36,19 @@ export async function readPaymentLoan(
     loanNumber: loan.loanNumber,
     personId: loan.personId,
     status: loanStatusSchema.parse(loan.status),
+    type: loan.type,
     accountId: loan.accountId,
     disbursedAt: loan.disbursedAt,
     successorLoanId: successors[0]?.id ?? null,
     lateTerms: lateTermsOf(loan),
+    openEnded: loan.type === "INTEREST_ONLY" && loan.disbursedAt !== null ? openEndedTermsOf(loan) : null,
     installments: rows.map((row) => ({
       id: row.id,
       number: row.number,
       dueDate: row.dueDate,
       principalCents: row.principalCents,
       interestCents: row.interestCents,
+      createdAt: row.createdAt,
     })),
   };
 }

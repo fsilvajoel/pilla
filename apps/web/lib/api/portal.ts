@@ -174,13 +174,14 @@ export async function getPortalPixOptions(
   return data;
 }
 
-/** POST /portal/loans/{id}/pix-charges: só a opção vai; o valor é do servidor (ADR-0018 item 1). */
+/** POST /portal/loans/{id}/pix-charges: só a opção vai e o valor é do servidor (ADR-0018 item 1), salvo o reforço (ADR-0023 item 7). */
 export async function createPortalPixCharge(
   token: string | undefined,
   loanId: string,
   option: PixChargeOption,
+  amountCents?: number,
 ): Promise<PixChargeResponse> {
-  const body: PixChargeRequest = { option };
+  const body: PixChargeRequest = amountCents === undefined ? { option } : { option, amountCents };
   const { data } = await portalFetch({
     method: "POST",
     path: `/portal/loans/${encodeURIComponent(loanId)}/pix-charges`,

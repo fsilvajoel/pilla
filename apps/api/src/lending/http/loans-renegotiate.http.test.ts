@@ -279,7 +279,7 @@ describe("POST /api/v1/loans/{id}/renegotiate: feliz (E10-F06, A5 a A7)", () => 
   });
 
   it("C12: an origin without an installment type (import) renegotiates as INSTALLMENT when the count is given", async () => {
-    await seedLoan("ACTIVE", { type: "INTEREST_ONLY", installmentCount: null });
+    await seedLoan("ACTIVE", { type: "CUSTOM", installmentCount: 3 });
     await seedSchedule(PARTIAL);
     const { status, body } = await renegotiate(LOAN, { firstDueDate: FRESH, installmentCount: 6 });
     expect(status).toBe(201);
@@ -322,7 +322,8 @@ describe("POST /api/v1/loans/{id}/renegotiate: origem e corpo (E10-F06, A8, A9)"
     const single = await renegotiate(LOAN, { firstDueDate: FRESH, installmentCount: 2 });
     expect(single.status).toBe(400);
     expect(single.body.errors?.map((e) => e.field)).toEqual(["installmentCount"]);
-    await client.query("update lending.loans set type = 'INTEREST_ONLY', installment_count = null");
+    await client.query("alter table lending.loans drop constraint loans_installment_count_check");
+    await client.query("update lending.loans set type = 'CUSTOM', installment_count = null");
     expect((await renegotiate(LOAN, { firstDueDate: FRESH })).status).toBe(400);
     expect(await count("lending.loans")).toBe(1);
   });

@@ -33,6 +33,7 @@ export const portalTexts = {
     outstanding: "Falta pagar",
     progressLabel: "Valor já pago",
     paidOfTotal: (paid: string, total: string): string => `${paid} pagos de ${total}`,
+    discountGranted: (discount: string): string => `Desconto na quitação ${discount}`,
   },
   situation: {
     CURRENT: "Em dia",
@@ -99,6 +100,14 @@ export const portalTexts = {
       options: {
         NEXT_INSTALLMENT: "Próxima parcela",
         OVERDUE_TOTAL: "Todas as vencidas",
+      },
+      prepayment: {
+        title: "Reforço: abater a dívida",
+        help: (min: string, max: string): string =>
+          `Pague um valor a mais para reduzir os juros dos próximos meses. De ${min} até ${max} (quitação de hoje).`,
+        label: "Valor do reforço (R$)",
+        button: "Gerar Pix do reforço",
+        invalid: "Informe um valor dentro da faixa permitida.",
       },
       installments: (numbers: readonly number[]): string =>
         numbers.length === 1 ? `Parcela ${String(numbers[0])}` : `Parcelas ${numbers.join(", ")}`,

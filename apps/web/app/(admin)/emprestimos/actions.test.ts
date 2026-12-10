@@ -10,6 +10,7 @@ const api = vi.hoisted(() => ({
   renegotiateLoan: vi.fn(),
   updateLoan: vi.fn(),
   writeOffLoan: vi.fn(),
+  cancelLoanContract: vi.fn(),
 }));
 const cache = vi.hoisted(() => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/api/loans", () => api);
@@ -19,6 +20,7 @@ import {
   activateLoanAction,
   amendLoanAction,
   cancelLoanAction,
+  cancelLoanContractAction,
   createLoanAction,
   renegotiateLoanAction,
   renewLoanAction,
@@ -95,6 +97,18 @@ describe("emprestimos/actions", () => {
     expect((await writeOffLoanAction(ID, 3, { reason: "" })).ok).toBe(false);
     api.writeOffLoan.mockRejectedValue(new Error("x"));
     expect((await writeOffLoanAction(ID, 3, { reason: "Perda" })).ok).toBe(false);
+  });
+
+  it("cancela o contrato com motivo e versão; sem motivo não chama a API", async () => {
+    api.cancelLoanContract.mockResolvedValue({ id: ID });
+    expect(await cancelLoanContractAction(ID, 3, { reason: "Duplicado" })).toEqual({ ok: true, id: ID });
+    expect(api.cancelLoanContract).toHaveBeenCalledWith(ID, 3, { reason: "Duplicado" });
+    expect(cache.revalidatePath).toHaveBeenCalledWith(`/emprestimos/${ID}`);
+    api.cancelLoanContract.mockClear();
+    expect((await cancelLoanContractAction(ID, 3, { reason: "" })).ok).toBe(false);
+    expect(api.cancelLoanContract).not.toHaveBeenCalled();
+    api.cancelLoanContract.mockRejectedValue(new Error("x"));
+    expect((await cancelLoanContractAction(ID, 3, { reason: "Duplicado" })).ok).toBe(false);
   });
 
   it("edita o rascunho com a versão; entrada inválida não chama a API; erro volta sem vazar", async () => {

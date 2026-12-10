@@ -29,6 +29,8 @@ export async function readPendingReview(db: Database, limit: number): Promise<Pe
       paidAt: row.paidAt,
       amountCents: row.amountCents,
       method: paymentMethodSchema.parse(row.method),
+      discountCents: row.discountCents,
+      discountReason: row.discountReason,
       registeredAt: row.createdAt.toISOString(),
     })),
   };

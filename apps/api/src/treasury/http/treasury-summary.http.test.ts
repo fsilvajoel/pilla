@@ -48,6 +48,7 @@ type Summary = {
   readonly recoveredCents: number;
   readonly lossesCents: number;
   readonly forecastCents: number;
+  readonly discountsGrantedCents: number;
 };
 
 let client: PGlite;
@@ -197,6 +198,7 @@ const EMPTY: Summary = {
   recoveredCents: 0,
   lossesCents: 0,
   forecastCents: 0,
+  discountsGrantedCents: 0,
 };
 
 describe("GET /api/v1/treasury/summary (E12-F04, D7)", () => {
@@ -241,6 +243,20 @@ describe("GET /api/v1/treasury/summary (E12-F04, D7)", () => {
       lateChargesReceivedCents: FIRST_LATE_FEE,
       forecastCents: INSTALLMENT,
     });
+  });
+
+  it("D-14: the discount of a confirmed payment shows in the month it was paid and leaves with the reversal", async () => {
+    await seedCapital(CAPITAL_ENTRY, CAPITAL, "CAPITAL_IN");
+    await activate();
+    await pay("2026-12-05", INSTALLMENT + FIRST_LATE_FEE);
+    await client.query(
+      "update payments.payments set discount_cents = 5000, discount_reason = 'acordo de quitação' where id = $1",
+      [PAYMENT],
+    );
+    expect((await summary("2026-12")).discountsGrantedCents).toBe(5000);
+    expect((await summary("2026-11")).discountsGrantedCents).toBe(0);
+    await client.query("update payments.payments set status = 'REVERSED' where id = $1", [PAYMENT]);
+    expect((await summary("2026-12")).discountsGrantedCents).toBe(0);
   });
 
   it("C4 (A4): reversing the payment undoes it in the month of the reversal", async () => {

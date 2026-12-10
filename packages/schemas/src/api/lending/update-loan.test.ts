@@ -38,7 +38,7 @@ describe("updateLoanRequest (E10-F03, A11)", () => {
     expect(updateLoanRequest.safeParse({ principalCents: 0 }).success).toBe(false);
     expect(updateLoanRequest.safeParse({ installmentCount: 0 }).success).toBe(false);
     expect(updateLoanRequest.safeParse({ firstDueDate: "2026-02-30" }).success).toBe(false);
-    expect(updateLoanRequest.safeParse({ type: "INTEREST_ONLY" }).success).toBe(false);
+    expect(updateLoanRequest.safeParse({ type: "BULLET" }).success).toBe(false);
     expect(updateLoanRequest.safeParse({ type: "SINGLE_PAYMENT", installmentCount: 3 }).success).toBe(false);
     expect(updateLoanRequest.safeParse({ type: "SINGLE_PAYMENT", installmentCount: 1 }).success).toBe(true);
   });

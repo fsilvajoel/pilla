@@ -6,6 +6,7 @@ import { editLoanFormDefaults, presetOfFrequency, toAmendLoanRequest, toUpdateLo
 const loan = {
   principalCents: 500000,
   monthlyInterestRateBps: 633,
+  installmentAmountCents: null,
   installmentCount: 6,
   frequency: { unit: "DAY", interval: 15 },
   firstDueDate: "2026-12-20",
@@ -126,5 +127,29 @@ describe("amend loan form (ADR-0022)", () => {
         disbursedAt: "20/11/2026",
       }),
     ).toThrow();
+  });
+});
+
+describe("edit loan form by installment amount", () => {
+  const byInstallment = { ...loan, installmentAmountCents: 115000 } as LoanDetailResponse;
+
+  it("fills the form in installment mode with the amount in reais", () => {
+    expect(editLoanFormDefaults(byInstallment)).toMatchObject({
+      pricing: "INSTALLMENT",
+      installmentAmount: "1.150,00",
+    });
+    expect(editLoanFormDefaults(loan)).toMatchObject({ pricing: "RATE", installmentAmount: "" });
+  });
+
+  it("sends the installment amount and no rate", () => {
+    const body = toUpdateLoanRequest(editLoanFormDefaults(byInstallment), "INSTALLMENT");
+    expect(body.installmentAmountCents).toBe(115000);
+    expect(body.monthlyInterestRateBps).toBeUndefined();
+  });
+
+  it("switching to rate sends the rate and no amount", () => {
+    const body = toUpdateLoanRequest({ ...editLoanFormDefaults(byInstallment), pricing: "RATE" }, "INSTALLMENT");
+    expect(body.installmentAmountCents).toBeUndefined();
+    expect(body.monthlyInterestRateBps).toBe(633);
   });
 });

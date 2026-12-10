@@ -9,6 +9,7 @@ import { OpenApiController } from "./core/http/openapi";
 import { SearchController } from "./core/http/search.controller";
 import { AccountsController } from "./treasury/http/accounts.controller";
 import { TreasurySummaryController } from "./treasury/http/treasury-summary.controller";
+import { OpenEndedInstallmentsPoller } from "./lending/infra/open-ended-poller";
 import { LendingModule } from "./lending/lending.module";
 import { PaymentsModule } from "./payments/payments.module";
 import { PeopleModule } from "./people/people.module";
@@ -24,7 +25,7 @@ export class AppModule implements OnApplicationShutdown {
     this.handle = handle;
   }
 
-  /** `outboxPoller: false` desliga o agendador do outbox (testes que limpam tabelas não podem correr com ele). */
+  /** `outboxPoller: false` desliga os agendadores (outbox e parcelas de juros mensais) (testes que limpam tabelas não podem correr com ele). */
   static forRoot(env: ApiEnv, options: { readonly outboxPoller?: boolean } = {}): DynamicModule {
     const { outboxPoller = true } = options;
     return {
@@ -45,7 +46,7 @@ export class AppModule implements OnApplicationShutdown {
         // Guard global ADMIN (E14 D7): ligado uma vez só, aqui.
         { provide: APP_GUARD, useClass: AdminSessionGuard },
         { provide: OUTBOX_CONSUMERS, useValue: treasuryOutboxConsumers },
-        ...(outboxPoller ? [OutboxPoller] : []),
+        ...(outboxPoller ? [OutboxPoller, OpenEndedInstallmentsPoller] : []),
       ],
       exports: [DATABASE, AUTH_ENFORCED],
     };

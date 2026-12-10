@@ -19,7 +19,10 @@ function loanRow(graceDays: number): LoanRow {
     status: "ACTIVE",
     principalCents: 120000,
     monthlyInterestRateBps: 1000,
+    installmentAmountCents: null,
     installmentCount: 2,
+    fixedInstallmentCents: null,
+    interestBase: null,
     frequencyUnit: "MONTH",
     frequencyInterval: 4,
     firstDueDate: "2027-02-01",
@@ -34,6 +37,7 @@ function loanRow(graceDays: number): LoanRow {
     gracePeriodDays: graceDays,
     roundingStepCents: 1,
     writeOffReason: null,
+    cancelReason: null,
     internalNotes: null,
     statusChangedAt: STAMP,
     createdAt: STAMP,
@@ -75,6 +79,8 @@ const afterPartial: ConfirmedAllocation[] = [
     principalCents: 10000,
     interestCents: 20000,
     lateChargesCents: 20000,
+    discountInterestCents: 0,
+    discountLateChargesCents: 0,
     payments: [partialPayment],
   },
 ];
@@ -102,6 +108,8 @@ describe("loan assessment with the payment history (A10 to A12)", () => {
         principalCents: 0,
         interestCents: 0,
         lateChargesCents: 5000,
+        discountInterestCents: 0,
+        discountLateChargesCents: 0,
         payments: [{ paidAt: "2027-02-11", lateChargesCents: 5000, interestCents: 0, principalCents: 0 }],
       },
     ];
@@ -117,6 +125,7 @@ describe("loan assessment with the payment history (A10 to A12)", () => {
       principalCents: 110000,
       interestCents: 10000,
       lateChargesCents: 7000,
+      maxDiscountCents: 17000,
     });
     expect(quote.amountCents).toBe(assessLoan(loanRow(0), rows, afterPartial, today).outstandingCents);
   });
@@ -139,11 +148,52 @@ describe("loan assessment with the payment history (A10 to A12)", () => {
         principalCents: 80000,
         interestCents: 20000,
         lateChargesCents: 0,
+        discountInterestCents: 0,
+        discountLateChargesCents: 0,
         payments: [{ paidAt: "2027-02-03", lateChargesCents: 0, interestCents: 20000, principalCents: 80000 }],
       },
     ];
     const detail = assessLoan(loanRow(5), rows, paidInGrace, today);
     expect(detail.standing).toBe("CURRENT");
     expect(detail.outstandingCents).toBe(50000);
+  });
+});
+
+describe("loan assessment with a payoff discount (RFC-007 D-13, ADR-0024)", () => {
+  // 11/02: encargos 200,00; quitou a parcela 1 com 950,00 em dinheiro (principal 800,00 + encargos 150,00) e
+  // 250,00 de desconto (juros 200,00 + encargos 50,00).
+  const discounted: ConfirmedAllocation[] = [
+    {
+      installmentId: INSTALLMENT_1,
+      principalCents: 80000,
+      interestCents: 0,
+      lateChargesCents: 15000,
+      discountInterestCents: 20000,
+      discountLateChargesCents: 5000,
+      payments: [{ paidAt: "2027-02-11", lateChargesCents: 20000, interestCents: 20000, principalCents: 80000 }],
+    },
+  ];
+
+  it("D-13: the discounted installment is PAID with nothing left and no charges on any later date", () => {
+    const detail = assessLoan(loanRow(0), rows, discounted, today);
+    expect(detail.installments[0]).toMatchObject({ status: "PAID", lateChargesCents: 0, paidCents: 95000 });
+    expect(detail.outstandingCents).toBe(50000);
+    expect(detail.discountCents).toBe(25000);
+    expect(assessLoan(loanRow(0), rows, discounted, isoDate("2027-05-01")).installments[0]?.lateChargesCents).toBe(0);
+  });
+
+  it("the payoff quote counts the discounted interest as settled and gives the ceiling of what is left", () => {
+    const quote = quotePayoff(loanRow(0), rows, discounted, today);
+    expect(quote).toEqual({
+      amountCents: 50000,
+      principalCents: 40000,
+      interestCents: 10000,
+      lateChargesCents: 0,
+      maxDiscountCents: 10000,
+    });
+  });
+
+  it("without discount the detail reports discountCents 0", () => {
+    expect(assessLoan(loanRow(0), rows, afterPartial, today).discountCents).toBe(0);
   });
 });

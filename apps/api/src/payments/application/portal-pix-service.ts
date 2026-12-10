@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { isoDate } from "@pilla/finance";
+import { isoDate, openEndedBalance } from "@pilla/finance";
 import {
   idSchema,
   pixChargeResponse,
@@ -38,7 +38,8 @@ import {
 import { findPaymentById } from "../infra/payment-repository";
 import { findPixReceiver } from "../infra/pix-receiver-repository";
 import type { PixChargeRow } from "../infra/schema";
-import { confirmedAllocationsByLoan } from "../public/confirmed-allocations";
+import { confirmedAllocationsByLoan, confirmedPrepaymentsByLoan } from "../public/confirmed-allocations";
+import { openEndedPictureOf } from "./open-ended-picture";
 
 type Db = PgDatabase<PgQueryResultHKT>;
 
@@ -62,6 +63,8 @@ type Offer = {
   readonly receiver: Receiver;
   readonly receiverVersion: number;
   readonly options: PixOptionFigures[];
+  /** RFC-006 §3.14: faixa do reforço (1 centavo até a quitação do dia); nulo fora de juros mensais. */
+  readonly prepayment: { readonly minCents: number; readonly maxCents: number } | null;
 };
 
 /** Contrato do cliente ou 404; contrato de outra pessoa é igual a inexistente (E15 D10). */
@@ -82,15 +85,44 @@ async function offerOf(db: Db, loan: PaymentLoan, today: string): Promise<Offer 
   if (!(await isActiveAccount(db, loan.accountId))) return null;
   const receiver = await findPixReceiver(db);
   if (receiver === null) return null;
-  const opens = openInstallmentsWithHistory(loan.installments, await confirmedAllocationsByLoan(db, loan.id));
+  const picture = openEndedPictureOf(
+    loan,
+    loan.openEnded === null ? [] : await confirmedPrepaymentsByLoan(db, loan.id),
+    today,
+  );
+  const opens = openInstallmentsWithHistory(picture.installments, await confirmedAllocationsByLoan(db, loan.id));
   const options = pixOptionsOf(opens, loan.lateTerms, isoDate(today));
-  if (options.length === 0) return null;
+  const payoff = Number(openEndedBalance(opens, picture.unscheduled, loan.lateTerms, isoDate(today)));
+  const prepayment = loan.openEnded !== null && payoff > 0 ? { minCents: 1, maxCents: payoff } : null;
+  if (options.length === 0 && prepayment === null) return null;
   return {
     accountId: loan.accountId,
     receiver: { key: receiver.keyValue, name: receiver.receiverName, city: receiver.city },
     receiverVersion: receiver.version,
     options,
+    prepayment,
   };
+}
+
+/**
+ * A opção escolhida com o valor a cobrar. O reforço (ADR-0023 item 7) leva o valor do cliente, validado entre
+ * 1 centavo e a quitação do dia (422 PREPAYMENT_AMOUNT_OUT_OF_RANGE); as demais saem do servidor.
+ */
+function chosenOption(
+  offer: Offer,
+  option: PixChargeOption,
+  requested: number | undefined,
+): PixOptionFigures | undefined {
+  if (option !== "PREPAYMENT") return offer.options.find((item) => item.option === option);
+  const range = offer.prepayment;
+  if (range === null || requested === undefined) return undefined;
+  if (requested < range.minCents || requested > range.maxCents) {
+    throw new ProblemException(
+      "PREPAYMENT_AMOUNT_OUT_OF_RANGE",
+      "O valor do reforço deve ficar entre 1 centavo e a quitação do dia.",
+    );
+  }
+  return { option, amountCents: requested, installmentNumbers: [] };
 }
 
 /**
@@ -115,6 +147,7 @@ export class PortalPixService {
     return portalPixOptionsResponse.parse({
       options: offer?.options ?? [],
       pendingNotice: await hasPendingPortalNotice(this.db, loan.id),
+      prepayment: offer?.prepayment ?? null,
     });
   }
 
@@ -126,6 +159,7 @@ export class PortalPixService {
     personId: string,
     loanId: string,
     option: PixChargeOption,
+    requestedAmountCents: number | undefined,
     ip: string | null,
   ): Promise<PixChargeResponse> {
     const now = new Date();
@@ -133,7 +167,7 @@ export class PortalPixService {
     return this.db.transaction(async (tx) => {
       const loan = await ownLoan(tx, personId, loanId, true);
       const offer = await offerOf(tx, loan, today);
-      const chosen = offer?.options.find((item) => item.option === option);
+      const chosen = offer === null ? undefined : chosenOption(offer, option, requestedAmountCents);
       if (offer === null || chosen === undefined) throw unavailable();
       if (await hasPendingPortalNotice(tx, loan.id)) throw alreadyNotified();
       const key = {
@@ -206,6 +240,7 @@ export class PortalPixService {
         paidAt: charge.chargeDate,
         amountCents: charge.amountCents,
         method: "PIX",
+        kind: charge.option === "PREPAYMENT" ? "PREPAYMENT" : "REGULAR",
         channel: "PORTAL",
         status: "PENDING_REVIEW",
         isRecovery: false,
@@ -233,6 +268,7 @@ export class PortalPixService {
           paidAt: stored.paidAt,
           amountCents: stored.amountCents,
           method: stored.method,
+          kind: stored.kind,
           channel: stored.channel,
           status: stored.status,
           pixChargeId: charge.id,

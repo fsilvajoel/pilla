@@ -12,6 +12,9 @@ export const pendingPaymentSchema = z.strictObject({
   paidAt: isoDateSchema,
   amountCents: positiveCentsSchema,
   method: paymentMethodSchema,
+  /** RF-24: desconto na quitação (0 sem desconto) e o motivo (nulo sem desconto). */
+  discountCents: centsSchema,
+  discountReason: z.string().nullable(),
   /** `created_at`, instante com fuso */
   registeredAt: instantSchema,
 });

@@ -37,14 +37,18 @@ describe("portalPixOptionsResponse", () => {
     const body = {
       options: [{ option: "NEXT_INSTALLMENT", amountCents: 12000, installmentNumbers: [3] }],
       pendingNotice: false,
+      prepayment: null,
     };
     expect(portalPixOptionsResponse.safeParse(body).success).toBe(true);
   });
   it("accepts an empty list of options", () => {
-    expect(portalPixOptionsResponse.safeParse({ options: [], pendingNotice: true }).success).toBe(true);
+    expect(portalPixOptionsResponse.safeParse({ options: [], pendingNotice: true, prepayment: null }).success).toBe(
+      true,
+    );
   });
   it.each([
-    ["a missing flag", { options: [] }],
+    ["a missing flag", { options: [], prepayment: null }],
+    ["a missing prepayment range", { options: [], pendingNotice: false }],
     [
       "a zero amount",
       { options: [{ option: "OVERDUE_TOTAL", amountCents: 0, installmentNumbers: [1, 2] }], pendingNotice: false },
@@ -53,7 +57,7 @@ describe("portalPixOptionsResponse", () => {
       "an item without installments",
       { options: [{ option: "OVERDUE_TOTAL", amountCents: 5, installmentNumbers: [] }], pendingNotice: false },
     ],
-    ["a pix key leaking", { options: [], pendingNotice: false, key: "x" }],
+    ["a pix key leaking", { options: [], pendingNotice: false, prepayment: null, key: "x" }],
   ])("refuses %s", (_label, body) => {
     expect(portalPixOptionsResponse.safeParse(body).success).toBe(false);
   });

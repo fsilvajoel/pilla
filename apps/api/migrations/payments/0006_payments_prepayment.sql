@@ -1,0 +1,7 @@
+ALTER TABLE "payments"."pix_charges" DROP CONSTRAINT "pix_charges_option_check";--> statement-breakpoint
+ALTER TABLE "payments"."payment_allocations" ALTER COLUMN "installment_id" DROP NOT NULL;--> statement-breakpoint
+ALTER TABLE "payments"."payments" ADD COLUMN "kind" text DEFAULT 'REGULAR' NOT NULL;--> statement-breakpoint
+CREATE INDEX "payment_allocations_open_prepayment_loan_id_idx" ON "payments"."payment_allocations" USING btree ("loan_id") WHERE "payments"."payment_allocations"."installment_id" IS NULL AND "payments"."payment_allocations"."reversed_at" IS NULL;--> statement-breakpoint
+ALTER TABLE "payments"."payment_allocations" ADD CONSTRAINT "payment_allocations_installment_check" CHECK ("payments"."payment_allocations"."installment_id" IS NOT NULL OR ("payments"."payment_allocations"."kind" = 'PAYMENT' AND "payments"."payment_allocations"."late_charges_cents" = 0 AND "payments"."payment_allocations"."interest_cents" = 0 AND "payments"."payment_allocations"."principal_cents" > 0));--> statement-breakpoint
+ALTER TABLE "payments"."payments" ADD CONSTRAINT "payments_kind_check" CHECK ("payments"."payments"."kind" IN ('REGULAR', 'PREPAYMENT'));--> statement-breakpoint
+ALTER TABLE "payments"."pix_charges" ADD CONSTRAINT "pix_charges_option_check" CHECK ("payments"."pix_charges"."option" IN ('NEXT_INSTALLMENT', 'OVERDUE_TOTAL', 'PREPAYMENT'));

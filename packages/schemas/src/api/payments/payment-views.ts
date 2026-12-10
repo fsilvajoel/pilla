@@ -9,7 +9,7 @@ import {
   positiveCentsSchema,
 } from "../../common";
 import { loanStatusSchema } from "../lending/loan-views";
-import { paymentMethodSchema } from "./create-payment";
+import { paymentKindSchema, paymentMethodSchema } from "./create-payment";
 
 /** Situação do pagamento (RFC-005 §5). */
 export const paymentStatusSchema = z.enum(["PENDING_REVIEW", "CONFIRMED", "REVERSED", "REJECTED"]);
@@ -30,11 +30,15 @@ export const paymentListItemSchema = z.strictObject({
   paidAt: isoDateSchema,
   amountCents: positiveCentsSchema,
   method: paymentMethodSchema,
+  kind: paymentKindSchema,
   status: paymentStatusSchema,
   channel: paymentChannelSchema,
   /** txid da cobrança Pix do aviso, para achar no extrato; nulo fora do portal. */
   txid: pixTxidSchema.nullable(),
   isRecovery: z.boolean(),
+  /** RF-24: desconto concedido na quitação (0 sem desconto) e o motivo (nulo sem desconto). */
+  discountCents: centsSchema,
+  discountReason: z.string().nullable(),
   /** Versão para o `If-Match` de confirmar, rejeitar e estornar. */
   version: z.int().positive(),
   createdAt: instantSchema,
@@ -57,6 +61,8 @@ export const paymentResponse = paymentListItemSchema.extend({
   reversalReason: z.string().nullable(),
   loanStatus: loanStatusSchema,
   allocations: z.array(paymentAllocationSchema),
+  /** RFC-006 §3.5: principal que abateu o não parcelado (alocação sem parcela); 0 fora de INTEREST_ONLY. */
+  prepaymentPrincipalCents: centsSchema,
 });
 export type PaymentResponse = z.infer<typeof paymentResponse>;
 

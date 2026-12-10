@@ -11,6 +11,8 @@ const item = {
   paidAt: "2026-11-20",
   amountCents: 115000,
   method: "PIX",
+  discountCents: 0,
+  discountReason: null,
   registeredAt: "2026-11-20T12:00:00-03:00",
 };
 

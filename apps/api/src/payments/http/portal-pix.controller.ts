@@ -38,7 +38,7 @@ export class PortalPixController {
     @Body(new ZodValidationPipe<PixChargeRequest>(pixChargeRequest)) body: PixChargeRequest,
     @Req() request: ClientRequest,
   ): Promise<PixChargeResponse> {
-    return this.service.createCharge(person.personId, id, body.option, clientIp(request));
+    return this.service.createCharge(person.personId, id, body.option, body.amountCents, clientIp(request));
   }
 
   @Post("pix-charges/:id/notify")

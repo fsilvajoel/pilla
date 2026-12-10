@@ -70,7 +70,10 @@ describe("loadLoanForPayment (E11-F01, D3)", () => {
       dueDate: "2026-09-20",
       principalCents: 40000,
       interestCents: 10000,
+      createdAt: expect.any(Date) as Date,
     });
+    expect(loan?.type).toBe("INSTALLMENT");
+    expect(loan?.openEnded).toBeNull();
   });
 
   it("answers null for an unknown loan, with or without the row lock", async () => {

@@ -3,12 +3,14 @@ import { parseProblem } from "@/lib/api/problem";
 import {
   canActivate,
   canAmend,
+  canCancelContract,
   canCancel,
   canEdit,
   canRegisterPayment,
   canRollover,
   checkActivateLoan,
   checkAmendLoan,
+  checkCancelLoan,
   checkCreateLoan,
   checkRenegotiateLoan,
   checkRenewLoan,
@@ -17,6 +19,7 @@ import {
   formatDateBr,
   parseLoanFilters,
   toAmendActionError,
+  toCancelContractError,
   toLoanActionError,
 } from "./loan-actions";
 
@@ -165,6 +168,34 @@ describe("loan-actions: edição de contrato ativo (ADR-0022)", () => {
     );
     expect(blocked.message).toBe("Contrato com pagamento.");
     const conflict = toAmendActionError(
+      parseProblem(409, { title: "x", status: 409, code: "VERSION_CONFLICT", detail: "d" }),
+    );
+    expect(conflict.message).toBe("Este contrato foi alterado por outra pessoa. Recarregue a página e tente de novo.");
+  });
+});
+
+describe("loan-actions: cancelamento de contrato (ADR-0025)", () => {
+  it("Cancelar contrato só em ACTIVE e PAID_OFF", () => {
+    expect(canCancelContract("ACTIVE")).toBe(true);
+    expect(canCancelContract("PAID_OFF")).toBe(true);
+    for (const s of ["DRAFT", "RENEWED", "RENEGOTIATED", "WRITTEN_OFF", "CANCELLED"] as const) {
+      expect(canCancelContract(s)).toBe(false);
+    }
+  });
+
+  it("exige o motivo", () => {
+    expect(checkCancelLoan({ reason: "duplicado" }).ok).toBe(true);
+    const bad = checkCancelLoan({ reason: " " });
+    expect(bad.ok).toBe(false);
+    if (!bad.ok) expect(Object.keys(bad.fieldErrors)).toEqual(["reason"]);
+  });
+
+  it("mostra o motivo do bloqueio vindo da API e traduz os demais códigos", () => {
+    const blocked = toCancelContractError(
+      parseProblem(422, { title: "x", status: 422, code: "LOAN_NOT_CANCELLABLE", detail: "Já foi cancelado." }),
+    );
+    expect(blocked.message).toBe("Já foi cancelado.");
+    const conflict = toCancelContractError(
       parseProblem(409, { title: "x", status: 409, code: "VERSION_CONFLICT", detail: "d" }),
     );
     expect(conflict.message).toBe("Este contrato foi alterado por outra pessoa. Recarregue a página e tente de novo.");
