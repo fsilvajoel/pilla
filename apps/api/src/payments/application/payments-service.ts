@@ -109,7 +109,7 @@ function lockConfirmedPayment(
   });
 }
 
-function auditSnapshot(row: PaymentRow): Record<string, unknown> {
+export function auditSnapshot(row: PaymentRow): Record<string, unknown> {
   return {
     id: row.id,
     loanId: row.loanId,
@@ -128,7 +128,7 @@ function auditSnapshot(row: PaymentRow): Record<string, unknown> {
   };
 }
 
-function auditOf(
+export function auditOf(
   actor: RequestActor,
   row: PaymentRow,
   at: Date,
@@ -198,6 +198,50 @@ function assertSameRequest(row: PaymentRow, request: CreatePaymentRequest): void
   if (!sameRequest(row, request)) {
     throw new ProblemException("IDEMPOTENCY_KEY_REUSED", "Idempotency-Key já usada em outro pedido.");
   }
+}
+
+type ReversedAllocation = Awaited<ReturnType<typeof markAllocationsReversed>>[number];
+
+/**
+ * Alocações do `PaymentReversed` a partir das linhas estornadas (estorno e cancelamento de contrato, ADR-0025):
+ * `allocations` só com dinheiro de parcela (somam `amountCents` com o reforço, RFC-006), o reforço em
+ * `prepaymentPrincipalCents` e o desconto em `discountAllocations` (RFC-007 §3.4).
+ */
+export function reversedAllocationsPayload(marked: readonly ReversedAllocation[], discountCents: number) {
+  const prepaymentPrincipalCents = marked
+    .filter((item) => item.installmentId === null)
+    .reduce((sum, item) => sum + item.principalCents, 0);
+  return {
+    allocations: marked.flatMap((item) =>
+      item.kind === "PAYMENT" && item.installmentId !== null
+        ? [
+            {
+              installmentId: item.installmentId,
+              lateChargesCents: item.lateChargesCents,
+              interestCents: item.interestCents,
+              principalCents: item.principalCents,
+            },
+          ]
+        : [],
+    ),
+    ...(prepaymentPrincipalCents === 0 ? {} : { prepaymentPrincipalCents }),
+    ...(discountCents === 0
+      ? {}
+      : {
+          discountCents,
+          discountAllocations: marked.flatMap((item) =>
+            item.kind === "DISCOUNT" && item.installmentId !== null
+              ? [
+                  {
+                    installmentId: item.installmentId,
+                    lateChargesCents: item.lateChargesCents,
+                    interestCents: item.interestCents,
+                  },
+                ]
+              : [],
+          ),
+        }),
+  };
 }
 
 @Injectable()
@@ -503,17 +547,17 @@ export class PaymentsService {
       const marked = await markAllocationsReversed(tx, id, now);
       // RFC-006 §3.12: com parcela gravada depois do reforço, desfazê-lo mudaria juros já fixados.
       const prepaymentItems = marked.filter((item) => item.installmentId === null);
+      const { confirmedAt } = current;
       if (
         prepaymentItems.length > 0 &&
-        current.confirmedAt !== null &&
-        loan.installments.some((installment) => installment.createdAt > (current.confirmedAt ?? new Date(0)))
+        confirmedAt !== null &&
+        loan.installments.some((installment) => installment.createdAt > confirmedAt)
       ) {
         throw new ProblemException(
           "REVERSAL_BLOCKED_BY_LATER_INSTALLMENT",
           "Já foi gravada uma parcela depois deste reforço; o pagamento não pode ser estornado.",
         );
       }
-      const prepaymentPrincipalCents = prepaymentItems.reduce((sum, item) => sum + item.principalCents, 0);
       const reversed = await markPaymentReversed(tx, id, {
         reversedAt: now,
         reversedBy: actor.adminUserId,
@@ -533,36 +577,7 @@ export class PaymentsService {
             loanId: loan.id,
             accountId: reversed.accountId,
             amountCents: reversed.amountCents,
-            // RFC-007 §3.4: `allocations` só com dinheiro (somam amountCents); o desconto vai em `discountAllocations`.
-            allocations: marked.flatMap((item) =>
-              item.kind === "PAYMENT" && item.installmentId !== null
-                ? [
-                    {
-                      installmentId: item.installmentId,
-                      lateChargesCents: item.lateChargesCents,
-                      interestCents: item.interestCents,
-                      principalCents: item.principalCents,
-                    },
-                  ]
-                : [],
-            ),
-            ...(prepaymentPrincipalCents === 0 ? {} : { prepaymentPrincipalCents }),
-            ...(reversed.discountCents === 0
-              ? {}
-              : {
-                  discountCents: reversed.discountCents,
-                  discountAllocations: marked.flatMap((item) =>
-                    item.kind === "DISCOUNT" && item.installmentId !== null
-                      ? [
-                          {
-                            installmentId: item.installmentId,
-                            lateChargesCents: item.lateChargesCents,
-                            interestCents: item.interestCents,
-                          },
-                        ]
-                      : [],
-                  ),
-                }),
+            ...reversedAllocationsPayload(marked, reversed.discountCents),
             reason: request.reason,
           },
         }),

@@ -1,6 +1,7 @@
 import {
   accountListResponse,
   loanAmendmentResponse,
+  loanCancellationResponse,
   idSchema,
   loanDetailResponse,
   loanListResponse,
@@ -9,8 +10,10 @@ import {
   type AccountListResponse,
   type ActivateLoanRequest,
   type AmendLoanRequest,
+  type CancelLoanRequest,
   type CreateLoanRequest,
   type LoanAmendmentResponse,
+  type LoanCancellationResponse,
   type LoanDetailResponse,
   type LoanListResponse,
   type LoanStanding,
@@ -179,5 +182,21 @@ export function getPrepaymentQuote(id: string, amountCents: number, date: string
     path: `/loans/${id}/prepayment-quote`,
     query: { amountCents: String(amountCents), date },
     schema: prepaymentQuoteResponse,
+  });
+}
+
+/** GET /loans/{id}/cancellation: se o contrato pode ser cancelado e o que será estornado (ADR-0025). */
+export function getLoanCancellation(id: string): Promise<LoanCancellationResponse> {
+  return apiFetch({ path: `/loans/${id}/cancellation`, schema: loanCancellationResponse });
+}
+
+/** POST /loans/{id}/cancellation: cancela o contrato com motivo e estorna o Caixa (ADR-0025); `version` vai em `If-Match`. */
+export function cancelLoanContract(id: string, version: number, body: CancelLoanRequest): Promise<LoanDraftResponse> {
+  return apiFetch({
+    method: "POST",
+    path: `/loans/${id}/cancellation`,
+    body,
+    headers: ifMatch(version),
+    schema: loanDraftResponse,
   });
 }

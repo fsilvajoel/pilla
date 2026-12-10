@@ -37,6 +37,7 @@ function loanRow(graceDays: number): LoanRow {
     gracePeriodDays: graceDays,
     roundingStepCents: 1,
     writeOffReason: null,
+    cancelReason: null,
     internalNotes: null,
     statusChangedAt: STAMP,
     createdAt: STAMP,

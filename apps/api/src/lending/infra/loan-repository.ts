@@ -46,6 +46,8 @@ export type LoanStore = {
   settleOrigin(id: string, status: "RENEWED" | "RENEGOTIATED"): Promise<LoanRow>;
   /** Passa o ACTIVE para WRITTEN_OFF com o motivo, soma 1 em version e grava status_changed_at. */
   writeOff(id: string, reason: string): Promise<LoanRow>;
+  /** Cancela contrato ativo ou quitado (ADR-0025): CANCELLED com o motivo, soma 1 em version e grava status_changed_at. */
+  cancelContract(id: string, reason: string): Promise<LoanRow>;
   /** Passa o ACTIVE para PAID_OFF, soma 1 em version e grava status_changed_at (RN-C09). */
   markPaidOff(id: string): Promise<LoanRow>;
   /** Passa o PAID_OFF para ACTIVE, soma 1 em version e grava status_changed_at (RN-R10). */
@@ -139,6 +141,20 @@ function storeOf(tx: PgDatabase<PgQueryResultHKT>): LoanStore {
         .where(eq(loans.id, id))
         .returning();
       return firstRow(rows, "loan cancel");
+    },
+    async cancelContract(id, reason) {
+      const rows = await tx
+        .update(loans)
+        .set({
+          status: "CANCELLED",
+          cancelReason: reason,
+          statusChangedAt: sql`now()`,
+          version: sql`${loans.version} + 1`,
+          updatedAt: sql`now()`,
+        })
+        .where(eq(loans.id, id))
+        .returning();
+      return firstRow(rows, "loan cancel contract");
     },
     async activate(id, disbursedAt, accountId) {
       const rows = await tx

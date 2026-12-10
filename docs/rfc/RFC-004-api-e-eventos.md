@@ -62,6 +62,8 @@ Campos calculados ([ADR-0005](../adr/0005-valores-derivados.md)) aparecem nas re
 | `PATCH /loans/{id}` | edita, só em DRAFT | RN-C06 |
 | `POST /loans/{id}/amend` (`If-Match`) | edita contrato ACTIVE sem pagamento: refaz parcelas, publica `LoanDisbursementReversed` e `LoanAmended` | [ADR-0022](../adr/0022-edicao-de-contrato-ativo-sem-pagamento.md) |
 | `GET /loans/{id}/amendment` | se o contrato pode ser editado e, se não, por quê | ADR-0022 |
+| `POST /loans/{id}/cancellation` (`If-Match`, `{ reason }`) | cancela contrato ACTIVE ou PAID_OFF lançado por engano: estorna pagamentos e desembolso no Caixa, marca CANCELLED com o motivo | [ADR-0025](../adr/0025-cancelamento-de-contrato.md) |
+| `GET /loans/{id}/cancellation` | se pode cancelar e o que será estornado (pagamentos, lançamentos, desembolso) | ADR-0025 |
 | `POST /loans/{id}/activate` `{disbursedAt, accountId}` | ativa, gera parcelas, publica `LoanActivated` | RF-12, RN-C05 |
 | `POST /loans/{id}/cancel` | DRAFT → CANCELLED | RF-17 |
 | `POST /loans/{id}/renew` `{firstDueDate, ...ajustes}` | cria contrato novo em DRAFT ligado ao atual | RF-13, RN-C13–16 |
@@ -188,6 +190,7 @@ Resposta `200`:
 | 409 | `PAYMENT_ALREADY_NOTIFIED` | contrato já tem aviso do portal em conferência |
 | 422 | `PIX_CHARGE_UNAVAILABLE` | contrato, conta ou chave de recebimento não permite gerar cobrança |
 | 422 | `LOAN_NOT_EDITABLE` | editar, ativar ou cancelar contrato fora de DRAFT; editar contrato ativo bloqueado (ADR-0022: motivo no `detail`) |
+| 422 | `LOAN_NOT_CANCELLABLE` | cancelar contrato fora de ACTIVE/PAID_OFF, já cancelado (segunda chamada) ou ligado a renovação/renegociação (ADR-0025: motivo no `detail`) |
 | 422 | `INSUFFICIENT_ACCOUNT_BALANCE` | RN-C10 |
 | 422 | `FIRST_DUE_DATE_BEFORE_DISBURSEMENT` | RN-C04 |
 | 422 | `PAYMENT_EXCEEDS_BALANCE` | RN-R03 |

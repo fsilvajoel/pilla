@@ -2,6 +2,7 @@ import { Body, Controller, Get, Headers, HttpCode, Inject, Param, Patch, Post, Q
 import {
   activateLoanRequest,
   amendLoanRequest,
+  cancelLoanRequest,
   createLoanRequest,
   idSchema,
   payoffQuoteQuery,
@@ -12,8 +13,10 @@ import {
   writeOffLoanRequest,
   type ActivateLoanRequest,
   type AmendLoanRequest,
+  type CancelLoanRequest,
   type CreateLoanRequest,
   type LoanAmendmentResponse,
+  type LoanCancellationResponse,
   type LoanDetailResponse,
   type LoanListResponse,
   type PayoffQuoteQuery,
@@ -72,6 +75,12 @@ export class LoansController {
   @Get(":id/amendment")
   amendment(@Param("id", new ZodValidationPipe<string>(idSchema)) id: string): Promise<LoanAmendmentResponse> {
     return this.service.amendment(id);
+  }
+
+  // Pré-visualização do cancelamento de contrato (ADR-0025).
+  @Get(":id/cancellation")
+  cancellation(@Param("id", new ZodValidationPipe<string>(idSchema)) id: string): Promise<LoanCancellationResponse> {
+    return this.service.cancellation(id);
   }
 
   @Get(":id/payoff-quote")
@@ -142,6 +151,18 @@ export class LoansController {
     @CurrentActor() actor: RequestActor,
   ): Promise<LoanDraftResponse> {
     return this.service.amend(id, ifMatchVersion(ifMatch), body, actor);
+  }
+
+  // Cancelamento de contrato ativo ou quitado lançado por engano, com estorno no Caixa (ADR-0025).
+  @Post(":id/cancellation")
+  @HttpCode(200)
+  cancelContract(
+    @Param("id", new ZodValidationPipe<string>(idSchema)) id: string,
+    @Headers("if-match") ifMatch: string | undefined,
+    @Body(new ZodValidationPipe<CancelLoanRequest>(cancelLoanRequest)) body: CancelLoanRequest,
+    @CurrentActor() actor: RequestActor,
+  ): Promise<LoanDraftResponse> {
+    return this.service.cancelContract(id, ifMatchVersion(ifMatch), body, actor);
   }
 
   @Post(":id/renew")

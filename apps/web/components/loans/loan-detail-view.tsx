@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { installmentStatusLabel, loanStandingLabel, loanStatusLabel } from "@/lib/labels";
 import { acceptsPayment } from "@/components/payments/payment-actions";
-import { canEdit, canRollover, formatDateBr } from "./loan-actions";
+import { canCancelContract, canEdit, canRollover, formatDateBr } from "./loan-actions";
 
 type Installment = LoanDetailResponse["installments"][number];
 
@@ -91,6 +91,11 @@ export function LoanDetailView({ loan, amendment = null, children }: LoanDetailV
                   <Link href={`/emprestimos/${loan.id}/${item.path}`}>{item.label}</Link>
                 </Button>
               ))}
+            {canCancelContract(loan.status) && (
+              <Button asChild variant="destructive">
+                <Link href={`/emprestimos/${loan.id}/cancelar`}>Cancelar contrato</Link>
+              </Button>
+            )}
           </div>
         }
       />

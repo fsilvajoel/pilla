@@ -16,6 +16,7 @@ import { createPortalSessionRequest, portalSessionRequest } from "./access/porta
 import { attachmentUploadUrlRequest } from "./core/attachment-upload-url";
 import { activateLoanRequest } from "./lending/activate-loan";
 import { amendLoanRequest, loanAmendmentResponse } from "./lending/amend-loan";
+import { cancelLoanRequest, loanCancellationResponse } from "./lending/cancel-loan";
 import { createLoanRequest, defaultTermsResponse } from "./lending/create-loan";
 import { loanDetailResponse, loanListResponse } from "./lending/loan-views";
 import { renegotiateLoanRequest } from "./lending/renegotiate-loan";
@@ -283,6 +284,33 @@ const cases: BodyCase[] = [
     body: { disbursedAt: "2027-01-01" },
     optional: { accountId: id(4) },
     invalid: { disbursedAt: "2027-02-30", accountId: uuidV4 },
+  },
+  {
+    name: "cancelLoanRequest",
+    schema: cancelLoanRequest,
+    body: { reason: "cadastro duplicado" },
+    invalid: { reason: "   " },
+  },
+  {
+    name: "loanCancellationResponse",
+    schema: loanCancellationResponse,
+    body: {
+      allowed: true,
+      block: null,
+      detail: null,
+      payments: [{ id: id(1), paidAt: "2026-09-10", amountCents: 100000, status: "CONFIRMED" }],
+      ledgerEntries: [
+        {
+          accountId: id(3),
+          type: "DISBURSEMENT",
+          component: "PRINCIPAL",
+          amountCents: -300000,
+          entryDate: "2026-08-10",
+        },
+      ],
+      disbursement: { accountId: id(3), principalCents: 300000 },
+    },
+    invalid: { allowed: "yes", block: "PAID", detail: "", payments: [{}], ledgerEntries: "x", disbursement: 1 },
   },
   {
     name: "writeOffLoanRequest",

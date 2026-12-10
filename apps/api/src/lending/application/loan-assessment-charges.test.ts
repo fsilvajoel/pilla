@@ -36,6 +36,7 @@ const loan: LoanRow = {
   gracePeriodDays: 5,
   roundingStepCents: 500,
   writeOffReason: null,
+  cancelReason: null,
   internalNotes: null,
   statusChangedAt: STAMP,
   createdAt: STAMP,
