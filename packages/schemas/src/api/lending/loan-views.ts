@@ -42,13 +42,21 @@ export const loanListResponse = z.strictObject({
 });
 export type LoanListResponse = z.infer<typeof loanListResponse>;
 
-/** Parcela no detalhe (RF-18): valor, quanto já foi pago, encargos calculados e situação. */
+/** Parcela no detalhe (RF-18): valor, quanto já foi pago, o que falta (parcela e encargos cobrados/pagos/em aberto) e situação. */
 export const loanInstallmentSchema = z.strictObject({
   number: z.int().positive(),
   dueDate: isoDateSchema,
   totalCents: centsSchema,
+  /** pago = principal + juros + encargos (todos os componentes alocados). */
   paidCents: centsSchema,
+  /** principal + juros ainda em aberto (sem encargos). */
+  openCents: centsSchema,
+  /** encargos em aberto hoje (ainda devidos). */
   lateChargesCents: centsSchema,
+  /** encargos já pagos na parcela. */
+  lateChargesPaidCents: centsSchema,
+  /** encargos cobrados = pagos + em aberto. */
+  lateChargesChargedCents: centsSchema,
   status: installmentStatusSchema,
 });
 export type LoanInstallment = z.infer<typeof loanInstallmentSchema>;
