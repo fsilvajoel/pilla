@@ -101,3 +101,35 @@ describe("open-ended simulation", () => {
     expect(() => simulate(request, isoDate("2026-12-15"))).toThrow("installmentCount is required");
   });
 });
+
+describe("simulate by installment amount", () => {
+  const request: SimulateLoanRequest = {
+    type: "INSTALLMENT",
+    principalCents: 300000,
+    installmentAmountCents: 100000,
+    installmentCount: 4,
+    frequency: { unit: "MONTH", interval: 1 },
+    firstDueDate: "2026-12-10",
+  };
+
+  it("3.000,00 in 4 x 1.000,00 gives total 4.000,00, interest 1.000,00 and 8,33% a.m.", () => {
+    const result = simulate(request, isoDate("2026-11-10"));
+    expect(result.total).toBe(400000n);
+    expect(result.interest).toBe(100000n);
+    expect(result.installmentAmount).toBe(100000n);
+    expect(result.monthlyRate).toBe(833n);
+    expect(result.schedule.map((line) => line.total)).toEqual(Array(4).fill(100000n));
+  });
+
+  it("by rate the result carries the informed rate", () => {
+    const byRate: SimulateLoanRequest = {
+      type: request.type,
+      principalCents: request.principalCents,
+      monthlyInterestRateBps: 1000,
+      installmentCount: request.installmentCount,
+      frequency: request.frequency,
+      firstDueDate: request.firstDueDate,
+    };
+    expect(simulate(byRate, isoDate("2026-11-10")).monthlyRate).toBe(1000n);
+  });
+});

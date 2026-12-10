@@ -45,6 +45,7 @@ para cá.
 | DEC-E10-03 | decisão | E10 / E10-F03 | PATCH sem `If-Match` | fechado | Joel (PM) | b) 409 `VERSION_CONFLICT` | [DEC-E10-03.md](DEC-E10-03.md) |
 | DEC-E10-04 | decisão | E10 / E10-F05 | Ordenação e tamanho da lista de contratos | fechado | Joel (PM) | a) mais recentes primeiro, 20 por página | [DEC-E10-04.md](DEC-E10-04.md) |
 | DEC-E10-05 | decisão | E10 / E10-F09 | Confirmação da baixa como perda | fechado | Joel (PM) | b) motivo mais caixa de confirmação | [DEC-E10-05.md](DEC-E10-05.md) |
+| DEC-E10-06 | decisão | E10 / E10-F03, E6-F02 | Contrato pelo valor da parcela e cadastro retroativo | aguardando-joel | Joel (PM) | a) Simular segue desembolsando hoje e diz o motivo; retroativo pelo Novo contrato | [DEC-E10-06.md](DEC-E10-06.md) |
 | DEC-E11-01 | decisão | E11 / E11-F03 | Quem confere o pagamento | fechado | Joel (PM) | a) qualquer ADMIN confirma qualquer pendente | [DEC-E11-01.md](DEC-E11-01.md) |
 | DEC-E11-02 | decisão | E11 / E11-F04 | Estornar fora de ordem | fechado | Joel (PM) | a) sim, só o bloqueio de sucessor (RN-R11) vale | [DEC-E11-02.md](DEC-E11-02.md) |
 | DEC-E11-03 | decisão | E11 / E11-F05 | Confirmar vários de uma vez | fechado | Joel (PM) | a) um a um | [DEC-E11-03.md](DEC-E11-03.md) |

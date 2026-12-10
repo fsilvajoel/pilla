@@ -41,6 +41,7 @@ import {
   type WriteOffLoanRequest,
 } from "@pilla/schemas";
 import { ProblemException } from "../../core/http/problem-exception";
+import { amendedPricing, creationPricing } from "./loan-pricing";
 import type { RequestActor } from "../../core/public/actor";
 import { recordAudit, type AuditEntry } from "../../core/public/audit";
 import { newId } from "../../core/public/ids";
@@ -295,12 +296,28 @@ async function amendBlockFor(
   });
 }
 
-function changesOf(request: UpdateLoanRequest): LoanDraftChanges {
-  const { frequency, ...rest } = request;
-  const defined = Object.fromEntries(Object.entries(rest).filter(([, value]) => value !== undefined));
+// Taxa, parcela e periodicidade têm regra própria em `changesOf` (preço junto, nunca um sem o outro).
+const PRICING_KEYS = ["monthlyInterestRateBps", "installmentAmountCents", "frequency"];
+
+function changesOf(request: UpdateLoanRequest, current: LoanRow): LoanDraftChanges {
+  const { frequency } = request;
+  const defined = Object.fromEntries(
+    Object.entries(request).filter(([key, value]) => value !== undefined && !PRICING_KEYS.includes(key)),
+  );
   return {
     ...defined,
     ...(frequency === undefined ? {} : { frequencyUnit: frequency.unit, frequencyInterval: frequency.interval }),
+    ...amendedPricing(
+      {
+        type: current.type,
+        principalCents: current.principalCents,
+        installmentCount: current.installmentCount,
+        frequency: frequencySchema.parse({ unit: current.frequencyUnit, interval: current.frequencyInterval }),
+        monthlyInterestRateBps: current.monthlyInterestRateBps,
+        installmentAmountCents: current.installmentAmountCents,
+      },
+      request,
+    ),
   };
 }
 
@@ -323,7 +340,8 @@ export class LoansService {
     if (terms === null) throw new ProblemException("INTERNAL_ERROR", "Condições padrão não cadastradas.");
     const now = new Date();
     const today = todayInBrasilia(now);
-    const openEndedFields = createOpenEndedFields(request, terms.roundingStepCents);
+    const pricing = creationPricing({ ...request, installmentCount: request.installmentCount ?? null });
+    const openEndedFields = createOpenEndedFields(request, pricing.monthlyInterestRateBps, terms.roundingStepCents);
     return loanRepository(this.db).inTransaction(async (store) => {
       const loanNumber = await store.nextLoanNumber(Number(today.slice(0, 4)));
       const row = await store.insert({
@@ -333,7 +351,7 @@ export class LoansService {
         type: request.type,
         status: "DRAFT",
         principalCents: request.principalCents,
-        monthlyInterestRateBps: request.monthlyInterestRateBps,
+        ...pricing,
         installmentCount: request.installmentCount ?? null,
         ...openEndedFields,
         frequencyUnit: request.frequency.unit,
@@ -360,7 +378,7 @@ export class LoansService {
   ): Promise<LoanDraftResponse> {
     return this.inDraft(actor, id, expectedVersion, "loan.updated", async (store, current) => {
       assertInstallmentCountFits(request.type ?? current.type, request.installmentCount ?? current.installmentCount);
-      return store.updateDraft(id, { ...changesOf(request), ...openEndedChangesOf(current, request) });
+      return store.updateDraft(id, { ...changesOf(request, current), ...openEndedChangesOf(current, request) });
     });
   }
 
@@ -396,7 +414,7 @@ export class LoansService {
       const { personId, disbursedAt, accountId, ...terms } = request;
       assertInstallmentCountFits(terms.type ?? current.type, terms.installmentCount ?? current.installmentCount);
       const changes: LoanAmendChanges = {
-        ...changesOf(terms),
+        ...changesOf(terms, current),
         ...openEndedChangesOf(current, terms),
         ...(personId === undefined ? {} : { personId }),
         ...(disbursedAt === undefined ? {} : { disbursedAt }),
@@ -692,6 +710,7 @@ export class LoansService {
       standing: assessment.standing,
       principalCents: loan.principalCents,
       monthlyInterestRateBps: loan.monthlyInterestRateBps,
+      installmentAmountCents: loan.installmentAmountCents,
       installmentCount: loan.installmentCount,
       fixedInstallmentCents: loan.fixedInstallmentCents,
       interestBase: loan.interestBase,
@@ -914,6 +933,8 @@ function scheduleInputOf(row: LoanRow, disbursedAt: string): ScheduleInput {
     },
     disbursementDate: isoDate(disbursedAt),
     roundingStep: cents(BigInt(row.roundingStepCents)),
+    // Contrato pela parcela: o valor fixo vale no lugar do arredondamento ao passo.
+    ...(row.installmentAmountCents === null ? {} : { installmentAmount: cents(BigInt(row.installmentAmountCents)) }),
   };
   if (row.type === "INSTALLMENT") {
     if (row.installmentCount === null) throw new ProblemException("INTERNAL_ERROR", "Contrato sem número de parcelas.");
@@ -959,7 +980,11 @@ async function settleOrigin(
 }
 
 /** Campos de "Juros mensais com reforço" na criação (RFC-006 §3.1); o esquema já garante a presença deles. */
-function createOpenEndedFields(request: CreateLoanRequest, roundingStepCents: number): LoanDraftChanges {
+function createOpenEndedFields(
+  request: CreateLoanRequest,
+  monthlyInterestRateBps: number,
+  roundingStepCents: number,
+): LoanDraftChanges {
   if (request.type !== "INTEREST_ONLY") return {};
   const { fixedInstallmentCents, interestBase } = request;
   if (fixedInstallmentCents === undefined || interestBase === undefined) {
@@ -969,7 +994,7 @@ function createOpenEndedFields(request: CreateLoanRequest, roundingStepCents: nu
   }
   assertFixedCoversInterest({
     principalCents: request.principalCents,
-    monthlyInterestRateBps: request.monthlyInterestRateBps,
+    monthlyInterestRateBps,
     frequencyUnit: request.frequency.unit,
     frequencyInterval: request.frequency.interval,
     firstDueDate: request.firstDueDate,

@@ -648,6 +648,7 @@ const cases: BodyCase[] = [
       standing: "CURRENT",
       contractedAt: "2026-11-14",
       disbursedAt: "2026-11-14",
+      installmentAmountCents: null,
       roundingStepCents: 500,
       totalCents: 690000,
       interestCents: 190000,
@@ -1022,5 +1023,39 @@ describe("INTERNAL_ERROR problem code", () => {
   it("maps to 500", () => {
     const internal = { title: "Erro interno", detail: "Erro interno do servidor.", code: "INTERNAL_ERROR" };
     expect(problemSchema.safeParse({ ...internal, status: 500 }).success).toBe(true);
+  });
+});
+
+describe("contract by installment amount (taxa OU parcela)", () => {
+  const noRate: Record<string, unknown> = { ...simulation };
+  delete noRate["monthlyInterestRateBps"];
+  const byInstallment = { ...noRate, installmentAmountCents: 100000 };
+
+  it("simulate and create accept exactly one of rate or installment amount", () => {
+    expect(simulateLoanRequest.safeParse(simulation).success).toBe(true);
+    expect(simulateLoanRequest.safeParse(byInstallment).success).toBe(true);
+    expect(simulateLoanRequest.safeParse(noRate).success).toBe(false);
+    expect(simulateLoanRequest.safeParse({ ...simulation, installmentAmountCents: 100000 }).success).toBe(false);
+    expect(createLoanRequest.safeParse({ personId: id(1), ...byInstallment, ...charges }).success).toBe(true);
+    expect(createLoanRequest.safeParse({ personId: id(1), ...noRate, ...charges }).success).toBe(false);
+    expect(
+      createLoanRequest.safeParse({ personId: id(1), ...simulation, installmentAmountCents: 1, ...charges }).success,
+    ).toBe(false);
+  });
+
+  it("the installment amount must be a positive integer", () => {
+    expect(simulateLoanRequest.safeParse({ ...noRate, installmentAmountCents: 0 }).success).toBe(false);
+    expect(simulateLoanRequest.safeParse({ ...noRate, installmentAmountCents: 10.5 }).success).toBe(false);
+  });
+
+  it("update and amend accept the installment amount but not together with the rate", () => {
+    expect(updateLoanRequest.safeParse({ installmentAmountCents: 100000 }).success).toBe(true);
+    expect(updateLoanRequest.safeParse({ installmentAmountCents: 100000, monthlyInterestRateBps: 633 }).success).toBe(
+      false,
+    );
+    expect(amendLoanRequest.safeParse({ installmentAmountCents: 100000 }).success).toBe(true);
+    expect(amendLoanRequest.safeParse({ installmentAmountCents: 100000, monthlyInterestRateBps: 633 }).success).toBe(
+      false,
+    );
   });
 });

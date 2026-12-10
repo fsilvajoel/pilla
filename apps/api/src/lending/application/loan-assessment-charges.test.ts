@@ -18,7 +18,10 @@ const loan: LoanRow = {
   status: "ACTIVE",
   principalCents: 300000,
   monthlyInterestRateBps: 1000,
+  installmentAmountCents: null,
   installmentCount: 4,
+  fixedInstallmentCents: null,
+  interestBase: null,
   frequencyUnit: "MONTH",
   frequencyInterval: 1,
   firstDueDate: "2026-09-10",
@@ -88,6 +91,8 @@ function payAll(dates: readonly string[]): ConfirmedAllocation[] {
         principalCents: sum((p) => p.principal),
         interestCents: sum((p) => p.interest),
         lateChargesCents: sum((p) => p.lateCharges),
+        discountInterestCents: 0,
+        discountLateChargesCents: 0,
         payments: done.map((p) => ({
           paidAt: p.paidAt,
           lateChargesCents: Number(p.lateCharges),
@@ -136,6 +141,8 @@ describe("per-installment charges (hidden charges defect)", () => {
         principalCents: 75000,
         interestCents: 30000,
         lateChargesCents: 100,
+        discountInterestCents: 0,
+        discountLateChargesCents: 0,
         payments: [{ paidAt: "2026-10-10", lateChargesCents: 100, interestCents: 30000, principalCents: 75000 }],
       },
     ];

@@ -12,6 +12,7 @@ export type LoanDraftChanges = Partial<
     | "type"
     | "principalCents"
     | "monthlyInterestRateBps"
+    | "installmentAmountCents"
     | "installmentCount"
     | "fixedInstallmentCents"
     | "interestBase"

@@ -18,7 +18,7 @@ export const renegotiateLoanRequest = z
     interestBase: interestBaseSchema.optional(),
   })
   .superRefine((r, ctx) => {
-    if (r.type === "INTEREST_ONLY") checkTerms({ ...r, type: r.type }, ctx, true);
+    if (r.type === "INTEREST_ONLY") checkTerms({ ...r, type: r.type }, ctx, true, true);
     else if (r.fixedInstallmentCents !== undefined || r.interestBase !== undefined) {
       ctx.addIssue({
         code: "custom",

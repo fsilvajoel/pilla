@@ -25,6 +25,15 @@ describe("simulateLoanRequest with INTEREST_ONLY", () => {
     expect(simulateLoanRequest.safeParse({ ...ok, installmentCount: 3 }).success).toBe(false);
   });
 
+  it("needs the rate and refuses the installment-amount mode", () => {
+    const ok = { ...terms, type: "INTEREST_ONLY", fixedInstallmentCents: 100000 };
+    const noRate: Record<string, unknown> = { ...ok };
+    delete noRate["monthlyInterestRateBps"];
+    expect(simulateLoanRequest.safeParse(noRate).success).toBe(false);
+    expect(simulateLoanRequest.safeParse({ ...noRate, installmentAmountCents: 100000 }).success).toBe(false);
+    expect(simulateLoanRequest.safeParse({ ...ok, installmentAmountCents: 100000 }).success).toBe(false);
+  });
+
   it("refuses installment fields on the other types and requires the count", () => {
     const base = { ...terms, type: "INSTALLMENT", installmentCount: 6 };
     expect(simulateLoanRequest.safeParse(base).success).toBe(true);
@@ -58,6 +67,10 @@ describe("renegotiateLoanRequest with a type", () => {
     const ok = { ...base, type: "INTEREST_ONLY", fixedInstallmentCents: 50000, interestBase: "CURRENT_BALANCE" };
     expect(renegotiateLoanRequest.safeParse(ok).success).toBe(true);
     expect(renegotiateLoanRequest.safeParse({ ...base, type: "INTEREST_ONLY" }).success).toBe(false);
+  });
+  it("inherits the rate of the origin contract on INTEREST_ONLY", () => {
+    const ok = { ...base, type: "INTEREST_ONLY", fixedInstallmentCents: 50000, interestBase: "BASE_DEBT" };
+    expect(renegotiateLoanRequest.safeParse({ ...ok, monthlyInterestRateBps: 900 }).success).toBe(true);
   });
   it("refuses interest fields without INTEREST_ONLY", () => {
     expect(renegotiateLoanRequest.safeParse({ ...base, type: "INSTALLMENT", interestBase: "BASE_DEBT" }).success).toBe(

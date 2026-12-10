@@ -19,6 +19,7 @@ function loanRow(graceDays: number): LoanRow {
     status: "ACTIVE",
     principalCents: 120000,
     monthlyInterestRateBps: 1000,
+    installmentAmountCents: null,
     installmentCount: 2,
     fixedInstallmentCents: null,
     interestBase: null,

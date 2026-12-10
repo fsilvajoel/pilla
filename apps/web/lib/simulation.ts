@@ -1,5 +1,14 @@
-import { bps, cents, generateSchedule, isoDate, projectOpenEnded, firstPeriodInterest } from "@pilla/finance";
+import {
+  bps,
+  cents,
+  generateSchedule,
+  isoDate,
+  projectOpenEnded,
+  firstPeriodInterest,
+  rateFromInstallment,
+} from "@pilla/finance";
 import type {
+  Bps,
   Cents,
   Frequency,
   InterestBase,
@@ -18,6 +27,8 @@ export interface SimulationResult {
   readonly interest: Cents;
   readonly total: Cents;
   readonly installmentAmount: Cents;
+  /** taxa ao mês: a informada ou, no contrato pela parcela, a calculada (juros ÷ principal ÷ períodos) */
+  readonly monthlyRate: Bps;
   readonly schedule: readonly ScheduledInstallment[];
 }
 
@@ -49,11 +60,20 @@ export function frequencyOf(preset: FrequencyPreset): Frequency {
 export function simulate(request: SimulateLoanRequest, disbursementDate: IsoDate): SimulationResult {
   const installmentCount = request.installmentCount;
   if (installmentCount === undefined) throw new Error("installmentCount is required for a closed schedule");
+  const principal = cents(BigInt(request.principalCents));
+  // Pela parcela: total = parcela × n, sem arredondar ao passo; a taxa é só a calculada para mostrar.
+  const fixed =
+    request.installmentAmountCents === undefined ? undefined : cents(BigInt(request.installmentAmountCents));
+  const monthlyRate =
+    fixed === undefined
+      ? bps(BigInt(request.monthlyInterestRateBps ?? 0))
+      : rateFromInstallment(principal, fixed, installmentCount, request.frequency);
   const schedule = generateSchedule({
     type: "INSTALLMENT",
     count: installmentCount,
-    principal: cents(BigInt(request.principalCents)),
-    monthlyInterestRate: bps(BigInt(request.monthlyInterestRateBps)),
+    principal,
+    monthlyInterestRate: monthlyRate,
+    ...(fixed === undefined ? {} : { installmentAmount: fixed }),
     firstDueDate: isoDate(request.firstDueDate),
     frequency: request.frequency,
     disbursementDate,
@@ -66,7 +86,7 @@ export function simulate(request: SimulateLoanRequest, disbursementDate: IsoDate
   // RN-C03: todas as parcelas têm o mesmo valor
   const installmentAmount = cents(total / BigInt(installmentCount));
 
-  return { interest, total, installmentAmount, schedule };
+  return { interest, total, installmentAmount, monthlyRate, schedule };
 }
 
 /** Simulação de "Juros mensais com reforço" (RFC-006 §3.9, RF-19): A e B lado a lado, sem reforço. */
@@ -83,7 +103,7 @@ export function simulateOpenEnded(request: SimulateLoanRequest, disbursementDate
   if (request.fixedInstallmentCents === undefined) throw new Error("fixedInstallmentCents is required");
   const terms = (interestBase: InterestBase): OpenEndedTerms => ({
     principal: cents(BigInt(request.principalCents)),
-    monthlyInterestRate: bps(BigInt(request.monthlyInterestRateBps)),
+    monthlyInterestRate: bps(BigInt(request.monthlyInterestRateBps ?? 0)),
     fixedInstallment: cents(BigInt(request.fixedInstallmentCents ?? 0)),
     interestBase,
     frequency: request.frequency,

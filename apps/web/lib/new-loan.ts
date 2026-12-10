@@ -37,6 +37,8 @@ export function newLoanFormDefaults(defaults: DefaultTermsResponse): NewLoanForm
   return {
     amount: "",
     monthlyRate: bpsText(defaults.suggestedMonthlyRateBps),
+    pricing: "RATE",
+    installmentAmount: "",
     installmentCount: "",
     type: "INSTALLMENT",
     fixedInstallment: "",
@@ -75,6 +77,7 @@ const FIELD_LABELS: Readonly<Record<string, string>> = {
   personId: "o cliente",
   principalCents: "o valor emprestado",
   monthlyInterestRateBps: "a taxa ao mês",
+  installmentAmountCents: "o valor da parcela",
   installmentCount: "o número de parcelas",
   fixedInstallmentCents: "a parcela fixa",
   interestBase: "a base dos juros",

@@ -43,6 +43,8 @@ export const loans = lending.table(
     status: text("status").notNull(),
     principalCents: cents("principal_cents").notNull(),
     monthlyInterestRateBps: integer("monthly_interest_rate_bps").notNull(),
+    // Contrato feito pela parcela: valor fixo de cada parcela (a taxa acima é a calculada, só de referência).
+    installmentAmountCents: cents("installment_amount_cents"),
     installmentCount: integer("installment_count"),
     // RFC-006 §3.12: só em INTEREST_ONLY (parcela fixa e base do juros: CURRENT_BALANCE ou BASE_DEBT).
     fixedInstallmentCents: cents("fixed_installment_cents"),
@@ -83,6 +85,10 @@ export const loans = lending.table(
     ),
     check("loans_principal_cents_check", sql`${t.principalCents} > 0`),
     check("loans_monthly_interest_rate_bps_check", sql`${t.monthlyInterestRateBps} >= 0`),
+    check(
+      "loans_installment_amount_cents_check",
+      sql`${t.installmentAmountCents} IS NULL OR ${t.installmentAmountCents} > 0`,
+    ),
     // Sem o IS NOT NULL, "NULL >= 1" vira NULL e o CHECK aceitaria contrato parcelado sem parcelas.
     check(
       "loans_installment_count_check",

@@ -14,19 +14,36 @@ export type InterestBase = z.infer<typeof interestBaseSchema>;
 type TermsShape = {
   readonly type: z.infer<typeof loanTypeSchema>;
   readonly installmentCount?: number | undefined;
+  readonly monthlyInterestRateBps?: number | undefined;
+  readonly installmentAmountCents?: number | undefined;
   readonly fixedInstallmentCents?: number | undefined;
   readonly interestBase?: InterestBase | undefined;
 };
 
 /**
- * Coerência entre modalidade e campos (RFC-006 §3.1): INTEREST_ONLY tem parcela fixa e sem nº de parcelas;
- * as outras têm nº de parcelas (SINGLE_PAYMENT: 1) e nenhum campo de juros mensais. `needsBase`: a simulação
- * mostra A e B lado a lado, então não leva a base.
+ * Contrato pela taxa OU pelo valor da parcela: exatamente um dos dois. Com a parcela, total = parcela × n,
+ * juros = total − principal e a taxa é calculada (`rateFromInstallment` de `@pilla/finance`).
  */
-export function termsIssues(r: TermsShape, needsBase: boolean): string[] {
+export function hasRateXorInstallment(r: {
+  monthlyInterestRateBps?: number | undefined;
+  installmentAmountCents?: number | undefined;
+}): boolean {
+  return (r.monthlyInterestRateBps === undefined) !== (r.installmentAmountCents === undefined);
+}
+export const RATE_XOR_INSTALLMENT_MESSAGE = "Inform either monthlyInterestRateBps or installmentAmountCents, not both";
+
+/**
+ * Coerência entre modalidade e campos (RFC-006 §3.1): INTEREST_ONLY tem taxa, parcela fixa e sem nº de parcelas
+ * (o modo "valor da parcela" não se aplica: a parcela dele é a `fixedInstallmentCents`); as outras têm nº de
+ * parcelas (SINGLE_PAYMENT: 1), taxa OU valor da parcela e nenhum campo de juros mensais. `needsBase`: a
+ * simulação mostra A e B lado a lado, então não leva a base. `inheritsRate`: a renegociação herda a taxa da origem.
+ */
+export function termsIssues(r: TermsShape, needsBase: boolean, inheritsRate = false): string[] {
   if (r.type === "INTEREST_ONLY") {
     const issues: string[] = [];
     if (r.installmentCount !== undefined) issues.push("installmentCount");
+    if (!inheritsRate && r.monthlyInterestRateBps === undefined) issues.push("monthlyInterestRateBps");
+    if (r.installmentAmountCents !== undefined) issues.push("installmentAmountCents");
     if (r.fixedInstallmentCents === undefined) issues.push("fixedInstallmentCents");
     if (needsBase ? r.interestBase === undefined : r.interestBase !== undefined) issues.push("interestBase");
     return issues;
@@ -35,15 +52,20 @@ export function termsIssues(r: TermsShape, needsBase: boolean): string[] {
   if (r.installmentCount === undefined || (r.type === "SINGLE_PAYMENT" && r.installmentCount !== 1)) {
     issues.push("installmentCount");
   }
+  if (!hasRateXorInstallment(r)) issues.push("installmentAmountCents");
   if (r.fixedInstallmentCents !== undefined) issues.push("fixedInstallmentCents");
   if (r.interestBase !== undefined) issues.push("interestBase");
   return issues;
 }
 
 /** Aplica `termsIssues` como erros de esquema, um por campo. */
-export function checkTerms(r: TermsShape, ctx: z.RefinementCtx, needsBase: boolean): void {
-  for (const field of termsIssues(r, needsBase)) {
-    ctx.addIssue({ code: "custom", path: [field], message: `${field} is not valid for ${r.type}` });
+export function checkTerms(r: TermsShape, ctx: z.RefinementCtx, needsBase: boolean, inheritsRate = false): void {
+  for (const field of termsIssues(r, needsBase, inheritsRate)) {
+    const message =
+      field === "installmentAmountCents" && r.type !== "INTEREST_ONLY"
+        ? RATE_XOR_INSTALLMENT_MESSAGE
+        : `${field} is not valid for ${r.type}`;
+    ctx.addIssue({ code: "custom", path: [field], message });
   }
 }
 /** Glossário: periodicidade `{ unit, interval }`; a cada `interval` dias ou meses. */
@@ -54,7 +76,10 @@ export const simulateLoanRequest = z
   .strictObject({
     type: loanTypeSchema,
     principalCents: positiveCentsSchema,
-    monthlyInterestRateBps: bpsSchema,
+    /** obrigatória em INTEREST_ONLY; nas outras, taxa OU `installmentAmountCents` */
+    monthlyInterestRateBps: bpsSchema.optional(),
+    /** valor de cada parcela, no lugar da taxa (não vale em INTEREST_ONLY) */
+    installmentAmountCents: positiveCentsSchema.optional(),
     installmentCount: z.int().positive().optional(),
     /** RFC-006: parcela fixa de INTEREST_ONLY (a simulação traz A e B). */
     fixedInstallmentCents: positiveCentsSchema.optional(),

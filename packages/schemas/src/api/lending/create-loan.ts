@@ -21,7 +21,10 @@ export const createLoanRequest = z
     personId: idSchema,
     type: loanTypeSchema,
     principalCents: positiveCentsSchema,
-    monthlyInterestRateBps: bpsSchema,
+    /** obrigatória em INTEREST_ONLY; nas outras, taxa OU `installmentAmountCents` (a taxa é calculada e gravada) */
+    monthlyInterestRateBps: bpsSchema.optional(),
+    /** valor de cada parcela, no lugar da taxa (não vale em INTEREST_ONLY) */
+    installmentAmountCents: positiveCentsSchema.optional(),
     installmentCount: z.int().positive().optional(),
     /** RFC-006 RN-C21: parcela fixa e base de juros, só em INTEREST_ONLY. */
     fixedInstallmentCents: positiveCentsSchema.optional(),

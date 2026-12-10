@@ -13,6 +13,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { validateRequiredDate, validateWholeNumber } from "@pilla/schemas";
 import { MoneyField, moneyRule } from "@/components/shared/money-field";
 import { RateField, rateRule } from "@/components/shared/rate-field";
+import { PricingFields, pricingInstallmentRule, pricingRateRule } from "@/components/shared/pricing-fields";
+import { impliedRateText } from "@/lib/simulation-form";
 import { describeNewLoanError, newLoanFormDefaults, toCreateLoanRequest, type NewLoanFormValues } from "@/lib/new-loan";
 import type { LoanActionResult } from "./loan-actions";
 import { FirstDueDateField } from "@/components/shared/first-due-date-field";
@@ -55,7 +57,8 @@ export function NewLoanForm({
     mode: "onTouched",
   });
   const firstDueDate = useWatch({ control, name: "firstDueDate" });
-  const openEnded = useWatch({ control, name: "type" }) === "INTEREST_ONLY";
+  const watched = useWatch({ control });
+  const openEnded = watched.type === "INTEREST_ONLY";
 
   function onValid(values: NewLoanFormValues): void {
     setFormError(null);
@@ -106,18 +109,32 @@ export function NewLoanForm({
         error={errors.amount?.message}
         {...register("amount", moneyRule)}
       />
-      <RateField
-        id="monthlyRate"
-        label="Taxa ao mês (%)"
-        error={errors.monthlyRate?.message}
-        {...register("monthlyRate", rateRule)}
-      />
       <FormField id="type" label="Modalidade">
         <select className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm" {...register("type")}>
           <option value="INSTALLMENT">Parcelado</option>
           <option value="INTEREST_ONLY">Juros mensais com reforço</option>
         </select>
       </FormField>
+      {openEnded ? (
+        // juros mensais valem sempre pela taxa; a parcela deles é a fixa (RFC-006)
+        <RateField
+          id="monthlyRate"
+          label="Taxa ao mês (%)"
+          error={errors.monthlyRate?.message}
+          {...register("monthlyRate", rateRule)}
+        />
+      ) : (
+        <PricingFields
+          ids={{ mode: "pricing", rate: "monthlyRate", installmentAmount: "installmentAmount" }}
+          mode={watched.pricing}
+          pricingProps={register("pricing")}
+          rateProps={register("monthlyRate", pricingRateRule)}
+          amountProps={register("installmentAmount", pricingInstallmentRule)}
+          rateError={errors.monthlyRate?.message}
+          amountError={errors.installmentAmount?.message}
+          impliedRate={impliedRateText({ ...newLoanFormDefaults(defaults), ...watched })}
+        />
+      )}
       {openEnded ? (
         <>
           <MoneyField
