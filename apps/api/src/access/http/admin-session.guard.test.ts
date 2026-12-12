@@ -166,7 +166,7 @@ describe("public routes", () => {
   it("C7: GET /api/v1/health answers without a cookie", async () => {
     const res = await request(baseUrl).get("/api/v1/health");
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ status: "ok", database: "up" });
+    expect(res.body).toEqual({ status: "ok", database: "up", version: "0.0.0" });
   });
 
   it("C7: the OpenAPI route answers without a cookie", async () => {

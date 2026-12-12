@@ -48,12 +48,17 @@ O diretório agora contém 306 arquivos: os 304 inventariados inicialmente, o pl
 
 ### Evidência usada
 
-- `pnpm verify:static` passou (lint, typecheck, dependências, schemas e demais checks estáticos). Uma execução
-  concorrente anterior excedeu 5 s no cenário C22 de `health.controller.test.ts`; a repetição isolada passou (4/4).
-  Na execução final, os testes passaram em 149 arquivos/1.788 testes da API, 70 arquivos web, 35 schemas e 12 finance,
-  mas `pnpm verify` terminou com exit 1 porque a cobertura de branches da API foi 99,91%, abaixo do limiar de 100%:
-  falta cobrir uma ramificação em `apps/api/src/lending/application/loan-assessment.ts:129`. A suíte completa,
-  portanto, não está verde.
+- `pnpm verify:static` passou (lint, typecheck, dependências, schemas e demais checks estáticos). Na execução de
+  `pnpm verify` no `main` atualizado, 1.957 testes da API foram reportados como aprovados, assim como finance,
+  schemas e web, mas o worker foi encerrado com `SIGKILL` durante `health.controller.test.ts` (3/4 testes reportados);
+  portanto, a suíte completa não terminou com sucesso. A execução isolada desse arquivo, mesmo com timeout de teste
+  aumentado para 30 s, também terminou com `SIGKILL` após 490,99 s, novamente com 3/4 testes reportados. Uma tentativa
+  anterior de executar C22 excedeu o timeout padrão de 5 s. A causa do encerramento não foi determinada; não se afirma
+  OOM nem falha funcional do endpoint com base nesse resultado. Os testes focados das expectativas de health em
+  `app.test.ts` (6) e `admin-session.guard.test.ts` (14) haviam passado em execuções isoladas anteriores. Na repetição
+  conjunta mais recente, `app.test.ts` teve 4/6 testes aprovados e dois expiraram no limite padrão de 5 s; o worker de
+  `admin-session.guard.test.ts` foi encerrado com `SIGKILL`. Essa repetição também não permite concluir que haja falha
+  funcional nos testes de expectativa de versão.
 - E17: `apps/api/src/lending/http/dashboard-{forecast,portfolio}.http.test.ts`,
   `apps/api/src/core/http/search.http.test.ts`, `apps/web/lib/api/dashboard.test.ts`,
   `apps/web/lib/api/search.test.ts` e `apps/web/lib/global-search.test.ts`.
