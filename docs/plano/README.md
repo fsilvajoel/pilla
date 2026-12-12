@@ -143,3 +143,10 @@ Importação e exportação de planilha (E16, RF-70) saíram do MVP por decisão
 | E8 | issues do GitHub em pt-BR espelhando os docs (ADR-0016), ferramenta do harness | `V2-E8.yaml`, `issues-ptbr.md` | Joel, 24/11: fora do MVP |
 
 Para reativar um item da V2, reverta o nome do arquivo de cartões (e dos `estado.v2.json`).
+
+## Auditoria do estado em 12/12/2026
+
+O inventário integral dos cards/planos, evidências no código/testes, divergências corrigidas e os próximos dez itens
+está em [auditoria-status-2026-12-12.md](auditoria-status-2026-12-12.md). O escopo MVP acima é a decisão de 24/11;
+não use esse recorte histórico para inferir que trabalho posterior (E17–E19) não existe. E16 continua em V2. A
+auditoria distingue implementação de execução de E2E e de aceitação manual.

@@ -56,3 +56,9 @@ que o valor da cobrança nunca vem do navegador.
 - **Reforço como parcela extra** — numeração e portal ficariam confusos; a parcela não teria juros nem vencimento reais.
 - **Tabela própria de reforços em `lending`** — duplicaria o pagamento, que já é fato de `payments`.
 - **Evento v2 em paralelo** — desnecessário com campo opcional omitido quando zero.
+
+## Situação da implementação (12/12/2026)
+A decisão ainda não está implementada no runtime: a API recusa `INTEREST_ONLY` na criação
+(`apps/api/src/lending/http/loans-draft.http.test.ts`), e não há `ensureOpenEndedInstallments` nem rotina periódica de
+geração. A declaração de `INTEREST_ONLY` no schema do banco e o cálculo de um período em `packages/finance` não
+representam a implementação desta ADR.
