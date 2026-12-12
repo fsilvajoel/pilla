@@ -1,9 +1,10 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { allocatePayment } from "./allocation";
-import { outstandingBalance } from "./balance";
+import { outstandingBalance, payoffAmount } from "./balance";
 import type { LateTerms, OpenInstallment } from "./balance";
 import { addDays, isoDate } from "./date";
+import { allocatePayoffWithDiscount, maxDiscount } from "./discount";
 import { bps, cents } from "./money";
 import { generateSchedule, ScheduleError } from "./schedule";
 import { splitEvenly } from "./split";
@@ -117,6 +118,49 @@ describe("properties", () => {
             expect(a.principal <= (source?.openPrincipal ?? 0n)).toBe(true);
           }
           if (amount === balance) expect(allocations.every((a) => a.status === "PAID")).toBe(true);
+        },
+      ),
+      params,
+    );
+  });
+  it("allocatePayoffWithDiscount (D-15): cash sums to A, discount sums to D, per component cash + discount = full, principal never discounted", () => {
+    fc.assert(
+      fc.property(
+        installmentsArb,
+        termsArb,
+        fc.integer({ min: 0, max: 500 }),
+        fc.bigInt({ min: 1n, max: 10n ** 9n }),
+        (rows, t, refOffset, rawDiscount) => {
+          const terms: LateTerms = {
+            finePercent: bps(t.fine),
+            lateInterestMonthlyRate: bps(t.late),
+            graceDays: t.grace,
+            roundingStep: cents(500n),
+          };
+          const installments: OpenInstallment[] = rows.map((r, index) => ({
+            number: index + 1,
+            dueDate: addDays(start, r.offset),
+            openPrincipal: cents(r.principal),
+            openInterest: cents(r.interest),
+          }));
+          const ref = addDays(start, refOffset);
+          const total = payoffAmount(installments, terms, ref);
+          const ceiling = maxDiscount(installments, terms, ref);
+          const limit = ceiling < total ? ceiling : total - 1n;
+          fc.pre(limit > 0n);
+          const discount = cents(((rawDiscount - 1n) % limit) + 1n); // 1..limit
+          const amount = cents(total - discount);
+          const result = allocatePayoffWithDiscount(amount, discount, installments, terms, ref);
+          const full = allocatePayment(total, installments, terms, ref);
+          expect(sum(result.payment.map((a) => a.lateCharges + a.interest + a.principal))).toBe(amount);
+          expect(sum(result.discount.map((d) => d.lateCharges + d.interest))).toBe(discount);
+          for (const f of full) {
+            const paid = result.payment.find((p) => p.installmentNumber === f.installmentNumber);
+            const off = result.discount.find((d) => d.installmentNumber === f.installmentNumber);
+            expect((paid?.interest ?? 0n) + (off?.interest ?? 0n)).toBe(f.interest);
+            expect((paid?.lateCharges ?? 0n) + (off?.lateCharges ?? 0n)).toBe(f.lateCharges);
+            expect(paid?.principal ?? 0n).toBe(f.principal);
+          }
         },
       ),
       params,

@@ -30,13 +30,14 @@ function handle(error: unknown): ReturnType<typeof toPortalPixError> {
 export async function createPixChargeAction(
   loanId: string,
   option: PixChargeOption,
+  amountCents?: number,
 ): Promise<PortalPixActionResult<PixChargeResponse>> {
   try {
     const parsed = pixChargeOptionSchema.parse(option);
     const session = await token();
     const { items } = await getPortalLoans(session);
     if (isPixBlocked(items, todayInBrt(new Date()))) return portalPixBlocked();
-    return { ok: true, data: await createPortalPixCharge(session, loanId, parsed) };
+    return { ok: true, data: await createPortalPixCharge(session, loanId, parsed, amountCents) };
   } catch (error) {
     return handle(error);
   }

@@ -400,7 +400,7 @@ describe("POST /api/v1/loans/{id}/activate: tipos de contrato (cobertura dos ram
   });
 
   it("C15: a type without automatic schedule answers 400 VALIDATION_FAILED on type, writing nothing", async () => {
-    await seedLoan(DRAFT_ID, "2026-0001", "DRAFT", undefined, 0, { type: "INTEREST_ONLY", installmentCount: null });
+    await seedLoan(DRAFT_ID, "2026-0001", "DRAFT", undefined, 0, { type: "CUSTOM", installmentCount: 3 });
     const res = await activate(DRAFT_ID, "1", goodBody);
     expect(res.status).toBe(400);
     expect((res.body as LoanBody).errors?.map((e) => e.field)).toEqual(["type"]);

@@ -27,6 +27,11 @@ export function PayoffQuoteView({ quote }: { readonly quote: PayoffQuoteResponse
           </div>
         ))}
       </dl>
+      {quote.maxDiscountCents > 0 && (
+        <p className="text-sm text-muted-foreground">
+          Desconto possível: até {money(quote.maxDiscountCents)} (juros e encargos em aberto).
+        </p>
+      )}
       <p className="text-sm text-muted-foreground">A quitação é feita registrando um pagamento no valor do total.</p>
     </section>
   );

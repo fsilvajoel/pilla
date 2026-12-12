@@ -80,6 +80,7 @@ describe("treasury client", () => {
       recoveredCents: 0,
       lossesCents: 0,
       forecastCents: 500,
+      discountsGrantedCents: 0,
     });
     const res = await getTreasurySummary("2026-11");
     expect(last().url).toBe("http://api.test/treasury/summary?month=2026-11");

@@ -1,0 +1,1 @@
+ALTER TABLE "lending"."loans" ADD COLUMN "cancel_reason" text;

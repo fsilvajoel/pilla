@@ -6,6 +6,7 @@ import type { ReactElement } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import { PortalOpenEnded } from "@/components/portal/portal-open-ended";
 import { PortalInstallments } from "@/components/portal/portal-installments";
 import { PortalPayments } from "@/components/portal/portal-payments";
 import { PortalPix } from "@/components/portal/portal-pix";
@@ -87,6 +88,7 @@ export default async function PortalLoanPage({ params }: PageProps): Promise<Rea
         situation={loan.situation}
         outstandingCents={loan.outstandingCents}
         progress={{ paidCents: loan.paidCents, totalCents: loan.totalCents }}
+        discountCents={loan.discountCents}
       >
         <Separator className="bg-accent/20" />
         <dl className="grid gap-3 sm:grid-cols-3">
@@ -118,6 +120,7 @@ export default async function PortalLoanPage({ params }: PageProps): Promise<Rea
           </Card>
         )
       )}
+      {loan.openEnded !== null && loan.situation !== "PAID_OFF" && <PortalOpenEnded openEnded={loan.openEnded} />}
       {loan.situation !== "PAID_OFF" && loan.lateChargesCents > 0 && (
         <p role="note" className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-base">
           {t.lateCharges(formatReais(loan.lateChargesCents))}

@@ -79,7 +79,8 @@ async function onPaymentConfirmed(tx: Tx, event: OutboxEvent): Promise<void> {
     : [
         ["LATE_CHARGES", sum(p.allocations, (a) => a.lateChargesCents)],
         ["INTEREST", sum(p.allocations, (a) => a.interestCents)],
-        ["PRINCIPAL", sum(p.allocations, (a) => a.principalCents)],
+        // RFC-006: o reforço (alocação sem parcela) também é principal recebido.
+        ["PRINCIPAL", sum(p.allocations, (a) => a.principalCents) + (p.prepaymentPrincipalCents ?? 0)],
       ];
   const rows = parts
     .filter(([, amount]) => amount > 0)

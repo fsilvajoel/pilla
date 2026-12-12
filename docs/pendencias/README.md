@@ -45,6 +45,8 @@ para cá.
 | DEC-E10-03 | decisão | E10 / E10-F03 | PATCH sem `If-Match` | fechado | Joel (PM) | b) 409 `VERSION_CONFLICT` | [DEC-E10-03.md](DEC-E10-03.md) |
 | DEC-E10-04 | decisão | E10 / E10-F05 | Ordenação e tamanho da lista de contratos | fechado | Joel (PM) | a) mais recentes primeiro, 20 por página | [DEC-E10-04.md](DEC-E10-04.md) |
 | DEC-E10-05 | decisão | E10 / E10-F09 | Confirmação da baixa como perda | fechado | Joel (PM) | b) motivo mais caixa de confirmação | [DEC-E10-05.md](DEC-E10-05.md) |
+| DEC-E10-06 | decisão | E10 / E10-F03, E6-F02 | Contrato pelo valor da parcela e cadastro retroativo | aguardando-joel | Joel (PM) | a) Simular segue desembolsando hoje e diz o motivo; retroativo pelo Novo contrato | [DEC-E10-06.md](DEC-E10-06.md) |
+| DEC-E10-07 | decisão | E10 / cancelamento de contrato (ADR-0025) | Quais contratos cancelar e o que fazer com aviso em conferência | aguardando-joel | Joel | b) ACTIVE e PAID_OFF sem origem nem sucessor; rejeitar avisos em conferência | [DEC-E10-07.md](DEC-E10-07.md) |
 | DEC-E11-01 | decisão | E11 / E11-F03 | Quem confere o pagamento | fechado | Joel (PM) | a) qualquer ADMIN confirma qualquer pendente | [DEC-E11-01.md](DEC-E11-01.md) |
 | DEC-E11-02 | decisão | E11 / E11-F04 | Estornar fora de ordem | fechado | Joel (PM) | a) sim, só o bloqueio de sucessor (RN-R11) vale | [DEC-E11-02.md](DEC-E11-02.md) |
 | DEC-E11-03 | decisão | E11 / E11-F05 | Confirmar vários de uma vez | fechado | Joel (PM) | a) um a um | [DEC-E11-03.md](DEC-E11-03.md) |
@@ -58,6 +60,8 @@ para cá.
 | DEC-E16-03 | decisão | E16 / E16-F03 | Número do contrato importado (E16-T05) | fechado | Joel (PM) | a) sequência anual do ano de `data_contrato` | [DEC-E16-03.md](DEC-E16-03.md) |
 | DEC-E16-04 | decisão | E16 / E16-F03 | Método e data do pagamento consolidado importado (E16-T06) | fechado | Joel (PM) | a) `CASH`; sem data, hoje com motivo `PAID_DATE_MISSING` | [DEC-E16-04.md](DEC-E16-04.md) |
 | DEC-E16-05 | decisão | E16 / E16-F02 | Tolerância do cronograma da planilha (E16-T07) | fechado | Joel (PM) | a) 0 centavo | [DEC-E16-05.md](DEC-E16-05.md) |
+| DEC-E90-01 | decisão | pós-MVP / encargos | Arredondamento dos encargos ao passo de R$ 5 e encargos escondidos na tela | fechado | Joel (PM) | a) manter RN-C03 | [DEC-E90-01.md](DEC-E90-01.md) |
 | DEC-E9-01 | decisão | E9 / E9-F06, E9-F01 | `skipped` em `tests` conta como done? | fechado | Joel (PM) | nenhum nos docs | [DEC-E9-01.md](DEC-E9-01.md) |
+| DEC-E91-01 | decisão | E91 / RFC-006 | Padrões adotados em "Juros mensais com reforço" | aguardando-joel | Joel (PM) | os adotados | [DEC-E91-01.md](DEC-E91-01.md) |
 | DEC-E14-01 | decisão | E14 / E14-F04 | `loans.created_by`: ator real e automações | fechado | Joel (PM) | nenhum nos docs (plano: `adminUserId`) | [DEC-E14-01.md](DEC-E14-01.md) |
 | DEC-E14-02 | decisão | E14 / E14-F03 | Tipo do `@CurrentActor()`: opcional ou obrigatório | fechado | Joel (PM) | nenhum nos docs (código: `RequestActor / undefined`) | [DEC-E14-02.md](DEC-E14-02.md) |

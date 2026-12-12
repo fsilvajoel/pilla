@@ -35,6 +35,9 @@ export function editLoanFormDefaults(loan: LoanDetailResponse): EditLoanFormValu
   return {
     amount: formatReais(cents(BigInt(loan.principalCents))),
     monthlyRate: bpsText(loan.monthlyInterestRateBps),
+    pricing: loan.installmentAmountCents === null ? "RATE" : "INSTALLMENT",
+    installmentAmount:
+      loan.installmentAmountCents === null ? "" : formatReais(cents(BigInt(loan.installmentAmountCents))),
     installmentCount: String(loan.installmentCount),
     frequency: presetOfFrequency(loan.frequency),
     firstDueDate: loan.firstDueDate,
@@ -58,7 +61,9 @@ export function toUpdateLoanRequest(values: EditLoanFormValues, type: LoanDetail
   );
   return updateLoanRequest.parse({
     principalCents: base.principalCents,
-    monthlyInterestRateBps: base.monthlyInterestRateBps,
+    // taxa OU parcela, nunca os dois (o servidor recalcula a taxa quando vem a parcela)
+    ...(base.monthlyInterestRateBps === undefined ? {} : { monthlyInterestRateBps: base.monthlyInterestRateBps }),
+    ...(base.installmentAmountCents === undefined ? {} : { installmentAmountCents: base.installmentAmountCents }),
     ...(type === "INSTALLMENT" ? { installmentCount: base.installmentCount } : {}),
     frequency: base.frequency,
     firstDueDate: base.firstDueDate,

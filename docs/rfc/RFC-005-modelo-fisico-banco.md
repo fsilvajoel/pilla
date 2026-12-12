@@ -88,7 +88,8 @@
 | type | text | `INSTALLMENT`, `SINGLE_PAYMENT`, `INTEREST_ONLY`, `CUSTOM` |
 | status | text | `DRAFT`, `ACTIVE`, `PAID_OFF`, `RENEWED`, `RENEGOTIATED`, `WRITTEN_OFF`, `CANCELLED` |
 | principal_cents | bigint | `> 0` |
-| monthly_interest_rate_bps | integer | `>= 0` |
+| monthly_interest_rate_bps | integer | `>= 0`; no contrato pela parcela é a taxa calculada |
+| installment_amount_cents | bigint null | `> 0`; valor fixo da parcela (contrato pela parcela, [DEC-E10-06](../pendencias/DEC-E10-06.md)); null = contrato pela taxa |
 | installment_count | integer null | `>= 1`; null só em `INTEREST_ONLY` |
 | frequency_unit | text | `DAY`, `MONTH` |
 | frequency_interval | integer | `>= 1` |

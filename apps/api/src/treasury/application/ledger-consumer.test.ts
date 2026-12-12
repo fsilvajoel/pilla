@@ -466,3 +466,95 @@ describe("treasury-ledger: edição de contrato ativo (ADR-0022)", () => {
     expect(await entries()).toEqual([]);
   });
 });
+
+describe("treasury-ledger: desconto na quitação (RFC-007 D-01, D-08)", () => {
+  const discountAllocations = [{ installmentId: INSTALLMENT_1, lateChargesCents: 0, interestCents: 20000 }];
+  const cash = [allocation(INSTALLMENT_1, 0, 30000, 500000)];
+
+  it("D-01: the discount is not cash: only the money components become REPAYMENT lines", async () => {
+    await emit("PaymentConfirmed", {
+      ...paymentConfirmed(530000, cash),
+      discountCents: 20000,
+      discountAllocations,
+    });
+    expect(await run()).toEqual({ published: 1, failed: 0 });
+    expect((await entries()).map((e) => [e.type, e.component, e.amount_cents])).toEqual([
+      ["REPAYMENT", "INTEREST", 30000],
+      ["REPAYMENT", "PRINCIPAL", 500000],
+    ]);
+  });
+
+  it("D-08: the reversal mirrors only the money lines and the payment sums to zero", async () => {
+    await emit("PaymentConfirmed", {
+      ...paymentConfirmed(530000, cash),
+      discountCents: 20000,
+      discountAllocations,
+    });
+    await emit(
+      "PaymentReversed",
+      { ...paymentReversed(530000, cash), discountCents: 20000, discountAllocations },
+      "2026-11-20T13:00:00.000Z",
+    );
+    expect(await run()).toEqual({ published: 2, failed: 0 });
+    expect((await entries()).filter((e) => e.type === "REVERSAL").map((e) => [e.component, e.amount_cents])).toEqual([
+      ["INTEREST", -30000],
+      ["PRINCIPAL", -500000],
+    ]);
+    expect(await paymentSum()).toBe(0);
+  });
+});
+
+// RFC-006 §3.6/§3.14: o reforço confirmado (alocação sem parcela) também é principal recebido (ADR-0023 item 7).
+describe("treasury-ledger: reforço no Pix do portal (RFC-006, ADR-0023)", () => {
+  const confirmed = (amountCents: number, allocations: AllocationPayload[], prepaymentPrincipalCents: number) => ({
+    ...paymentConfirmed(amountCents, allocations),
+    prepaymentPrincipalCents,
+  });
+  const reversed = (amountCents: number, allocations: AllocationPayload[], prepaymentPrincipalCents: number) => ({
+    ...paymentReversed(amountCents, allocations),
+    prepaymentPrincipalCents,
+  });
+
+  it("a prepayment-only confirmation writes a single REPAYMENT PRINCIPAL with the reinforced principal", async () => {
+    const eventId = await emit("PaymentConfirmed", confirmed(100000, [], 100000));
+    expect(await run()).toEqual({ published: 1, failed: 0 });
+    expect(await entries()).toEqual([
+      {
+        account_id: ACCOUNT,
+        type: "REPAYMENT",
+        component: "PRINCIPAL",
+        amount_cents: 100000,
+        source_type: "PAYMENT",
+        source_id: PAYMENT,
+        source_event_id: eventId,
+        entry_date: "2026-11-10",
+        created_by: SYSTEM_ACTOR_ID,
+      },
+    ]);
+    expect(await paymentSum()).toBe(100000);
+  });
+
+  it("adds the reinforced principal to the principal of the allocations", async () => {
+    await emit("PaymentConfirmed", confirmed(160000, [allocation(INSTALLMENT_1, 0, 50000, 10000)], 100000));
+    expect(await run()).toEqual({ published: 1, failed: 0 });
+    expect(await summary()).toEqual([
+      { type: "REPAYMENT", component: "INTEREST", amount: 50000, date: "2026-11-10" },
+      { type: "REPAYMENT", component: "PRINCIPAL", amount: 110000, date: "2026-11-10" },
+    ]);
+    expect(await paymentSum()).toBe(160000);
+  });
+
+  it("the reversal mirrors the interest and the summed principal, and the payment sums to zero", async () => {
+    const allocations = [allocation(INSTALLMENT_1, 0, 50000, 10000)];
+    await emit("PaymentConfirmed", confirmed(160000, allocations, 100000), "2026-11-20T12:00:00.000Z");
+    await emit("PaymentReversed", reversed(160000, allocations, 100000), "2026-11-20T13:00:00.000Z");
+    expect(await run()).toEqual({ published: 2, failed: 0 });
+    expect(await summary()).toEqual([
+      { type: "REPAYMENT", component: "INTEREST", amount: 50000, date: "2026-11-10" },
+      { type: "REPAYMENT", component: "PRINCIPAL", amount: 110000, date: "2026-11-10" },
+      { type: "REVERSAL", component: "INTEREST", amount: -50000, date: TODAY_BRASILIA },
+      { type: "REVERSAL", component: "PRINCIPAL", amount: -110000, date: TODAY_BRASILIA },
+    ]);
+    expect(await paymentSum()).toBe(0);
+  });
+});

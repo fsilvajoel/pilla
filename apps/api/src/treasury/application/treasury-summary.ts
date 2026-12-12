@@ -1,6 +1,7 @@
 import type { TreasurySummaryResponse } from "@pilla/schemas";
 import type { Database } from "../../db/database";
 import { todayInBrasilia } from "../../lending/public/brasilia-today";
+import { discountsGranted } from "../../payments/public/discounts-granted";
 import { portfolioFigures } from "../../lending/public/portfolio-figures";
 import { totalBalanceCents } from "../public/account-balance";
 import { committedShares } from "./committed-shares";
@@ -22,11 +23,12 @@ export async function treasurySummary(
 ): Promise<TreasurySummaryResponse> {
   const month = requestedMonth ?? todayInBrasilia(now).slice(0, 7);
   const bounds = monthBounds(month);
-  const [cashCents, figures, totals, maxCommittedBps] = await Promise.all([
+  const [cashCents, figures, totals, maxCommittedBps, discountsGrantedCents] = await Promise.all([
     totalBalanceCents(db),
     portfolioFigures(db, bounds),
     monthLedgerTotals(db, bounds.monthStart, bounds.monthEnd),
     baseAccountMaxCommittedBps(db),
+    discountsGranted(db, bounds.monthStart, bounds.monthEnd),
   ]);
   const lentCents = figures.activeOutstandingPrincipalCents;
   const { committedBps, availableBps } = committedShares(cashCents, lentCents);
@@ -42,5 +44,6 @@ export async function treasurySummary(
     recoveredCents: totals.recoveredCents,
     lossesCents: figures.writtenOffOutstandingPrincipalCents,
     forecastCents: figures.forecastCents,
+    discountsGrantedCents,
   };
 }

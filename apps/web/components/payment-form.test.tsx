@@ -9,7 +9,10 @@ const installment = (number: number, dueDate: string, paidCents: number): LoanIn
   dueDate,
   totalCents: 115000,
   paidCents,
+  openCents: 115000 - paidCents,
   lateChargesCents: 0,
+  lateChargesPaidCents: 0,
+  lateChargesChargedCents: 0,
   status: paidCents === 0 ? "OPEN" : "PAID",
 });
 
@@ -27,6 +30,9 @@ const exampleLoanDetail: LoanDetailResponse = {
   principalCents: 500000,
   monthlyInterestRateBps: 633,
   installmentCount: 6,
+  fixedInstallmentCents: null,
+  interestBase: null,
+  openEnded: null,
   frequency: { unit: "MONTH", interval: 1 },
   firstDueDate: "2026-12-14",
   contractedAt: "2026-11-14",
@@ -34,10 +40,12 @@ const exampleLoanDetail: LoanDetailResponse = {
   lateFeeBps: 200,
   lateInterestMonthlyBps: 100,
   gracePeriodDays: 0,
+  installmentAmountCents: null,
   roundingStepCents: 500,
   totalCents: 690000,
   interestCents: 190000,
   paidCents: 230000,
+  discountCents: 0,
   outstandingCents: 460000,
   installments: [
     installment(1, "2026-12-14", 115000),

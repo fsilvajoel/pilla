@@ -25,6 +25,7 @@ export function SummaryCards({ summary }: SummaryCardsProps): ReactElement {
     { label: "Recuperado no mês", value: formatMoney(summary.recoveredCents) },
     { label: "Perdas", value: formatMoney(summary.lossesCents) },
     { label: "Previsão do mês", value: formatMoney(summary.forecastCents) },
+    { label: "Descontos concedidos no mês", value: formatMoney(summary.discountsGrantedCents) },
   ];
   return (
     <section aria-label="Painel da tesouraria" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

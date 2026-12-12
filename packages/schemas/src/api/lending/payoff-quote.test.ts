@@ -7,6 +7,7 @@ const quote = {
   principalCents: 360000,
   interestCents: 60000,
   lateChargesCents: 5000,
+  maxDiscountCents: 65000,
 };
 
 describe("payoffQuoteResponse (E10-F05, A10)", () => {

@@ -168,6 +168,56 @@ describe.each(cases)("$type", ({ type, schema, payload, optional, invalid }) => 
   });
 });
 
+describe("discount (RFC-007 §3.7)", () => {
+  const discountAllocation = { installmentId: id(9), lateChargesCents: 1000, interestCents: 20000 };
+  const confirmed = {
+    paymentId: id(1),
+    loanId: id(2),
+    personId: id(3),
+    accountId: id(4),
+    paidAt: "2027-02-16",
+    amountCents: 102500,
+    allocations: [allocation],
+    isRecovery: false,
+  };
+  const reversed = {
+    paymentId: id(1),
+    loanId: id(2),
+    accountId: id(4),
+    amountCents: 102500,
+    allocations: [allocation],
+    reason: "x",
+  };
+
+  it("accepts the discount fields when they add up, in both events", () => {
+    const discount = { discountCents: 21000, discountAllocations: [discountAllocation] };
+    expect(paymentConfirmedV1.safeParse(envelope("PaymentConfirmed", { ...confirmed, ...discount })).success).toBe(
+      true,
+    );
+    expect(paymentReversedV1.safeParse(envelope("PaymentReversed", { ...reversed, ...discount })).success).toBe(true);
+  });
+
+  it("refuses discountAllocations that do not sum to discountCents, in both events", () => {
+    const discount = { discountCents: 21001, discountAllocations: [discountAllocation] };
+    expect(paymentConfirmedV1.safeParse(envelope("PaymentConfirmed", { ...confirmed, ...discount })).success).toBe(
+      false,
+    );
+    expect(paymentReversedV1.safeParse(envelope("PaymentReversed", { ...reversed, ...discount })).success).toBe(false);
+  });
+
+  it("refuses one discount field without the other", () => {
+    const onlyCents = { ...confirmed, discountCents: 21000 };
+    const onlyAllocations = { ...confirmed, discountAllocations: [discountAllocation] };
+    expect(paymentConfirmedV1.safeParse(envelope("PaymentConfirmed", onlyCents)).success).toBe(false);
+    expect(paymentConfirmedV1.safeParse(envelope("PaymentConfirmed", onlyAllocations)).success).toBe(false);
+  });
+
+  it("refuses a zero discount and an empty discount allocation list", () => {
+    const zero = { ...confirmed, discountCents: 0, discountAllocations: [] };
+    expect(paymentConfirmedV1.safeParse(envelope("PaymentConfirmed", zero)).success).toBe(false);
+  });
+});
+
 describe("allocations", () => {
   it("PaymentConfirmed: allocations must sum to amountCents (RN-T03)", () => {
     const payload = {

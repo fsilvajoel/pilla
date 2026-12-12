@@ -27,6 +27,7 @@ const summary = {
   recoveredCents: 0,
   lossesCents: 0,
   forecastCents: 450000,
+  discountsGrantedCents: 30000,
 };
 
 describe("treasurySummaryResponse (RF-32, A12)", () => {
@@ -84,6 +85,7 @@ describe("treasurySummaryResponse (RF-32, A12)", () => {
     "recoveredCents",
     "lossesCents",
     "forecastCents",
+    "discountsGrantedCents",
     "maxCommittedBps",
   ])("refuses a float %s", async (key) => {
     expect((await parse({ ...summary, [key]: 10.5 })).success).toBe(false);

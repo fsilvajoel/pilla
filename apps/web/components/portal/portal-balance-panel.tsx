@@ -12,6 +12,8 @@ interface Props {
   outstandingCents: number;
   /** Nível do título: `h1` no detalhe, `h2` em cada item da lista. */
   heading: "h1" | "h2";
+  /** Desconto concedido na quitação (RF-24); só aparece quando positivo. */
+  discountCents?: number;
   /** A lista não carrega pago e total; sem eles a barra não aparece. */
   progress?: { paidCents: number; totalCents: number };
   className?: string;
@@ -25,6 +27,7 @@ export function PortalBalancePanel({
   outstandingCents,
   heading: Heading,
   progress,
+  discountCents = 0,
   className,
   children,
 }: Props): ReactElement {
@@ -50,6 +53,9 @@ export function PortalBalancePanel({
             {t.paidOfTotal(formatReais(progress.paidCents), formatReais(progress.totalCents))}
           </p>
         </div>
+      )}
+      {discountCents > 0 && (
+        <p className="text-sm text-accent tabular-nums">{t.discountGranted(formatReais(discountCents))}</p>
       )}
       {children}
     </div>

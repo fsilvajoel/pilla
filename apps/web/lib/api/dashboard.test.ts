@@ -63,6 +63,12 @@ describe("dashboard client", () => {
       averageDaysOverdue: 9,
       paidOffThisMonth: { count: 4 },
       endingSoon: { count: 6, days: 30 },
+      openEnded: {
+        loanCount: 2,
+        recurringInterestCents: 600000,
+        prepaymentsThisMonth: { count: 1, amountCents: 500000 },
+        interestOnlyWithoutPrepayment: [],
+      },
     };
     fetchMock.mockImplementation(() => Promise.resolve(new Response(JSON.stringify(portfolio), { status: 200 })));
     expect(await getDashboardPortfolio()).toEqual(portfolio);

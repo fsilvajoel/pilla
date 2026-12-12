@@ -77,7 +77,20 @@ export function PaymentsTable({ payments, onConfirm, onReject, onReverse }: Paym
       ),
     },
     { key: "paidAt", header: "Data", cell: (p) => formatDateBr(p.paidAt) },
-    { key: "amount", header: "Valor", cell: (p) => money(p.amountCents) },
+    {
+      key: "amount",
+      header: "Valor",
+      cell: (p) => (
+        <div className="flex flex-col items-start">
+          <span>{money(p.amountCents)}</span>
+          {p.discountCents > 0 && (
+            <span className="text-xs text-muted-foreground" title={p.discountReason ?? undefined}>
+              Desconto {money(p.discountCents)}
+            </span>
+          )}
+        </div>
+      ),
+    },
     { key: "method", header: "Método", cell: (p) => paymentMethodLabel[p.method] },
     {
       key: "status",

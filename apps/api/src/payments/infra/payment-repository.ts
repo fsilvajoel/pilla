@@ -105,7 +105,7 @@ export async function findPaymentForUpdate(tx: PgDatabase<PgQueryResultHKT>, id:
 export async function markPaymentConfirmed(
   tx: PgDatabase<PgQueryResultHKT>,
   id: string,
-  change: { readonly confirmedAt: Date; readonly confirmedBy: string; readonly isRecovery: boolean },
+  change: { readonly confirmedAt: Date | SQL; readonly confirmedBy: string; readonly isRecovery: boolean },
 ): Promise<PaymentRow> {
   const rows = await tx
     .update(payments)

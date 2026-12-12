@@ -14,9 +14,12 @@ const columns: readonly DataTableColumn<LoanListItem>[] = [
     key: "number",
     header: "Contrato",
     cell: (l) => (
-      <Link href={`/emprestimos/${l.id}`} className="text-primary font-medium hover:underline">
-        {l.loanNumber}
-      </Link>
+      <span className="flex items-center gap-2">
+        <Link href={`/emprestimos/${l.id}`} className="text-primary font-medium hover:underline">
+          {l.loanNumber}
+        </Link>
+        {l.type === "INTEREST_ONLY" && <Badge variant="secondary">Juros mensais</Badge>}
+      </span>
     ),
   },
   { key: "person", header: "Cliente", cell: (l) => l.personName },

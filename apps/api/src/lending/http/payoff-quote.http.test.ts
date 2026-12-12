@@ -131,6 +131,7 @@ describe("GET /api/v1/loans/{id}/payoff-quote (E10-F05, A7 to A9)", () => {
       principalCents: 360000,
       interestCents: 60000,
       lateChargesCents: 5000,
+      maxDiscountCents: 65000,
     });
   });
 
@@ -144,6 +145,7 @@ describe("GET /api/v1/loans/{id}/payoff-quote (E10-F05, A7 to A9)", () => {
       principalCents: 360000,
       interestCents: 60000,
       lateChargesCents: 12000,
+      maxDiscountCents: 72000,
     });
     expect((body.principalCents ?? 0) + (body.interestCents ?? 0) + (body.lateChargesCents ?? 0)).toBe(
       body.amountCents,

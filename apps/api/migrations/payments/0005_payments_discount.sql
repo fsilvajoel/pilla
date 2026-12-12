@@ -1,0 +1,8 @@
+ALTER TABLE "payments"."payment_allocations" ADD COLUMN "kind" text DEFAULT 'PAYMENT' NOT NULL;--> statement-breakpoint
+ALTER TABLE "payments"."payments" ADD COLUMN "discount_cents" bigint DEFAULT 0 NOT NULL;--> statement-breakpoint
+ALTER TABLE "payments"."payments" ADD COLUMN "discount_reason" text;--> statement-breakpoint
+ALTER TABLE "payments"."payment_allocations" ADD CONSTRAINT "payment_allocations_kind_check" CHECK ("payments"."payment_allocations"."kind" IN ('PAYMENT', 'DISCOUNT'));--> statement-breakpoint
+ALTER TABLE "payments"."payment_allocations" ADD CONSTRAINT "payment_allocations_discount_principal_check" CHECK ("payments"."payment_allocations"."kind" = 'PAYMENT' OR "payments"."payment_allocations"."principal_cents" = 0);--> statement-breakpoint
+ALTER TABLE "payments"."payments" ADD CONSTRAINT "payments_discount_cents_check" CHECK ("payments"."payments"."discount_cents" >= 0);--> statement-breakpoint
+ALTER TABLE "payments"."payments" ADD CONSTRAINT "payments_discount_reason_check" CHECK (("payments"."payments"."discount_cents" = 0 AND "payments"."payments"."discount_reason" IS NULL) OR ("payments"."payments"."discount_cents" > 0 AND "payments"."payments"."discount_reason" IS NOT NULL AND btrim("payments"."payments"."discount_reason") <> ''));--> statement-breakpoint
+ALTER TABLE "payments"."payments" ADD CONSTRAINT "payments_discount_channel_check" CHECK ("payments"."payments"."discount_cents" = 0 OR "payments"."payments"."channel" = 'ADMIN');

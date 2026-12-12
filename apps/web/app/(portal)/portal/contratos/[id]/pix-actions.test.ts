@@ -40,7 +40,13 @@ describe("createPixChargeAction", () => {
   it("atraso de 4 dias gera a cobrança do contrato pedido", async () => {
     api.getPortalLoans.mockResolvedValue({ items: [{ nextDueDate: "2026-11-28" }] });
     expect(await createPixChargeAction("contrato", "NEXT_INSTALLMENT")).toEqual({ ok: true, data: { id: "cobranca" } });
-    expect(api.createPortalPixCharge).toHaveBeenCalledWith("sessao", "contrato", "NEXT_INSTALLMENT");
+    expect(api.createPortalPixCharge).toHaveBeenCalledWith("sessao", "contrato", "NEXT_INSTALLMENT", undefined);
+  });
+
+  it("manda o valor do reforço ao servidor", async () => {
+    api.getPortalLoans.mockResolvedValue({ items: [{ nextDueDate: "2027-01-10" }] });
+    await createPixChargeAction("contrato", "PREPAYMENT", 50000);
+    expect(api.createPortalPixCharge).toHaveBeenCalledWith("sessao", "contrato", "PREPAYMENT", 50000);
   });
 
   it("falha ao consultar os contratos não gera cobrança; sessão vencida volta ao acesso", async () => {

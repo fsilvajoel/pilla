@@ -281,7 +281,7 @@ describe("POST /api/v1/loans/{id}/renew: feliz (E10-F06, A1 a A4)", () => {
   });
 
   it("C7: an origin without an installment type (import) renews as INSTALLMENT when the count is given", async () => {
-    await seedLoan("ACTIVE", { type: "INTEREST_ONLY", installmentCount: null });
+    await seedLoan("ACTIVE", { type: "CUSTOM", installmentCount: 3 });
     await seedSchedule(ALL_OVERDUE_PAID);
     const { status, body } = await renew(LOAN, { firstDueDate: FRESH, installmentCount: 4 });
     expect(status).toBe(201);
@@ -358,7 +358,8 @@ describe("POST /api/v1/loans/{id}/renew: origem e corpo (E10-F06, A8, A9)", () =
     const single = await renew(LOAN, { firstDueDate: FRESH, installmentCount: 3 });
     expect(single.status).toBe(400);
     expect(single.body.errors?.map((e) => e.field)).toEqual(["installmentCount"]);
-    await client.query("update lending.loans set type = 'INTEREST_ONLY', installment_count = null");
+    await client.query("alter table lending.loans drop constraint loans_installment_count_check");
+    await client.query("update lending.loans set type = 'CUSTOM', installment_count = null");
     const imported = await renew(LOAN, { firstDueDate: FRESH });
     expect(imported.status).toBe(400);
     expect(imported.body.errors?.map((e) => e.field)).toEqual(["installmentCount"]);

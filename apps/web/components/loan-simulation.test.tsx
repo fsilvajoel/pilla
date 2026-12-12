@@ -182,10 +182,53 @@ describe("LoanSimulation", () => {
     expect(await alertOutcome()).toEqual(ALERT_ONLY);
   });
 
-  it("C8 (A3): first due date equal to disbursement date shows the alert", async () => {
+  it("C8 (A3): first due date equal to disbursement date says why, with both dates, and shows no result", async () => {
     simulateWith({ ...rfcExample, firstDueDate: "2026-11-14" });
 
-    expect(await alertOutcome()).toEqual(ALERT_ONLY);
+    const outcome = await alertOutcome();
+    expect(outcome.alert).toMatch(
+      /1º vencimento \(14\/11\/2026\) deve ser posterior à data do desembolso.*hoje \(14\/11\/2026\)/,
+    );
+    expect(outcome.alert).toContain("Novo contrato");
+    expect({ ...outcome, alert: "" }).toEqual({ alert: "", hasSummary: false, hasTable: false });
+  });
+
+  it("a past first due date (retroactive contract) says why instead of the generic alert", async () => {
+    simulateWith({ ...rfcExample, firstDueDate: "2026-09-10" });
+
+    const outcome = await alertOutcome();
+    expect(outcome.alert).toContain("1º vencimento (10/09/2026)");
+    expect(outcome.hasSummary).toBe(false);
+  });
+
+  it("by installment amount: 3.000,00 in 4 x 1.000,00 shows total 4.000,00, interest 1.000,00 and 8,33% a.m.", async () => {
+    render(<LoanSimulation disbursementDate={disbursementDate} />);
+    fireEvent.change(screen.getByLabelText("Informar"), { target: { value: "INSTALLMENT" } });
+    fireEvent.change(screen.getByLabelText("Valor emprestado"), { target: { value: "3.000,00" } });
+    fireEvent.change(await screen.findByLabelText("Valor da parcela"), { target: { value: "1.000,00" } });
+    fireEvent.change(screen.getByLabelText("Nº de parcelas"), { target: { value: "4" } });
+    fireEvent.change(screen.getByLabelText("1º vencimento"), { target: { value: isoToBr("2026-12-14") } });
+    expect(await screen.findByText("Taxa calculada: 8,33% ao mês")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Simular" }));
+
+    expect(await summaryPairs()).toEqual([
+      ["Total a receber", "R$ 4.000,00"],
+      ["Juros", "R$ 1.000,00"],
+      ["Parcela", "4 × R$ 1.000,00"],
+      ["Taxa ao mês (calculada)", "8,33%"],
+    ]);
+  });
+
+  it("by installment amount: installments below the principal say so", async () => {
+    render(<LoanSimulation disbursementDate={disbursementDate} />);
+    fireEvent.change(screen.getByLabelText("Informar"), { target: { value: "INSTALLMENT" } });
+    fireEvent.change(screen.getByLabelText("Valor emprestado"), { target: { value: "3.000,00" } });
+    fireEvent.change(await screen.findByLabelText("Valor da parcela"), { target: { value: "500,00" } });
+    fireEvent.change(screen.getByLabelText("Nº de parcelas"), { target: { value: "4" } });
+    fireEvent.change(screen.getByLabelText("1º vencimento"), { target: { value: isoToBr("2026-12-14") } });
+    fireEvent.click(screen.getByRole("button", { name: "Simular" }));
+
+    expect((await screen.findByRole("alert")).textContent).toContain("não cobre o valor emprestado");
   });
 
   it("C9 (A3): empty first due date shows the alert", async () => {

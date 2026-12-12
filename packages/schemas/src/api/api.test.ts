@@ -16,6 +16,7 @@ import { createPortalSessionRequest, portalSessionRequest } from "./access/porta
 import { attachmentUploadUrlRequest } from "./core/attachment-upload-url";
 import { activateLoanRequest } from "./lending/activate-loan";
 import { amendLoanRequest, loanAmendmentResponse } from "./lending/amend-loan";
+import { cancelLoanRequest, loanCancellationResponse } from "./lending/cancel-loan";
 import { createLoanRequest, defaultTermsResponse } from "./lending/create-loan";
 import { loanDetailResponse, loanListResponse } from "./lending/loan-views";
 import { renegotiateLoanRequest } from "./lending/renegotiate-loan";
@@ -24,6 +25,12 @@ import { dashboardForecastQuery, dashboardForecastResponse } from "./lending/das
 import { dashboardPortfolioResponse } from "./lending/dashboard-portfolio";
 import { dashboardTodayResponse } from "./lending/dashboard-today";
 import { payoffQuoteQuery, payoffQuoteResponse } from "./lending/payoff-quote";
+import {
+  portalPrepaymentQuoteQuery,
+  portalPrepaymentQuoteResponse,
+  prepaymentQuoteQuery,
+  prepaymentQuoteResponse,
+} from "./lending/prepayment-quote";
 import { simulateLoanRequest, simulateLoanResponse } from "./lending/simulate-loan";
 import { updateDefaultTermsRequest } from "./lending/update-default-terms";
 import { updateLoanRequest } from "./lending/update-loan";
@@ -89,6 +96,7 @@ const listItem = {
   id: id(2),
   loanNumber: "2026-0012",
   personName: "Maria da Silva",
+  type: "INSTALLMENT",
   principalCents: 500000,
   outstandingCents: 460000,
   status: "ACTIVE",
@@ -100,7 +108,10 @@ const installment = {
   dueDate: "2026-12-14",
   totalCents: 115000,
   paidCents: 115000,
+  openCents: 0,
   lateChargesCents: 0,
+  lateChargesPaidCents: 0,
+  lateChargesChargedCents: 0,
   status: "PAID",
 };
 const payment = {
@@ -122,6 +133,25 @@ interface BodyCase {
   /** um valor inválido por campo (cada um deve ser recusado) */
   readonly invalid: Record<string, unknown>;
 }
+
+// RFC-006 §3.9: reforço de R$ 1.000,00 num contrato de R$ 5.000,00 a 10% a.m.
+const prepaymentSummary = {
+  unscheduledPrincipalCents: 490000,
+  nextInterestCents: 49000,
+  nextAmortizationCents: 11000,
+  remainingInstallments: 30,
+  payoffDate: "2029-06-14",
+  futureInterestCents: 700000,
+};
+const prepaymentQuote = {
+  date: "2026-11-20",
+  amountCents: 100000,
+  toInstallmentsCents: 0,
+  prepaymentPrincipalCents: 100000,
+  effectiveFromDueDate: "2026-12-14",
+  before: prepaymentSummary,
+  after: { ...prepaymentSummary, unscheduledPrincipalCents: 390000 },
+};
 
 const cases: BodyCase[] = [
   {
@@ -146,6 +176,7 @@ const cases: BodyCase[] = [
       installmentAmountCents: 115000,
       periodRateBps: 633,
       schedule: [line],
+      openEnded: null,
     },
     invalid: { interestCents: -1, totalCents: "690000", periodRateBps: 1.5, schedule: [] },
   },
@@ -224,7 +255,7 @@ const cases: BodyCase[] = [
   {
     name: "portalPixOptionsResponse",
     schema: portalPixOptionsResponse,
-    body: { options: [], pendingNotice: false },
+    body: { options: [], pendingNotice: false, prepayment: null },
     invalid: { options: "nenhuma", pendingNotice: "sim" },
   },
   {
@@ -262,11 +293,13 @@ const cases: BodyCase[] = [
       principalCents: 500000,
       totalCents: 575000,
       paidCents: 575000,
+      discountCents: 0,
       outstandingCents: 0,
       lateChargesCents: 0,
       nextInstallment: null,
       installments: [],
       payments: [],
+      openEnded: null,
     },
     invalid: { id: "x", loanNumber: "12", situation: "LATE", principalCents: -1, installments: "nenhuma" },
   },
@@ -276,6 +309,33 @@ const cases: BodyCase[] = [
     body: { disbursedAt: "2027-01-01" },
     optional: { accountId: id(4) },
     invalid: { disbursedAt: "2027-02-30", accountId: uuidV4 },
+  },
+  {
+    name: "cancelLoanRequest",
+    schema: cancelLoanRequest,
+    body: { reason: "cadastro duplicado" },
+    invalid: { reason: "   " },
+  },
+  {
+    name: "loanCancellationResponse",
+    schema: loanCancellationResponse,
+    body: {
+      allowed: true,
+      block: null,
+      detail: null,
+      payments: [{ id: id(1), paidAt: "2026-09-10", amountCents: 100000, status: "CONFIRMED" }],
+      ledgerEntries: [
+        {
+          accountId: id(3),
+          type: "DISBURSEMENT",
+          component: "PRINCIPAL",
+          amountCents: -300000,
+          entryDate: "2026-08-10",
+        },
+      ],
+      disbursement: { accountId: id(3), principalCents: 300000 },
+    },
+    invalid: { allowed: "yes", block: "PAID", detail: "", payments: [{}], ledgerEntries: "x", disbursement: 1 },
   },
   {
     name: "writeOffLoanRequest",
@@ -312,6 +372,7 @@ const cases: BodyCase[] = [
       principalCents: 360000,
       interestCents: 60000,
       lateChargesCents: 12000,
+      maxDiscountCents: 72000,
     },
     invalid: {
       date: "01/03/2027",
@@ -320,6 +381,34 @@ const cases: BodyCase[] = [
       interestCents: "60000",
       lateChargesCents: null,
     },
+  },
+  {
+    name: "prepaymentQuoteQuery",
+    schema: prepaymentQuoteQuery,
+    body: { amountCents: "100000" },
+    optional: { date: "2026-11-20" },
+    invalid: { amountCents: "10,00", date: "20/11/2026" },
+  },
+  {
+    name: "portalPrepaymentQuoteQuery",
+    schema: portalPrepaymentQuoteQuery,
+    body: { amountCents: "100000" },
+    invalid: { amountCents: "0" },
+  },
+  {
+    name: "prepaymentQuoteResponse",
+    schema: prepaymentQuoteResponse,
+    body: {
+      ...prepaymentQuote,
+      shortcuts: { halfCents: 245000, payoffCents: 550000, finishIn6Cents: 400000, finishIn12Cents: 300000 },
+    },
+    invalid: { amountCents: 0, toInstallmentsCents: -1, shortcuts: { halfCents: 1 } },
+  },
+  {
+    name: "portalPrepaymentQuoteResponse",
+    schema: portalPrepaymentQuoteResponse,
+    body: prepaymentQuote,
+    invalid: { date: "20/11/2026", prepaymentPrincipalCents: 1.5, effectiveFromDueDate: "x" },
   },
   {
     name: "dashboardPortfolioResponse",
@@ -334,6 +423,12 @@ const cases: BodyCase[] = [
       averageDaysOverdue: 0,
       paidOffThisMonth: { count: 0 },
       endingSoon: { count: 0, days: 30 },
+      openEnded: {
+        loanCount: 0,
+        recurringInterestCents: 0,
+        prepaymentsThisMonth: { count: 0, amountCents: 0 },
+        interestOnlyWithoutPrepayment: [],
+      },
     },
     invalid: { standing: {}, delinquencyBps: -1, averageDaysOverdue: 1.5, endingSoon: { count: 0, days: 15 } },
   },
@@ -398,6 +493,12 @@ const cases: BodyCase[] = [
       outstandingBeforeCents: 690000,
       outstandingAfterCents: 575000,
       paysOff: false,
+      prepaymentPrincipalCents: 0,
+      autoPrepayment: false,
+      discountCents: 0,
+      discountAllocations: [],
+      totalDueCents: 690000,
+      maxDiscountCents: 190000,
     },
     invalid: { loanId: "x", amountCents: 0, deferred: "no" },
   },
@@ -628,12 +729,17 @@ const cases: BodyCase[] = [
       standing: "CURRENT",
       contractedAt: "2026-11-14",
       disbursedAt: "2026-11-14",
+      installmentAmountCents: null,
       roundingStepCents: 500,
       totalCents: 690000,
       interestCents: 190000,
       paidCents: 230000,
+      discountCents: 0,
       outstandingCents: 460000,
       installments: [installment],
+      fixedInstallmentCents: null,
+      interestBase: null,
+      openEnded: null,
     },
     invalid: {
       status: "OPEN",
@@ -647,6 +753,7 @@ const cases: BodyCase[] = [
     name: "createPaymentRequest",
     schema: createPaymentRequest,
     body: payment,
+    optional: { discountCents: 20000, discountReason: "Quitação antecipada combinada" },
     invalid: { loanId: "x", accountId: "x", method: "CHECK", amountCents: 0, paidAt: "2026-12-32" },
   },
   {
@@ -662,10 +769,13 @@ const cases: BodyCase[] = [
       paidAt: "2026-12-13",
       amountCents: 115000,
       method: "PIX",
+      kind: "REGULAR",
       status: "PENDING_REVIEW",
       channel: "ADMIN",
       txid: null,
       isRecovery: false,
+      discountCents: 0,
+      discountReason: null,
       createdAt: "2026-12-13T12:00:00-03:00",
       confirmedAt: null,
       reversedAt: null,
@@ -673,6 +783,7 @@ const cases: BodyCase[] = [
       reversalReason: null,
       loanStatus: "ACTIVE",
       allocations: [],
+      prepaymentPrincipalCents: 0,
     },
     invalid: { status: "PAID", version: 0, loanStatus: "OPEN", loanNumber: "1", createdAt: "2026-12-13" },
   },
@@ -748,6 +859,7 @@ const cases: BodyCase[] = [
       recoveredCents: 0,
       lossesCents: 0,
       forecastCents: 0,
+      discountsGrantedCents: 0,
     },
     invalid: { month: "2027-1", committedBps: 10001, cashCents: 1.5 },
   },
@@ -992,5 +1104,39 @@ describe("INTERNAL_ERROR problem code", () => {
   it("maps to 500", () => {
     const internal = { title: "Erro interno", detail: "Erro interno do servidor.", code: "INTERNAL_ERROR" };
     expect(problemSchema.safeParse({ ...internal, status: 500 }).success).toBe(true);
+  });
+});
+
+describe("contract by installment amount (taxa OU parcela)", () => {
+  const noRate: Record<string, unknown> = { ...simulation };
+  delete noRate["monthlyInterestRateBps"];
+  const byInstallment = { ...noRate, installmentAmountCents: 100000 };
+
+  it("simulate and create accept exactly one of rate or installment amount", () => {
+    expect(simulateLoanRequest.safeParse(simulation).success).toBe(true);
+    expect(simulateLoanRequest.safeParse(byInstallment).success).toBe(true);
+    expect(simulateLoanRequest.safeParse(noRate).success).toBe(false);
+    expect(simulateLoanRequest.safeParse({ ...simulation, installmentAmountCents: 100000 }).success).toBe(false);
+    expect(createLoanRequest.safeParse({ personId: id(1), ...byInstallment, ...charges }).success).toBe(true);
+    expect(createLoanRequest.safeParse({ personId: id(1), ...noRate, ...charges }).success).toBe(false);
+    expect(
+      createLoanRequest.safeParse({ personId: id(1), ...simulation, installmentAmountCents: 1, ...charges }).success,
+    ).toBe(false);
+  });
+
+  it("the installment amount must be a positive integer", () => {
+    expect(simulateLoanRequest.safeParse({ ...noRate, installmentAmountCents: 0 }).success).toBe(false);
+    expect(simulateLoanRequest.safeParse({ ...noRate, installmentAmountCents: 10.5 }).success).toBe(false);
+  });
+
+  it("update and amend accept the installment amount but not together with the rate", () => {
+    expect(updateLoanRequest.safeParse({ installmentAmountCents: 100000 }).success).toBe(true);
+    expect(updateLoanRequest.safeParse({ installmentAmountCents: 100000, monthlyInterestRateBps: 633 }).success).toBe(
+      false,
+    );
+    expect(amendLoanRequest.safeParse({ installmentAmountCents: 100000 }).success).toBe(true);
+    expect(amendLoanRequest.safeParse({ installmentAmountCents: 100000, monthlyInterestRateBps: 633 }).success).toBe(
+      false,
+    );
   });
 });

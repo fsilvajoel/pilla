@@ -9,6 +9,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import type { PixChargeOption, PixChargeResponse, PortalPixOptionsResponse } from "@/lib/api/portal";
+import { parseReais } from "@pilla/finance";
 import { copyText } from "@/lib/copy-text";
 import { formatReais } from "@/lib/portal-format";
 import { portalTexts } from "@/lib/portal-texts";
@@ -57,6 +58,7 @@ export function PortalPix({ loanId, pix, quick = false, blocked }: Props): React
   const busyRef = useRef(false);
   const codeLabelId = useId();
   const next = pix.options.find((item) => item.option === "NEXT_INSTALLMENT");
+  const [prepayText, setPrepayText] = useState("");
 
   // Depois de gerar, o foco vai para o código; ao trocar para "em conferência", para o título.
   useEffect(() => {
@@ -120,7 +122,7 @@ export function PortalPix({ loanId, pix, quick = false, blocked }: Props): React
       </Frame>
     );
   }
-  if (next === undefined) return null;
+  if (next === undefined && (quick || pix.prepayment === null)) return null;
   if (blocked && charge === null) {
     // Na lista o aviso é um só, no topo da página.
     if (quick) return null;
@@ -132,14 +134,25 @@ export function PortalPix({ loanId, pix, quick = false, blocked }: Props): React
     );
   }
 
-  async function generate(option: PixChargeOption): Promise<void> {
+  /** Reforço: o valor digitado precisa caber na faixa que o servidor mandou; o servidor valida de novo. */
+  function prepaymentCents(): number | null {
+    if (pix.prepayment === null) return null;
+    try {
+      const value = Number(parseReais(prepayText));
+      return value >= pix.prepayment.minCents && value <= pix.prepayment.maxCents ? value : null;
+    } catch {
+      return null;
+    }
+  }
+
+  async function generate(option: PixChargeOption, amountCents?: number): Promise<void> {
     if (busyRef.current) return;
     busyRef.current = true;
     setBusy(option);
     setError(null);
     setCopyStatus("");
     // Rede caída: a action rejeita; o botão não pode ficar travado.
-    const result = await createPixChargeAction(loanId, option).catch(() => null);
+    const result = await createPixChargeAction(loanId, option, amountCents).catch(() => null);
     busyRef.current = false;
     setBusy(null);
     if (result === null) {
@@ -198,7 +211,7 @@ export function PortalPix({ loanId, pix, quick = false, blocked }: Props): React
           {error}
         </p>
       )}
-      {charge === null && quick && (
+      {charge === null && quick && next !== undefined && (
         <div className="space-y-3">
           <p className="text-lg font-semibold">{portalTexts.list.nextAmount(formatReais(next.amountCents))}</p>
           <Button
@@ -233,6 +246,38 @@ export function PortalPix({ loanId, pix, quick = false, blocked }: Props): React
               </li>
             ))}
           </ul>
+          {pix.prepayment !== null && (
+            <div className="space-y-2 rounded-md border p-3">
+              <p className="text-lg font-semibold">{t.prepayment.title}</p>
+              <p className="text-sm text-muted-foreground">
+                {t.prepayment.help(formatReais(pix.prepayment.minCents), formatReais(pix.prepayment.maxCents))}
+              </p>
+              <label htmlFor="prepayment-amount" className="text-sm font-medium">
+                {t.prepayment.label}
+              </label>
+              <input
+                id="prepayment-amount"
+                inputMode="decimal"
+                value={prepayText}
+                onChange={(event) => {
+                  setPrepayText(event.target.value);
+                }}
+                className="h-12 w-full rounded-md border bg-transparent px-3 text-base"
+              />
+              <Button
+                type="button"
+                className="h-auto min-h-12 w-full whitespace-normal text-base"
+                disabled={busy !== null}
+                onClick={() => {
+                  const amount = prepaymentCents();
+                  if (amount === null) setError(t.prepayment.invalid);
+                  else void generate("PREPAYMENT", amount);
+                }}
+              >
+                {busy === "PREPAYMENT" ? t.generating : t.prepayment.button}
+              </Button>
+            </div>
+          )}
         </div>
       )}
       {charge !== null && (

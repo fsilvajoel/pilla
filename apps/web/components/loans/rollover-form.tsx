@@ -14,7 +14,7 @@ import { DateField } from "@/components/shared/date-field";
 export type RolloverFormProps = {
   readonly kind: RolloverKind;
   readonly loanId: string;
-  readonly installmentCount: number;
+  readonly installmentCount: number | null;
   /** cotação de hoje, base do que o novo contrato vai levar */
   readonly quote: {
     readonly amountCents: number;
@@ -34,7 +34,7 @@ export function RolloverForm(props: RolloverFormProps): ReactElement {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [firstDueDate, setFirstDueDate] = useState("");
-  const [count, setCount] = useState(String(installmentCount));
+  const [count, setCount] = useState(installmentCount === null ? "" : String(installmentCount));
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Readonly<Record<string, string>>>({});
   const preview = rolloverPreview(kind, quote);

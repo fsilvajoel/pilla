@@ -1,5 +1,6 @@
 import {
   paymentChannelSchema,
+  paymentKindSchema,
   paymentMethodSchema,
   paymentStatusSchema,
   type PaymentAllocation,
@@ -38,10 +39,13 @@ export function toListItem(
     paidAt: row.paidAt,
     amountCents: row.amountCents,
     method: paymentMethodSchema.parse(row.method),
+    kind: paymentKindSchema.parse(row.kind),
     status: paymentStatusSchema.parse(row.status),
     channel: paymentChannelSchema.parse(row.channel),
     txid: txid === undefined ? null : pixTxidSchema.parse(txid),
     isRecovery: row.isRecovery,
+    discountCents: row.discountCents,
+    discountReason: row.discountReason,
     version: row.version,
     createdAt: row.createdAt.toISOString(),
     confirmedAt: instantOf(row.confirmedAt),
@@ -56,6 +60,7 @@ export function toPaymentResponse(
   personNames: ReadonlyMap<string, string>,
   txids: ReadonlyMap<string, string>,
   allocations: readonly PaymentAllocation[],
+  prepaymentPrincipalCents = 0,
 ): PaymentResponse {
   const item = toListItem(row, new Map([[loan.id, loan.loanNumber]]), personNames, txids);
   return {
@@ -63,5 +68,6 @@ export function toPaymentResponse(
     reversalReason: row.reversalReason,
     loanStatus: loan.status,
     allocations: [...allocations],
+    prepaymentPrincipalCents,
   };
 }

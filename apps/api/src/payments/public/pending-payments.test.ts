@@ -94,6 +94,8 @@ describe("payments public: listPendingReviewPayments (E11-F02, contrato da E13)"
     expect(Object.keys(item ?? {}).sort()).toEqual([
       "accountId",
       "amountCents",
+      "discountCents",
+      "discountReason",
       "id",
       "loanId",
       "method",

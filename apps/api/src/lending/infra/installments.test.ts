@@ -46,7 +46,7 @@ describe("lending.installments (RFC-005 §4)", () => {
 
   it("has exactly the columns of RFC-005 §4", async () => {
     expect(await columnsOf(client, "lending", "installments")).toEqual([
-      "created_at timestamp with time zone not null default now()",
+      "created_at timestamp with time zone not null default clock_timestamp()",
       "due_date date not null",
       "id uuid not null",
       "interest_cents bigint not null",

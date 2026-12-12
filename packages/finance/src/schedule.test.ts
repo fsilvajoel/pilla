@@ -3,7 +3,7 @@ import { isoDate } from "./date";
 import type { Frequency } from "./due-dates";
 import { DueDateError } from "./due-dates";
 import { bps, cents } from "./money";
-import { generateSchedule, pairUp, periodsFor, ScheduleError } from "./schedule";
+import { generateSchedule, pairUp, periodsFor, rateFromInstallment, ScheduleError } from "./schedule";
 import type { ScheduleInput, ScheduleTerms } from "./schedule";
 
 const monthly: Frequency = { unit: "MONTH", interval: 1 };
@@ -133,27 +133,6 @@ describe("generateSchedule", () => {
     expect(schedule[0]?.total).toBe(105000n);
   });
 
-  it("T-04: INTEREST_ONLY 8.000,00 at 10% -> only the next period, interest 800,00", () => {
-    const schedule = generateSchedule({
-      ...base,
-      type: "INTEREST_ONLY",
-      principal: cents(800000n),
-      monthlyInterestRate: bps(1000n),
-    });
-    expect(schedule).toEqual([{ number: 1, dueDate: "2027-02-01", principal: 0n, interest: 80000n, total: 80000n }]);
-  });
-
-  it("RN-C03: INTEREST_ONLY period interest rounds to the step", () => {
-    // 1.000,00 at 6,33% = 63,30 -> 65,00
-    const schedule = generateSchedule({
-      ...base,
-      type: "INTEREST_ONLY",
-      principal: cents(100000n),
-      monthlyInterestRate: bps(633n),
-    });
-    expect(schedule[0]?.interest).toBe(6500n);
-  });
-
   it("rejects non-positive principal and invalid due dates", () => {
     expect(() => generateSchedule(installment(0n, 633n, 6))).toThrow(ScheduleError);
     expect(() => generateSchedule(installment(-1n, 633n, 6))).toThrow(ScheduleError);
@@ -183,5 +162,64 @@ describe("pairUp", () => {
     ]);
     expect(() => pairUp(["a", "b"], [1])).toThrow(ScheduleError);
     expect(() => pairUp(["a"], [1, 2])).toThrow(ScheduleError);
+  });
+});
+
+describe("generateSchedule with a fixed installment amount", () => {
+  it("3.000,00 in 4 x 1.000,00 -> total 4.000,00 and interest 1.000,00, no step rounding", () => {
+    const schedule = generateSchedule(installment(300000n, 0n, 4, { installmentAmount: cents(100000n) }));
+    expect(schedule.map((i) => i.total)).toEqual(Array(4).fill(100000n));
+    expect(sum(schedule.map((i) => i.principal))).toBe(300000n);
+    expect(sum(schedule.map((i) => i.interest))).toBe(100000n);
+  });
+
+  it("keeps an amount that is not a multiple of the rounding step", () => {
+    const schedule = generateSchedule(installment(100000n, 0n, 3, { installmentAmount: cents(36743n) }));
+    expect(schedule.map((i) => i.total)).toEqual(Array(3).fill(36743n));
+  });
+
+  it("works for SINGLE_PAYMENT", () => {
+    const schedule = generateSchedule({
+      ...base,
+      principal: cents(100000n),
+      monthlyInterestRate: bps(0n),
+      installmentAmount: cents(110000n),
+      type: "SINGLE_PAYMENT",
+    });
+    expect(schedule).toHaveLength(1);
+    expect(schedule[0]?.interest).toBe(10000n);
+  });
+
+  it("fails when the installments do not cover the principal", () => {
+    expect(() => generateSchedule(installment(300000n, 0n, 4, { installmentAmount: cents(70000n) }))).toThrow(
+      ScheduleError,
+    );
+  });
+});
+
+describe("rateFromInstallment", () => {
+  it("3.000,00 in 4 x 1.000,00 monthly -> 833 bps (8,33% a.m.)", () => {
+    expect(rateFromInstallment(cents(300000n), cents(100000n), 4, monthly)).toBe(833n);
+  });
+
+  it("no interest -> 0 bps", () => {
+    expect(rateFromInstallment(cents(300000n), cents(75000n), 4, monthly)).toBe(0n);
+  });
+
+  it("DAY frequency uses interval / 30 months per period", () => {
+    // 1.000,00 in 2 x 550,00 every 15 days: interest 100,00 over 1 month -> 10,00% = 1000 bps
+    expect(rateFromInstallment(cents(100000n), cents(55000n), 2, { unit: "DAY", interval: 15 })).toBe(1000n);
+  });
+
+  it("rounds half up", () => {
+    // interest 1 cent over 300 cents: 33,33 bps -> 33
+    expect(rateFromInstallment(cents(300n), cents(301n), 1, monthly)).toBe(33n);
+  });
+
+  it("fails when the installments do not cover the principal or the count is invalid", () => {
+    expect(() => rateFromInstallment(cents(300000n), cents(70000n), 4, monthly)).toThrow(ScheduleError);
+    expect(() => rateFromInstallment(cents(300000n), cents(100000n), 0, monthly)).toThrow(ScheduleError);
+    expect(() => rateFromInstallment(cents(300000n), cents(100000n), 1.5, monthly)).toThrow(ScheduleError);
+    expect(() => rateFromInstallment(cents(0n), cents(100000n), 4, monthly)).toThrow(ScheduleError);
   });
 });

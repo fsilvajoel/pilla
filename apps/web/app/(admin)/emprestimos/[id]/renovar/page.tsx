@@ -18,7 +18,7 @@ export default async function RenovarPage({
     if (error instanceof ApiProblem && error.status === 404) notFound();
     throw error;
   });
-  if (!canRollover(loan.status)) notFound();
+  if (!canRollover(loan.status) || loan.type === "INTEREST_ONLY") notFound();
   const quote = await getPayoffQuote(id, todayInBrt(new Date()));
   return (
     <div className="flex flex-col gap-6">

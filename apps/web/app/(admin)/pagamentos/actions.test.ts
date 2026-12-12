@@ -7,14 +7,18 @@ const api = vi.hoisted(() => ({
   rejectPayment: vi.fn(),
   reversePayment: vi.fn(),
 }));
+const loansApi = vi.hoisted(() => ({ getPayoffQuote: vi.fn() }));
 const cache = vi.hoisted(() => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/api/payments", () => api);
+// o cliente HTTP só roda no servidor (lib/api/client); aqui a cotação de quitação também é mock
+vi.mock("@/lib/api/loans", () => loansApi);
 vi.mock("next/cache", () => cache);
 
 import { ApiProblem } from "@/lib/api/problem";
 import {
   confirmPaymentAction,
   createPaymentAction,
+  payoffQuoteAction,
   previewPaymentAction,
   rejectPaymentAction,
   reversePaymentAction,
@@ -92,5 +96,13 @@ describe("pagamentos/actions", () => {
     const result = await confirmPaymentAction(ID, 1);
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.message).toContain("não está mais aguardando");
+  });
+
+  it("cotação de quitação devolve a resposta da API; erro vira mensagem em pt-BR", async () => {
+    loansApi.getPayoffQuote.mockResolvedValue({ totalCents: 1000 });
+    expect(await payoffQuoteAction(ID, "2026-11-20")).toEqual({ ok: true, data: { totalCents: 1000 } });
+    expect(loansApi.getPayoffQuote).toHaveBeenCalledWith(ID, "2026-11-20");
+    loansApi.getPayoffQuote.mockRejectedValue(new Error("interno"));
+    expect((await payoffQuoteAction(ID, "2026-11-20")).ok).toBe(false);
   });
 });

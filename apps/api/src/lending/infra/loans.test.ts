@@ -43,16 +43,20 @@ describe("lending.loans (RFC-005 §4)", () => {
   it("has exactly the columns of RFC-005 §4", async () => {
     expect(await columnsOf(client, "lending", "loans")).toEqual([
       "account_id uuid null",
+      "cancel_reason text null",
       "capitalized_amount_cents bigint not null default 0",
       "contracted_at date not null",
       "created_at timestamp with time zone not null default now()",
       "disbursed_at date null",
       "first_due_date date not null",
+      "fixed_installment_cents bigint null",
       "frequency_interval integer not null",
       "frequency_unit text not null",
       "grace_period_days integer not null",
       "id uuid not null",
+      "installment_amount_cents bigint null",
       "installment_count integer null",
+      "interest_base text null",
       "internal_notes text null",
       "late_fee_bps integer not null",
       "late_interest_monthly_bps integer not null",
@@ -106,7 +110,16 @@ describe("lending.loans (RFC-005 §4)", () => {
   );
 
   it("accepts an INTEREST_ONLY loan without installment_count", async () => {
-    expect((await add({ type: "INTEREST_ONLY", installment_count: null })).affectedRows).toBe(1);
+    expect(
+      (
+        await add({
+          type: "INTEREST_ONLY",
+          installment_count: null,
+          fixed_installment_cents: 60000,
+          interest_base: "BASE_DEBT",
+        })
+      ).affectedRows,
+    ).toBe(1);
   });
 
   it.each(["INSTALLMENT", "SINGLE_PAYMENT", "CUSTOM"])("requires installment_count in the type %s", async (type) => {
@@ -120,6 +133,7 @@ describe("lending.loans (RFC-005 §4)", () => {
     { field: "origin_type", value: "MIGRATION" },
     { field: "principal_cents", value: 0 },
     { field: "monthly_interest_rate_bps", value: -1 },
+    { field: "installment_amount_cents", value: 0 },
     { field: "installment_count", value: 0 },
     { field: "frequency_interval", value: 0 },
     { field: "capitalized_amount_cents", value: -1 },

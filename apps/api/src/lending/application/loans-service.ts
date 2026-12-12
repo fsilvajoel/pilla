@@ -1,17 +1,28 @@
 import { isDeepStrictEqual } from "node:util";
 import { Inject, Injectable } from "@nestjs/common";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
-import { bps, cents, daysBetween, generateSchedule, isoDate, type ScheduleInput } from "@pilla/finance";
+import {
+  AllocationError,
+  bps,
+  cents,
+  daysBetween,
+  dueOpenEndedInstallments,
+  generateSchedule,
+  isoDate,
+  type ScheduleInput,
+} from "@pilla/finance";
 import {
   loanActivatedV1,
   loanAmendedV1,
   loanAmendmentResponse,
+  loanCancellationResponse,
   loanDisbursementReversedV1,
   loanRenegotiatedV1,
   loanRenewedV1,
   loanWrittenOffV1,
   type ActivateLoanRequest,
   type AmendLoanRequest,
+  type CancelLoanRequest,
   type RenegotiateLoanRequest,
   type RenewLoanRequest,
   type CreateLoanRequest,
@@ -22,20 +33,23 @@ import {
   payoffQuoteResponse,
   type DefaultTermsResponse,
   type LoanAmendmentResponse,
+  type LoanCancellationResponse,
   type LoanDetailResponse,
   type LoanListResponse,
   type LoanStanding,
   type PayoffQuoteResponse,
+  type PrepaymentQuoteResponse,
   type UpdateDefaultTermsRequest,
   type UpdateLoanRequest,
   type WriteOffLoanRequest,
 } from "@pilla/schemas";
 import { ProblemException } from "../../core/http/problem-exception";
+import { amendedPricing, creationPricing } from "./loan-pricing";
 import type { RequestActor } from "../../core/public/actor";
 import { recordAudit, type AuditEntry } from "../../core/public/audit";
 import { newId } from "../../core/public/ids";
 import { DATABASE, type Database } from "../../db/database";
-import { confirmedAllocationsByLoan } from "../../payments/public/confirmed-allocations";
+import { confirmedAllocationsByLoan, confirmedPrepaymentsByLoan } from "../../payments/public/confirmed-allocations";
 import { loanPaymentActivity } from "../../payments/public/loan-payment-activity";
 import { findPersonNames, personExists } from "../../people/public/person-lookup";
 import { isActiveAccount } from "../../treasury/public/account-lookup";
@@ -50,7 +64,19 @@ import {
 } from "../infra/loan-repository";
 import type { DefaultTermsRow, InstallmentRow, LoanRow } from "../infra/schema";
 import { amendBlockOf, type LoanAmendBlock } from "../domain/loan-amendment";
+import { cancelBlockOf } from "../domain/loan-cancellation";
+import { cancelLoanPayments, paymentsToCancel } from "../../payments/public/cancel-loan-payments";
+import { ledgerEntriesOfLoan } from "../../treasury/public/loan-ledger-entries";
+import { CANCEL_BLOCK_DETAIL } from "./cancel-messages";
 import { AMEND_BLOCK_DETAIL } from "./amend-messages";
+import {
+  assertFixedCoversInterest,
+  isOpenEnded,
+  openEndedFactsOf,
+  openEndedTermsOf,
+  requireOpenEndedFields,
+} from "./open-ended";
+import { openEndedDetailOf, prepaymentQuoteOf } from "./open-ended-view";
 import { todayInBrasilia } from "./today";
 import { assessLoan, quotePayoff, rolloverFigures, type LoanAssessment } from "./loan-assessment";
 
@@ -66,6 +92,8 @@ export type LoanDraftResponse = {
   principalCents: number;
   monthlyInterestRateBps: number;
   installmentCount: number | null;
+  fixedInstallmentCents?: number;
+  interestBase?: string;
   frequency: { unit: string; interval: number };
   firstDueDate: string;
   contractedAt: string;
@@ -127,6 +155,8 @@ function toResponse(row: LoanRow): LoanDraftResponse {
     principalCents: row.principalCents,
     monthlyInterestRateBps: row.monthlyInterestRateBps,
     installmentCount: row.installmentCount,
+    ...(row.fixedInstallmentCents === null ? {} : { fixedInstallmentCents: row.fixedInstallmentCents }),
+    ...(row.interestBase === null ? {} : { interestBase: row.interestBase }),
     frequency: { unit: row.frequencyUnit, interval: row.frequencyInterval },
     firstDueDate: row.firstDueDate,
     contractedAt: row.contractedAt,
@@ -182,6 +212,72 @@ function assertInstallmentCountFits(type: string, installmentCount: number | nul
   }
 }
 
+/**
+ * Condições de "Juros mensais com reforço" depois da edição (RFC-006 §3.1): mescla o pedido com o contrato, confere
+ * os campos do tipo e a parcela fixa (RN-C21) e devolve o que gravar além do pedido (parcelas nulas, base e fixa).
+ */
+export function openEndedChangesOf(
+  current: LoanRow,
+  request: Pick<
+    UpdateLoanRequest,
+    | "type"
+    | "principalCents"
+    | "monthlyInterestRateBps"
+    | "installmentCount"
+    | "fixedInstallmentCents"
+    | "interestBase"
+    | "frequency"
+    | "firstDueDate"
+  >,
+): LoanDraftChanges {
+  const type = request.type ?? current.type;
+  const invalid = (field: string, message: string): ProblemException =>
+    new ProblemException("VALIDATION_FAILED", "Dados inválidos.", [{ field, message }]);
+  if (type !== "INTEREST_ONLY") {
+    if (request.fixedInstallmentCents !== undefined)
+      throw invalid("fixedInstallmentCents", "Só vale em juros mensais.");
+    if (request.interestBase !== undefined) throw invalid("interestBase", "Só vale em juros mensais.");
+    if ((request.installmentCount ?? current.installmentCount) === null) {
+      throw invalid("installmentCount", "Informe o número de parcelas.");
+    }
+    return current.type === "INTEREST_ONLY" ? { fixedInstallmentCents: null, interestBase: null } : {};
+  }
+  const fixedInstallmentCents = request.fixedInstallmentCents ?? current.fixedInstallmentCents;
+  const interestBase = request.interestBase ?? current.interestBase;
+  if (fixedInstallmentCents === null) throw invalid("fixedInstallmentCents", "Informe a parcela fixa.");
+  if (interestBase !== "CURRENT_BALANCE" && interestBase !== "BASE_DEBT") {
+    throw invalid("interestBase", "Informe a base dos juros.");
+  }
+  if (request.installmentCount !== undefined) throw invalid("installmentCount", "Juros mensais não têm prazo.");
+  assertFixedCoversInterest({
+    principalCents: request.principalCents ?? current.principalCents,
+    monthlyInterestRateBps: request.monthlyInterestRateBps ?? current.monthlyInterestRateBps,
+    frequencyUnit: request.frequency?.unit ?? current.frequencyUnit,
+    frequencyInterval: request.frequency?.interval ?? current.frequencyInterval,
+    firstDueDate: request.firstDueDate ?? current.firstDueDate,
+    roundingStepCents: current.roundingStepCents,
+    fixedInstallmentCents,
+    interestBase,
+  });
+  return { installmentCount: null, fixedInstallmentCents, interestBase };
+}
+
+/** Parcelas na ativação e na edição: só as já devidas em `today`; a 1ª em INTEREST_ONLY, o cronograma nas demais. */
+function initialInstallments(loan: LoanRow, disbursedAt: string, today: string): NewInstallmentRow[] {
+  const schedule = isOpenEnded(loan)
+    ? dueOpenEndedInstallments(openEndedTermsOf(loan, disbursedAt), openEndedFactsOf([], []), 0, isoDate(today))
+    : generateSchedule(scheduleInputOf(loan, disbursedAt));
+  return schedule.map((item) => ({
+    id: newId(),
+    loanId: loan.id,
+    number: item.number,
+    dueDate: item.dueDate,
+    principalCents: Number(item.principal),
+    interestCents: Number(item.interest),
+    totalCents: Number(item.total),
+  }));
+}
+
 /** Parcela como a auditoria da edição guarda (ADR-0022: o cronograma antigo só fica lá). */
 type AuditedInstallment = Pick<
   NewInstallmentRow,
@@ -213,12 +309,28 @@ async function amendBlockFor(
   });
 }
 
-function changesOf(request: UpdateLoanRequest): LoanDraftChanges {
-  const { frequency, ...rest } = request;
-  const defined = Object.fromEntries(Object.entries(rest).filter(([, value]) => value !== undefined));
+// Taxa, parcela e periodicidade têm regra própria em `changesOf` (preço junto, nunca um sem o outro).
+const PRICING_KEYS = ["monthlyInterestRateBps", "installmentAmountCents", "frequency"];
+
+function changesOf(request: UpdateLoanRequest, current: LoanRow): LoanDraftChanges {
+  const { frequency } = request;
+  const defined = Object.fromEntries(
+    Object.entries(request).filter(([key, value]) => value !== undefined && !PRICING_KEYS.includes(key)),
+  );
   return {
     ...defined,
     ...(frequency === undefined ? {} : { frequencyUnit: frequency.unit, frequencyInterval: frequency.interval }),
+    ...amendedPricing(
+      {
+        type: current.type,
+        principalCents: current.principalCents,
+        installmentCount: current.installmentCount,
+        frequency: frequencySchema.parse({ unit: current.frequencyUnit, interval: current.frequencyInterval }),
+        monthlyInterestRateBps: current.monthlyInterestRateBps,
+        installmentAmountCents: current.installmentAmountCents,
+      },
+      request,
+    ),
   };
 }
 
@@ -241,6 +353,8 @@ export class LoansService {
     if (terms === null) throw new ProblemException("INTERNAL_ERROR", "Condições padrão não cadastradas.");
     const now = new Date();
     const today = todayInBrasilia(now);
+    const pricing = creationPricing({ ...request, installmentCount: request.installmentCount ?? null });
+    const openEndedFields = createOpenEndedFields(request, pricing.monthlyInterestRateBps, terms.roundingStepCents);
     return loanRepository(this.db).inTransaction(async (store) => {
       const loanNumber = await store.nextLoanNumber(Number(today.slice(0, 4)));
       const row = await store.insert({
@@ -250,8 +364,9 @@ export class LoansService {
         type: request.type,
         status: "DRAFT",
         principalCents: request.principalCents,
-        monthlyInterestRateBps: request.monthlyInterestRateBps,
-        installmentCount: request.installmentCount,
+        ...pricing,
+        installmentCount: request.installmentCount ?? null,
+        ...openEndedFields,
         frequencyUnit: request.frequency.unit,
         frequencyInterval: request.frequency.interval,
         firstDueDate: request.firstDueDate,
@@ -276,7 +391,7 @@ export class LoansService {
   ): Promise<LoanDraftResponse> {
     return this.inDraft(actor, id, expectedVersion, "loan.updated", async (store, current) => {
       assertInstallmentCountFits(request.type ?? current.type, request.installmentCount ?? current.installmentCount);
-      return store.updateDraft(id, changesOf(request));
+      return store.updateDraft(id, { ...changesOf(request, current), ...openEndedChangesOf(current, request) });
     });
   }
 
@@ -312,7 +427,8 @@ export class LoansService {
       const { personId, disbursedAt, accountId, ...terms } = request;
       assertInstallmentCountFits(terms.type ?? current.type, terms.installmentCount ?? current.installmentCount);
       const changes: LoanAmendChanges = {
-        ...changesOf(terms),
+        ...changesOf(terms, current),
+        ...openEndedChangesOf(current, terms),
         ...(personId === undefined ? {} : { personId }),
         ...(disbursedAt === undefined ? {} : { disbursedAt }),
         ...(accountId === undefined ? {} : { accountId }),
@@ -327,17 +443,9 @@ export class LoansService {
           "O primeiro vencimento deve ser posterior ao desembolso.",
         );
       }
-      const schedule = generateSchedule(scheduleInputOf(amended, disbursed)).map((item) => ({
-        id: newId(),
-        loanId: id,
-        number: item.number,
-        dueDate: item.dueDate,
-        principalCents: Number(item.principal),
-        interestCents: Number(item.interest),
-        totalCents: Number(item.total),
-      }));
-      await store.replaceInstallments(id, schedule);
       const now = new Date();
+      const schedule = initialInstallments(amended, disbursed, todayInBrasilia(now));
+      await store.replaceInstallments(id, schedule);
       await store.audit({
         ...auditEntry(actor, "loan.amended", id, current, amended, now),
         before: { ...toResponse(current), installments: auditedInstallments(previousInstallments) },
@@ -391,6 +499,85 @@ export class LoansService {
     return this.inDraft(actor, id, expectedVersion, "loan.cancelled", (store) => store.cancel(id));
   }
 
+  /**
+   * Cancela contrato ativo ou quitado lançado por engano (ADR-0025), numa única transação com o contrato travado:
+   * estorna os pagamentos, devolve o desembolso ao Caixa (mesmo evento da edição, ADR-0022) e marca CANCELLED com o
+   * motivo. Nada é apagado. Cancelar de novo recusa com 422, sem outro estorno.
+   */
+  async cancelContract(
+    id: string,
+    expectedVersion: number | null,
+    request: CancelLoanRequest,
+    actor: RequestActor,
+  ): Promise<LoanDraftResponse> {
+    return loanRepository(this.db).inTransaction(async (store, tx) => {
+      const current = await store.findForUpdate(id);
+      if (current === null) throw new ProblemException("NOT_FOUND", NOT_FOUND_DETAIL);
+      if (expectedVersion === null || expectedVersion !== current.version) {
+        throw new ProblemException("VERSION_CONFLICT", "Versão desatualizada.");
+      }
+      const block = cancelBlockOf({
+        status: current.status,
+        originLoanId: current.originLoanId,
+        successorCount: await store.countSuccessors(id),
+      });
+      if (block !== null) throw new ProblemException("LOAN_NOT_CANCELLABLE", CANCEL_BLOCK_DETAIL[block]);
+      const now = new Date();
+      await cancelLoanPayments(tx, { loanId: id, reason: request.reason, actor, now });
+      const cancelled = await store.cancelContract(id, request.reason);
+      await store.audit({
+        ...auditEntry(actor, "loan.cancelled_contract", id, current, cancelled, now),
+        after: { ...toResponse(cancelled), reason: request.reason },
+      });
+      await store.outbox(
+        loanDisbursementReversedV1.parse({
+          id: newId(),
+          type: "LoanDisbursementReversed",
+          version: 1,
+          occurredAt: now.toISOString(),
+          aggregateId: id,
+          payload: {
+            loanId: id,
+            accountId: current.accountId,
+            principalCents: current.principalCents,
+            reversedAt: todayInBrasilia(now),
+          },
+        }),
+      );
+      return toResponse(cancelled);
+    });
+  }
+
+  /** Se o contrato pode ser cancelado e o que será estornado: pagamentos, lançamentos do Caixa e desembolso (ADR-0025). */
+  async cancellation(id: string): Promise<LoanCancellationResponse> {
+    const loan = await this.requireLoan(id);
+    const block = cancelBlockOf({
+      status: loan.status,
+      originLoanId: loan.originLoanId,
+      successorCount: await loanRepository(this.db).inTransaction((store) => store.countSuccessors(id)),
+    });
+    if (block !== null) {
+      return loanCancellationResponse.parse({
+        allowed: false,
+        block,
+        detail: CANCEL_BLOCK_DETAIL[block],
+        payments: [],
+        ledgerEntries: [],
+        disbursement: null,
+      });
+    }
+    const toReverse = await paymentsToCancel(this.db, id);
+    const confirmed = toReverse.filter((payment) => payment.status === "CONFIRMED").map((payment) => payment.id);
+    return loanCancellationResponse.parse({
+      allowed: true,
+      block: null,
+      detail: null,
+      payments: toReverse,
+      ledgerEntries: await ledgerEntriesOfLoan(this.db, id, confirmed),
+      disbursement: { accountId: loan.accountId, principalCents: loan.principalCents },
+    });
+  }
+
   // Ativa o DRAFT (E10-F04): parcelas pelo @pilla/finance, evento no outbox e, em renovação ou renegociação,
   // a origem passa a RENEWED/RENEGOTIATED na mesma transação (D8).
   async activate(
@@ -430,20 +617,10 @@ export class LoansService {
           { field: "accountId", message: "Informe a conta de desembolso." },
         ]);
       }
-      const schedule = generateSchedule(scheduleInputOf(current, request.disbursedAt));
       const now = new Date();
+      const schedule = initialInstallments(current, request.disbursedAt, todayInBrasilia(now));
       const activated = await store.activate(id, request.disbursedAt, accountId);
-      await store.insertInstallments(
-        schedule.map((item) => ({
-          id: newId(),
-          loanId: id,
-          number: item.number,
-          dueDate: item.dueDate,
-          principalCents: Number(item.principal),
-          interestCents: Number(item.interest),
-          totalCents: Number(item.total),
-        })),
-      );
+      if (schedule.length > 0) await store.insertInstallments(schedule);
       await store.audit(auditEntry(actor, "loan.activated", id, current, activated, now));
       await store.outbox(
         loanActivatedV1.parse({
@@ -490,6 +667,7 @@ export class LoansService {
     // Leituras fora da transação (o PGlite tem uma só conexão); a trava e as conferências ficam dentro.
     const installments = await this.installmentsOf(id);
     const allocations = await confirmedAllocationsByLoan(this.db, id);
+    const prepayments = await confirmedPrepaymentsByLoan(this.db, id);
     return loanRepository(this.db).inTransaction(async (store) => {
       const current = await store.findForUpdate(id);
       if (current === null) throw new ProblemException("NOT_FOUND", NOT_FOUND_DETAIL);
@@ -500,7 +678,7 @@ export class LoansService {
         throw new ProblemException("LOAN_NOT_ACTIVE", "Só contrato ativo pode ser baixado como perda.");
       }
       const now = new Date();
-      const figures = rolloverFigures(current, installments, allocations, isoDate(todayInBrasilia(now)));
+      const figures = rolloverFigures(current, installments, allocations, isoDate(todayInBrasilia(now)), prepayments);
       const written = await store.writeOff(id, request.reason);
       await store.audit(auditEntry(actor, "loan.written_off", id, current, written, now));
       await store.outbox(
@@ -576,7 +754,9 @@ export class LoansService {
       for (const loan of batch) {
         after = loan.loanNumber;
         const allocations = loan.status === "ACTIVE" ? await confirmedAllocationsByLoan(this.db, loan.id) : [];
-        const assessment = assessLoan(loan, installmentsByLoan.get(loan.id) ?? [], allocations, today);
+        const prepayments =
+          loan.status === "ACTIVE" && isOpenEnded(loan) ? await confirmedPrepaymentsByLoan(this.db, loan.id) : [];
+        const assessment = assessLoan(loan, installmentsByLoan.get(loan.id) ?? [], allocations, today, prepayments);
         if (params.standing === null || assessment.standing === params.standing) matches.push({ loan, assessment });
       }
     }
@@ -589,6 +769,7 @@ export class LoansService {
           id: loan.id,
           loanNumber: loan.loanNumber,
           personName: personNameOf(names, loan.personId),
+          type: loan.type,
           principalCents: loan.principalCents,
           outstandingCents: assessment.outstandingCents,
           status: loan.status,
@@ -606,7 +787,8 @@ export class LoansService {
     const loan = await this.requireLoan(id);
     const installments = await this.installmentsOf(id);
     const allocations = await confirmedAllocationsByLoan(this.db, id);
-    const assessment = assessLoan(loan, installments, allocations, isoDate(todayInBrasilia(new Date())));
+    const prepayments = await confirmedPrepaymentsByLoan(this.db, id);
+    const assessment = assessLoan(loan, installments, allocations, isoDate(todayInBrasilia(new Date())), prepayments);
     const names = await findPersonNames(this.db, [loan.personId]);
     return loanDetailResponse.parse({
       id: loan.id,
@@ -620,7 +802,10 @@ export class LoansService {
       standing: assessment.standing,
       principalCents: loan.principalCents,
       monthlyInterestRateBps: loan.monthlyInterestRateBps,
+      installmentAmountCents: loan.installmentAmountCents,
       installmentCount: loan.installmentCount,
+      fixedInstallmentCents: loan.fixedInstallmentCents,
+      interestBase: loan.interestBase,
       frequency: frequencySchema.parse({ unit: loan.frequencyUnit, interval: loan.frequencyInterval }),
       firstDueDate: loan.firstDueDate,
       contractedAt: loan.contractedAt,
@@ -632,9 +817,45 @@ export class LoansService {
       totalCents: assessment.totalCents,
       interestCents: assessment.interestCents,
       paidCents: assessment.paidCents,
+      discountCents: assessment.discountCents,
       outstandingCents: assessment.outstandingCents,
       installments: assessment.installments,
+      openEnded:
+        isOpenEnded(loan) && loan.status === "ACTIVE"
+          ? openEndedDetailOf({ loan, rows: installments, allocations, prepayments })
+          : null,
     });
+  }
+
+  /** Simula o reforço em `date` sem gravar nada (RFC-006 §3.10, RF-26). */
+  async prepaymentQuote(id: string, amountCents: number, date: string | undefined): Promise<PrepaymentQuoteResponse> {
+    const loan = await this.requireLoan(id);
+    if (loan.status !== "ACTIVE") {
+      throw new ProblemException("LOAN_NOT_ACTIVE", "Só contrato ativo tem simulação de reforço.");
+    }
+    if (!isOpenEnded(loan)) {
+      throw new ProblemException("PREPAYMENT_NOT_ALLOWED", "Reforço só existe em juros mensais.");
+    }
+    const day = date ?? todayInBrasilia(new Date());
+    if (daysBetween(isoDate(String(loan.disbursedAt)), isoDate(day)) < 0) {
+      throw new ProblemException("VALIDATION_FAILED", "Dados inválidos.", [
+        { field: "date", message: "A data não pode ser anterior ao desembolso." },
+      ]);
+    }
+    const state = {
+      loan,
+      rows: await this.installmentsOf(id),
+      allocations: await confirmedAllocationsByLoan(this.db, id),
+      prepayments: await confirmedPrepaymentsByLoan(this.db, id),
+    };
+    try {
+      return prepaymentQuoteOf(state, amountCents, isoDate(day));
+    } catch (error) {
+      if (error instanceof AllocationError && error.code === "PAYMENT_EXCEEDS_BALANCE") {
+        throw new ProblemException("PAYMENT_EXCEEDS_BALANCE", "O valor passa do saldo do contrato.");
+      }
+      throw error;
+    }
   }
 
   async payoffQuote(id: string, date: string): Promise<PayoffQuoteResponse> {
@@ -650,7 +871,11 @@ export class LoansService {
     }
     const installments = await this.installmentsOf(id);
     const allocations = await confirmedAllocationsByLoan(this.db, id);
-    return payoffQuoteResponse.parse({ date, ...quotePayoff(loan, installments, allocations, isoDate(date)) });
+    const prepayments = await confirmedPrepaymentsByLoan(this.db, id);
+    return payoffQuoteResponse.parse({
+      date,
+      ...quotePayoff(loan, installments, allocations, isoDate(date), prepayments),
+    });
   }
 
   // A origem só muda de status na ativação do novo contrato (D8); aqui nada é gravado nela, no ledger nem no outbox.
@@ -664,6 +889,10 @@ export class LoansService {
     if (origin.status !== "ACTIVE") {
       throw new ProblemException("LOAN_NOT_ACTIVE", "Só contrato ativo pode ser renovado ou renegociado.");
     }
+    // RN-C27: juros mensais não se renova (não há parcela para trocar), só se renegocia.
+    if (kind === "RENEWAL" && isOpenEnded(origin)) {
+      throw new ProblemException("RENEWAL_NOT_ALLOWED_FOR_TYPE", "Juros mensais não podem ser renovados; renegocie.");
+    }
     const now = new Date();
     const today = todayInBrasilia(now);
     const figures = rolloverFigures(
@@ -671,6 +900,7 @@ export class LoansService {
       await this.installmentsOf(id),
       await confirmedAllocationsByLoan(this.db, id),
       isoDate(today),
+      await confirmedPrepaymentsByLoan(this.db, id),
     );
     if (kind === "RENEWAL" && figures.overdueInterestCents + figures.lateChargesCents > 0) {
       throw new ProblemException(
@@ -678,12 +908,40 @@ export class LoansService {
         "Há juros ou encargos vencidos em aberto; pague-os ou renegocie.",
       );
     }
-    const type = origin.type === "SINGLE_PAYMENT" ? "SINGLE_PAYMENT" : "INSTALLMENT";
-    const installmentCount = request.installmentCount ?? origin.installmentCount;
-    if (installmentCount === null || (type === "SINGLE_PAYMENT" && installmentCount !== 1)) {
-      throw new ProblemException("VALIDATION_FAILED", "Dados inválidos.", [
-        { field: "installmentCount", message: "Informe um número de parcelas válido para o tipo do contrato." },
-      ]);
+    // RFC-006 §3.8: a renegociação aceita `type`; sem ele, juros mensais continua juros mensais e o resto segue a regra antiga.
+    const requested = "type" in request ? request.type : undefined;
+    const type =
+      requested ??
+      (isOpenEnded(origin) ? "INTEREST_ONLY" : origin.type === "SINGLE_PAYMENT" ? "SINGLE_PAYMENT" : "INSTALLMENT");
+    const rolloverTerms = {
+      monthlyInterestRateBps: request.monthlyInterestRateBps ?? origin.monthlyInterestRateBps,
+      frequencyUnit: request.frequency?.unit ?? origin.frequencyUnit,
+      frequencyInterval: request.frequency?.interval ?? origin.frequencyInterval,
+      principalCents: kind === "RENEWAL" ? figures.openPrincipalCents : figures.balanceCents,
+    };
+    let openEndedFields: LoanDraftChanges = { installmentCount: null };
+    if (type === "INTEREST_ONLY") {
+      const { fixedInstallmentCents, interestBase } = requireOpenEndedFields(
+        ("fixedInstallmentCents" in request ? request.fixedInstallmentCents : undefined) ??
+          origin.fixedInstallmentCents,
+        ("interestBase" in request ? request.interestBase : undefined) ?? origin.interestBase,
+      );
+      assertFixedCoversInterest({
+        ...rolloverTerms,
+        firstDueDate: request.firstDueDate,
+        roundingStepCents: origin.roundingStepCents,
+        fixedInstallmentCents,
+        interestBase,
+      });
+      openEndedFields = { installmentCount: null, fixedInstallmentCents, interestBase };
+    } else {
+      const installmentCount = request.installmentCount ?? origin.installmentCount;
+      if (installmentCount === null || (type === "SINGLE_PAYMENT" && installmentCount !== 1)) {
+        throw new ProblemException("VALIDATION_FAILED", "Dados inválidos.", [
+          { field: "installmentCount", message: "Informe um número de parcelas válido para o tipo do contrato." },
+        ]);
+      }
+      openEndedFields = { installmentCount };
     }
     const renewal = kind === "RENEWAL";
     return loanRepository(this.db).inTransaction(async (store) => {
@@ -693,11 +951,11 @@ export class LoansService {
         personId: origin.personId,
         type,
         status: "DRAFT",
-        principalCents: renewal ? figures.openPrincipalCents : figures.balanceCents,
-        monthlyInterestRateBps: request.monthlyInterestRateBps ?? origin.monthlyInterestRateBps,
-        installmentCount,
-        frequencyUnit: request.frequency?.unit ?? origin.frequencyUnit,
-        frequencyInterval: request.frequency?.interval ?? origin.frequencyInterval,
+        principalCents: rolloverTerms.principalCents,
+        monthlyInterestRateBps: rolloverTerms.monthlyInterestRateBps,
+        ...openEndedFields,
+        frequencyUnit: rolloverTerms.frequencyUnit,
+        frequencyInterval: rolloverTerms.frequencyInterval,
         firstDueDate: request.firstDueDate,
         contractedAt: today,
         originLoanId: origin.id,
@@ -763,6 +1021,8 @@ function scheduleInputOf(row: LoanRow, disbursedAt: string): ScheduleInput {
     },
     disbursementDate: isoDate(disbursedAt),
     roundingStep: cents(BigInt(row.roundingStepCents)),
+    // Contrato pela parcela: o valor fixo vale no lugar do arredondamento ao passo.
+    ...(row.installmentAmountCents === null ? {} : { installmentAmount: cents(BigInt(row.installmentAmountCents)) }),
   };
   if (row.type === "INSTALLMENT") {
     if (row.installmentCount === null) throw new ProblemException("INTERNAL_ERROR", "Contrato sem número de parcelas.");
@@ -805,4 +1065,28 @@ async function settleOrigin(
           payload: { loanId: origin.id, successorLoanId: successor.id },
         }),
   );
+}
+
+/** Campos de "Juros mensais com reforço" na criação (RFC-006 §3.1); o esquema já garante a presença deles. */
+function createOpenEndedFields(
+  request: CreateLoanRequest,
+  monthlyInterestRateBps: number,
+  roundingStepCents: number,
+): LoanDraftChanges {
+  if (request.type !== "INTEREST_ONLY") return {};
+  const { fixedInstallmentCents, interestBase } = requireOpenEndedFields(
+    request.fixedInstallmentCents,
+    request.interestBase,
+  );
+  assertFixedCoversInterest({
+    principalCents: request.principalCents,
+    monthlyInterestRateBps,
+    frequencyUnit: request.frequency.unit,
+    frequencyInterval: request.frequency.interval,
+    firstDueDate: request.firstDueDate,
+    roundingStepCents,
+    fixedInstallmentCents,
+    interestBase,
+  });
+  return { fixedInstallmentCents, interestBase };
 }

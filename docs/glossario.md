@@ -67,6 +67,7 @@ Fonte única dos nomes usados no código ([ADR-0012](adr/0012-idioma-codigo-ingl
 | Lembrete de pagamento | `PaymentReminder` | evento na agenda do cliente; não é mensagem ativa (ADR-0019) |
 | Canal do pagamento | `PaymentChannel`: `ADMIN` \| `PORTAL` | |
 | Reforço (amortização extra do principal) | `prepayment` | pagamento `PREPAYMENT` em juros mensais ([RFC-006](rfc/RFC-006-juros-mensais-com-reforco.md)) |
+| Valor da parcela informado | `installmentAmount` (`installmentAmountCents`) | contrato pela parcela (taxa OU parcela): total = parcela × n, juros = total − principal, taxa calculada ([DEC-E10-06](pendencias/DEC-E10-06.md)) |
 | Parcela fixa | `fixedInstallment` (`fixedInstallmentCents`) | juros mensais; congelada no contrato |
 | Principal não parcelado | `unscheduledPrincipal` | calculado: principal − parcelas gravadas − reforços |
 | Dívida base | `baseDebt` | calculado: principal não parcelado logo depois do último reforço (sem reforço: o principal); fixa entre reforços (base B) |

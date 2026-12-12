@@ -204,10 +204,14 @@ describe("POST /api/v1/loans (E10-F03, A1 to A4)", () => {
     expect((res.body as LoanBody).errors?.map((e) => e.field)).toEqual(["installmentCount"]);
   });
 
-  it("C6 (D10): INTEREST_ONLY is refused with VALIDATION_FAILED on type", async () => {
+  it("C6 (RFC-006): INTEREST_ONLY needs fixedInstallmentCents and interestBase and takes no installmentCount", async () => {
     const res = await admin.post("/api/v1/loans").send({ ...validBody, type: "INTEREST_ONLY" });
     expect(res.status).toBe(400);
-    expect((res.body as LoanBody).errors?.map((e) => e.field)).toEqual(["type"]);
+    expect((res.body as LoanBody).errors?.map((e) => e.field)).toEqual([
+      "installmentCount",
+      "fixedInstallmentCents",
+      "interestBase",
+    ]);
   });
 
   it("C7: numbers follow the yearly sequence, in the same transaction as the insert", async () => {

@@ -10,9 +10,11 @@ import {
   renewLoan,
   updateLoan,
   writeOffLoan,
+  cancelLoanContract,
 } from "@/lib/api/loans";
 import {
   checkActivateLoan,
+  checkCancelLoan,
   checkAmendLoan,
   checkCreateLoan,
   checkRenegotiateLoan,
@@ -20,6 +22,7 @@ import {
   checkUpdateLoan,
   checkWriteOffLoan,
   toAmendActionError,
+  toCancelContractError,
   toLoanActionError,
   type LoanActionResult,
 } from "@/components/loans/loan-actions";
@@ -132,5 +135,19 @@ export async function writeOffLoanAction(id: string, version: number, input: unk
     return { ok: true, id: loan.id };
   } catch (error) {
     return toLoanActionError(error);
+  }
+}
+
+/** Cancela o contrato por cadastro errado (ADR-0025): motivo obrigatório; estorna pagamentos e Caixa na API. */
+export async function cancelLoanContractAction(id: string, version: number, input: unknown): Promise<LoanActionResult> {
+  const check = checkCancelLoan(input);
+  if (!check.ok) return invalid(check.fieldErrors);
+  try {
+    const loan = await cancelLoanContract(id, version, check.data);
+    revalidatePath("/emprestimos");
+    revalidatePath(`/emprestimos/${id}`);
+    return { ok: true, id: loan.id };
+  } catch (error) {
+    return toCancelContractError(error);
   }
 }

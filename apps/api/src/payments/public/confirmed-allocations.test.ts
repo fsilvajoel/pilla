@@ -61,6 +61,8 @@ describe("payments public: confirmedAllocationsByLoan", () => {
         principalCents: 300,
         interestCents: 100,
         lateChargesCents: 20,
+        discountInterestCents: 0,
+        discountLateChargesCents: 0,
         payments: [{ paidAt: PAID_AT, principalCents: 300, interestCents: 100, lateChargesCents: 20 }],
       },
     ]);
@@ -95,6 +97,8 @@ describe("payments public: confirmedAllocationsByLoan", () => {
         principalCents: 400,
         interestCents: 120,
         lateChargesCents: 5,
+        discountInterestCents: 0,
+        discountLateChargesCents: 0,
         payments: [
           { paidAt: PAID_AT, principalCents: 300, interestCents: 100, lateChargesCents: 0 },
           { paidAt: PAID_AT, principalCents: 100, interestCents: 20, lateChargesCents: 5 },
@@ -105,6 +109,8 @@ describe("payments public: confirmedAllocationsByLoan", () => {
         principalCents: 200,
         interestCents: 40,
         lateChargesCents: 10,
+        discountInterestCents: 0,
+        discountLateChargesCents: 0,
         payments: [{ paidAt: PAID_AT, principalCents: 200, interestCents: 40, lateChargesCents: 10 }],
       },
     ]);
@@ -130,6 +136,8 @@ describe("payments public: confirmedAllocationsByLoan", () => {
         principalCents: 400,
         interestCents: 120,
         lateChargesCents: 5,
+        discountInterestCents: 0,
+        discountLateChargesCents: 0,
         payments: [
           { paidAt: "2026-11-10", principalCents: 300, interestCents: 100, lateChargesCents: 0 },
           { paidAt: "2026-11-20", principalCents: 100, interestCents: 20, lateChargesCents: 5 },
@@ -164,8 +172,36 @@ describe("payments public: confirmedAllocationsByLoan", () => {
         principalCents: 300,
         interestCents: 100,
         lateChargesCents: 20,
+        discountInterestCents: 0,
+        discountLateChargesCents: 0,
         payments: [{ paidAt: "2026-11-12", principalCents: 300, interestCents: 100, lateChargesCents: 20 }],
       },
     ]);
+  });
+});
+
+describe("payments public: discount allocations", () => {
+  it("D-13: a DISCOUNT row stays out of the cash sums and enters the discount sums and the history", async () => {
+    const paymentId = nextId();
+    await client.query(
+      `insert into payments.payments (id, loan_id, person_id, account_id, paid_at, amount_cents, method, channel, status, created_by, discount_cents, discount_reason)
+       values ($1, $2, $3, $4, $5, 1000, 'CASH', 'ADMIN', 'CONFIRMED', $6, 30, 'acordo')`,
+      [paymentId, LOAN_ID, PERSON_ID, ACCOUNT_ID, PAID_AT, USER_ID],
+    );
+    await client.query(
+      `insert into payments.payment_allocations
+         (id, payment_id, loan_id, installment_id, late_charges_cents, interest_cents, principal_cents, kind)
+       values ($1, $2, $3, $4, 0, 70, 900, 'PAYMENT'), ($5, $2, $3, $4, 10, 20, 0, 'DISCOUNT')`,
+      [nextId(), paymentId, LOAN_ID, INSTALLMENT_1, nextId()],
+    );
+    const result = await confirmedAllocationsByLoan(handle.db, LOAN_ID);
+    expect(result).toHaveLength(1);
+    expect(result[0]).toMatchObject({
+      principalCents: 900,
+      interestCents: 70,
+      lateChargesCents: 0,
+      discountInterestCents: 20,
+      discountLateChargesCents: 10,
+    });
   });
 });

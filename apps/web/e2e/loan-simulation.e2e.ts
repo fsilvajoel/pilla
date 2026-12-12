@@ -25,7 +25,7 @@ test("C10 (A4): /emprestimos/simular shows the RFC-004 §5 summary", async ({ pa
 test("C11 (A4): /emprestimos/simular shows the alert for a past first due date", async ({ page }) => {
   await simulate(page, "2000-01-14");
 
-  await expect(page.getByRole("main").getByRole("alert")).toHaveText("Confira os campos da simulação.");
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("deve ser posterior à data do desembolso");
   await expect(page.getByText("Total a receber")).toHaveCount(0);
   await expect(page.getByRole("table")).toHaveCount(0);
 });

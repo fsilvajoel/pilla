@@ -43,7 +43,12 @@ export const loans = lending.table(
     status: text("status").notNull(),
     principalCents: cents("principal_cents").notNull(),
     monthlyInterestRateBps: integer("monthly_interest_rate_bps").notNull(),
+    // Contrato feito pela parcela: valor fixo de cada parcela (a taxa acima é a calculada, só de referência).
+    installmentAmountCents: cents("installment_amount_cents"),
     installmentCount: integer("installment_count"),
+    // RFC-006 §3.12: só em INTEREST_ONLY (parcela fixa e base do juros: CURRENT_BALANCE ou BASE_DEBT).
+    fixedInstallmentCents: cents("fixed_installment_cents"),
+    interestBase: text("interest_base"),
     frequencyUnit: text("frequency_unit").notNull(),
     frequencyInterval: integer("frequency_interval").notNull(),
     firstDueDate: date("first_due_date").notNull(),
@@ -58,6 +63,8 @@ export const loans = lending.table(
     gracePeriodDays: integer("grace_period_days").notNull(),
     roundingStepCents: cents("rounding_step_cents").notNull(),
     writeOffReason: text("write_off_reason"),
+    // Motivo do cancelamento de contrato ativo (ADR-0025); a data é `status_changed_at`.
+    cancelReason: text("cancel_reason"),
     // Nunca exposto no portal do cliente (RFC-005 §4).
     internalNotes: text("internal_notes"),
     statusChangedAt: instant("status_changed_at").notNull().defaultNow(),
@@ -80,10 +87,18 @@ export const loans = lending.table(
     ),
     check("loans_principal_cents_check", sql`${t.principalCents} > 0`),
     check("loans_monthly_interest_rate_bps_check", sql`${t.monthlyInterestRateBps} >= 0`),
+    check(
+      "loans_installment_amount_cents_check",
+      sql`${t.installmentAmountCents} IS NULL OR ${t.installmentAmountCents} > 0`,
+    ),
     // Sem o IS NOT NULL, "NULL >= 1" vira NULL e o CHECK aceitaria contrato parcelado sem parcelas.
     check(
       "loans_installment_count_check",
       sql`(${t.installmentCount} IS NOT NULL AND ${t.installmentCount} >= 1) OR (${t.installmentCount} IS NULL AND ${t.type} = 'INTEREST_ONLY')`,
+    ),
+    check(
+      "loans_open_ended_check",
+      sql`(${t.type} = 'INTEREST_ONLY' AND ${t.fixedInstallmentCents} IS NOT NULL AND ${t.fixedInstallmentCents} > 0 AND ${t.interestBase} IN ('CURRENT_BALANCE', 'BASE_DEBT')) OR (${t.type} <> 'INTEREST_ONLY' AND ${t.fixedInstallmentCents} IS NULL AND ${t.interestBase} IS NULL)`,
     ),
     check("loans_frequency_unit_check", sql`${t.frequencyUnit} IN ('DAY', 'MONTH')`),
     check("loans_frequency_interval_check", sql`${t.frequencyInterval} >= 1`),
@@ -114,7 +129,10 @@ export const installments = lending.table(
     principalCents: cents("principal_cents").notNull(),
     interestCents: cents("interest_cents").notNull(),
     totalCents: cents("total_cents").notNull(),
-    createdAt: instant("created_at").notNull().defaultNow(),
+    // clock_timestamp(): ordena a parcela contra a confirmação de pagamento dentro da mesma transação (RFC-006 §3.13).
+    createdAt: instant("created_at")
+      .notNull()
+      .default(sql`clock_timestamp()`),
   },
   (t) => [
     unique("installments_loan_id_number_key").on(t.loanId, t.number),

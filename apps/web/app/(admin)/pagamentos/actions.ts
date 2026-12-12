@@ -10,8 +10,10 @@ import {
 import {
   toPaymentActionError,
   type PaymentRecordResult,
+  type PayoffQuoteActionResult,
   type PreviewActionResult,
 } from "@/components/payments/payment-actions";
+import { getPayoffQuote } from "@/lib/api/loans";
 import { confirmPayment, createPayment, previewAllocation, rejectPayment, reversePayment } from "@/lib/api/payments";
 
 const INVALID_MESSAGE = "Confira os campos do pagamento.";
@@ -41,6 +43,15 @@ export async function previewPaymentAction(input: unknown): Promise<PreviewActio
   if (!parsed.success) return invalid(parsed.error.issues);
   try {
     return { ok: true, data: await previewAllocation(parsed.data) };
+  } catch (error) {
+    return toPaymentActionError(error);
+  }
+}
+
+/** Cotação de quitação na data do pagamento: total e teto do desconto (RF-24, RN-D03). */
+export async function payoffQuoteAction(loanId: string, date: string): Promise<PayoffQuoteActionResult> {
+  try {
+    return { ok: true, data: await getPayoffQuote(loanId, date) };
   } catch (error) {
     return toPaymentActionError(error);
   }

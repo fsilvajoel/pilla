@@ -19,6 +19,9 @@ describe("new loan form", () => {
     amount: "5.000,00",
     monthlyRate: "6,33",
     installmentCount: "6",
+    type: "INSTALLMENT",
+    fixedInstallment: "",
+    interestBase: "CURRENT_BALANCE",
     frequency: "MONTHLY",
     firstDueDate: "2026-12-14",
     personId: "01936f8e-7b2c-7cde-8f00-000000000001",
@@ -44,7 +47,12 @@ describe("new loan form", () => {
     expect(newLoanFormDefaults(mockDefaultTerms)).toStrictEqual({
       amount: "",
       monthlyRate: "6,33",
+      pricing: "RATE",
+      installmentAmount: "",
       installmentCount: "",
+      type: "INSTALLMENT",
+      fixedInstallment: "",
+      interestBase: "CURRENT_BALANCE",
       frequency: "MONTHLY",
       firstDueDate: "",
       personId: "",
@@ -53,6 +61,32 @@ describe("new loan form", () => {
       gracePeriodDays: "0",
       internalNotes: "",
     });
+  });
+
+  it("by installment amount sends the amount and no rate", () => {
+    const noRate: Record<string, unknown> = { ...request };
+    delete noRate["monthlyInterestRateBps"];
+    expect(
+      toCreateLoanRequest({
+        ...example,
+        amount: "3.000,00",
+        pricing: "INSTALLMENT",
+        installmentAmount: "1.000,00",
+        installmentCount: "4",
+        firstDueDate: "2026-09-10",
+      }),
+    ).toStrictEqual({
+      ...noRate,
+      principalCents: 300000,
+      installmentAmountCents: 100000,
+      installmentCount: 4,
+      firstDueDate: "2026-09-10",
+    });
+  });
+
+  it("names the installment amount when the API-side validation fails on it", () => {
+    const error = new ZodError([{ code: "custom", path: ["installmentAmountCents"], message: "x" }]);
+    expect(describeNewLoanError(error)).toBe("Confira o valor da parcela.");
   });
 
   it("builds the RFC-004 example", () => {
@@ -110,5 +144,23 @@ describe("new loan form", () => {
     expect(describeNewLoanError(personError)).toBe("Confira o cliente.");
     expect(describeNewLoanError(new MoneyError("x"))).toMatch(/formato inválido/);
     expect(describeNewLoanError(new Error("x"))).toBe("Confira os campos do contrato.");
+  });
+
+  it("builds an interest-only loan with the chosen base", () => {
+    const open: NewLoanFormValues = {
+      ...example,
+      type: "INTEREST_ONLY",
+      installmentCount: "",
+      fixedInstallment: "600,00",
+      interestBase: "BASE_DEBT",
+    };
+    expect(toCreateLoanRequest(open)).toMatchObject({
+      type: "INTEREST_ONLY",
+      fixedInstallmentCents: 60000,
+      interestBase: "BASE_DEBT",
+    });
+    expect(toCreateLoanRequest({ ...open, interestBase: undefined })).toMatchObject({
+      interestBase: "CURRENT_BALANCE",
+    });
   });
 });

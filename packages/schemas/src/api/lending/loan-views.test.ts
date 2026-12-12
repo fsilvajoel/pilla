@@ -6,6 +6,7 @@ const item = {
   id,
   loanNumber: "2026-0012",
   personName: "Maria da Silva",
+  type: "INSTALLMENT",
   principalCents: 500000,
   outstandingCents: 460000,
   status: "ACTIVE",
@@ -25,6 +26,9 @@ const detail = {
   principalCents: 500000,
   monthlyInterestRateBps: 633,
   installmentCount: 6,
+  fixedInstallmentCents: null,
+  interestBase: null,
+  openEnded: null,
   frequency: { unit: "MONTH", interval: 1 },
   firstDueDate: "2026-12-14",
   contractedAt: "2026-11-14",
@@ -32,17 +36,34 @@ const detail = {
   lateFeeBps: 200,
   lateInterestMonthlyBps: 100,
   gracePeriodDays: 0,
+  installmentAmountCents: null,
   roundingStepCents: 500,
   totalCents: 690000,
   interestCents: 190000,
   paidCents: 230000,
+  discountCents: 0,
   outstandingCents: 460000,
   installments: [
-    { number: 1, dueDate: "2026-12-14", totalCents: 115000, paidCents: 115000, lateChargesCents: 0, status: "PAID" },
+    {
+      number: 1,
+      dueDate: "2026-12-14",
+      totalCents: 115000,
+      paidCents: 115000,
+      openCents: 0,
+      lateChargesCents: 0,
+      lateChargesPaidCents: 0,
+      lateChargesChargedCents: 0,
+      status: "PAID",
+    },
   ],
 };
 
 describe("loan views (E10-F05, A10)", () => {
+  it("accepts a fixed installment amount, in cents", () => {
+    expect(loanDetailResponse.safeParse({ ...detail, installmentAmountCents: 115000 }).success).toBe(true);
+    expect(loanDetailResponse.safeParse({ ...detail, installmentAmountCents: 0 }).success).toBe(false);
+  });
+
   it("C17 (A10): accepts a list page and a detail made of integers, with null outside ACTIVE", () => {
     const draft = { ...item, status: "DRAFT", standing: null, nextDueDate: null };
     expect(loanListResponse.safeParse({ items: [item, draft], nextCursor: null }).success).toBe(true);
