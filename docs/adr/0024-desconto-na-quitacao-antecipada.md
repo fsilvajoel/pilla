@@ -56,3 +56,8 @@ recorrer à baixa como perda, que mistura perdão com inadimplência.
 - **Desconto em %**: o pedido é em reais; o teto (juros + encargos) já protege o principal.
 - **Desconto em pagamento parcial**: abre a porta a abatimentos sem fim e complica o saldo das parcelas restantes.
 - **Abater do principal**: mistura perdão de capital com desconto; para isso existe a baixa (RN-C19).
+
+## Situação da implementação (12/12/2026)
+A decisão ainda não está implementada no worktree: as migrações `payments` terminam em `0004`, não há campos de
+desconto no schema de pagamentos e os schemas de cotação/prévia ainda recusam `discountCents`
+(`packages/schemas/src/api/lending/payoff-quote.test.ts` e `packages/schemas/src/api/payments/allocation-preview.test.ts`).

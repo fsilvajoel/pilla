@@ -27,6 +27,8 @@ Plano geral e decisões: [E17.md](../E17.md) (D2, D4, D5). Modelo: gráfico "Rec
 ## Dependências
 Nenhuma feature desta entrega. Usa `@pilla/finance` (`outstandingBalance`) e o repositório de parcelas do `lending`.
 
-## Estado do código
-`apps/api/src/lending/http/dashboard.controller.ts` já tem `GET today`; seguir o mesmo padrão de aplicação/consulta.
-Nenhum código desta feature existe ainda.
+## Estado verificado (12/12/2026)
+Implementada. Evidência: `apps/api/src/lending/http/dashboard.controller.ts`,
+`apps/api/src/lending/http/dashboard-forecast.http.test.ts`,
+`apps/web/lib/api/dashboard.ts` e `apps/web/lib/api/dashboard.test.ts`. O teste HTTP cobre a janela, soma e validação
+dos parâmetros; `pnpm verify` valida o conjunto da suíte. O E2E/manual visual do painel não faz parte deste plano.

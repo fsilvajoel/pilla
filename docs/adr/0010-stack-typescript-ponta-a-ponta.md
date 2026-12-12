@@ -24,6 +24,11 @@ PostgreSQL, Next.js, Tailwind e TypeScript já estão definidos. Falta o backend
 ## Alternativas consideradas
 Ver RFC-003 §3 e §5 (Python, Fastify puro, Prisma, Next.js como backend).
 
+## Situação da implementação (12/12/2026)
+O worktree contém `apps/api` e `apps/web`, mas ainda não contém `apps/worker`. O `OutboxPoller` executa dentro da API
+(`apps/api/src/core/infra/outbox-poller.ts`, registrado em `apps/api/src/app.module.ts`). Portanto, o worker e a escala
+independente descritos na decisão são arquitetura prevista, não processos atualmente implantados.
+
 ## Emenda 2026-11-15: tipagem forte em todo lugar possível
 Decisão do Joel: a tipagem forte vale em todo lugar possível, pela qualidade do produto.
 - Código que roda em Node (`apps/api`, futuro `apps/worker`) usa `@types/node` na versão do Node do projeto, assim APIs do runtime como `structuredClone` são checadas pelo compilador, em vez de contornadas.
