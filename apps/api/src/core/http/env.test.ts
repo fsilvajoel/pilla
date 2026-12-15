@@ -70,6 +70,11 @@ describe("readApiEnv: DATABASE_URL", () => {
     expect(read({ PILLA_API_PORT: "3000", DATABASE_URL: url }).databaseUrl).toBe(url);
   });
 
+  it("C5: preserva a query string de SSL da URL de banco gerenciado, sem alterá-la", () => {
+    const url = "postgresql://postgres.exemplo:senha%40x@db.exemplo.invalid:5432/postgres?sslmode=require";
+    expect(read({ PILLA_API_PORT: "3000", DATABASE_URL: url }).databaseUrl).toBe(url);
+  });
+
   it.each([
     "localhost:5432",
     "mysql://u:p@h:3306/db",
