@@ -1,21 +1,7 @@
 # Stack de staging/produção no Coolify (docs/dev/deploy.md). Imagens compiladas pelo GitHub Actions.
+# O banco é um PostgreSQL gerenciado (Supabase), não faz parte da stack.
 # Nenhuma porta é publicada no host: o proxy do Coolify alcança só o serviço web (porta 3000).
 services:
-  postgres:
-    image: postgres:17
-    restart: unless-stopped
-    environment:
-      POSTGRES_USER: ${POSTGRES_USER:?}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
-      POSTGRES_DB: ${POSTGRES_DB:?}
-    volumes:
-      - pgdata:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
-      interval: 5s
-      timeout: 3s
-      retries: 30
-
   api:
     image: ghcr.io/fsilvajoel/pilla-api:${IMAGE_TAG:?}
     pull_policy: always
@@ -25,13 +11,11 @@ services:
     cap_drop:
       - ALL
     environment:
-      # A senha entra numa URL: use só letras e números.
-      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      # PostgreSQL gerenciado (Supabase), fora desta stack: URL definida nas variáveis do Coolify, sem valor padrão.
+      # Precisa terminar em ?sslmode=require (docs/dev/deploy.md). Senha com caracteres especiais vai codificada na URL.
+      DATABASE_URL: ${DATABASE_URL:?}
       # IP do cliente via Cloudflare Tunnel (docs/dev/deploy.md): só vale se a aplicação for alcançável apenas por ele.
       PILLA_TRUST_CF_CONNECTING_IP: "true"
-    depends_on:
-      postgres:
-        condition: service_healthy
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/api/v1/health').then(r=>r.json()).then(b=>process.exit(b.database==='up'?0:1)).catch(()=>process.exit(1))"]
       interval: 10s
@@ -55,6 +39,3 @@ services:
     depends_on:
       api:
         condition: service_healthy
-
-volumes:
-  pgdata:
