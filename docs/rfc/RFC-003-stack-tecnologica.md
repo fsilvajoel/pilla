@@ -125,7 +125,7 @@ pilla/
 
 - `infra/docker-compose.yml` sobe somente PostgreSQL 17 para desenvolvimento; os testes unitários/de integração usam PGlite.
 - Configuração só por variáveis de ambiente (`.env` / `.env.example`), conforme CLAUDE.md.
-- Deploy atual: GitHub Actions publica imagens `api` e `web` no GHCR e aciona o Coolify; o compose de deploy contém `api`, `web` e PostgreSQL ([guia de deploy](../dev/deploy.md)). Não há container `worker`.
+- Deploy atual: GitHub Actions publica imagens `api` e `web` no GHCR e aciona o Coolify; o compose de deploy contém `api` e `web`, e o banco é o PostgreSQL gerenciado do Supabase ([guia de deploy](../dev/deploy.md)). Não há container `worker`.
 
 ## 5. Expansão: módulo de atendimento por WhatsApp
 

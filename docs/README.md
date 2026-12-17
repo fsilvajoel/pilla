@@ -69,6 +69,7 @@ Fluxo: **PRD** define a necessidade → **RFC** propõe a solução → as decis
 | [0023](adr/0023-parcelas-por-periodo-e-alocacao-sem-parcela.md) | Parcelas gravadas por período e alocação sem parcela (altera a 0018) | Aceito |
 | [0024](adr/0024-desconto-na-quitacao-antecipada.md) | Desconto na quitação antecipada (altera RN-C08 e RN-R05) | Aceito (09/12/2026) |
 | [0025](adr/0025-cancelamento-de-contrato.md) | Cancelamento de contrato com estorno no Caixa (altera a 0006 em RN-C06) | Proposto |
+| [0026](adr/0026-fila-de-jobs-para-lembretes.md) | Fila de jobs para lembretes de parcela vencendo | Proposto |
 
 ### Exploração
 - [EXP-001 — Validação do pagamento Pix e comprovante pelo portal](exploracao/EXP-001-validacao-pagamento-pix.md) · Exploração
