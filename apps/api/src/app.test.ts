@@ -57,7 +57,7 @@ describe("AppModule", () => {
     const okBody: unknown = ok.body;
     expect(ok.status).toBe(200);
     expect(healthResponseSchema.safeParse(okBody).success).toBe(true);
-    expect(okBody).toEqual({ status: "ok", database: "up" });
+    expect(okBody).toEqual({ status: "ok", database: "up", version: "0.0.0" });
 
     const missing = await request(await app.getUrl()).get("/health");
     const missingBody: unknown = missing.body;
@@ -77,7 +77,7 @@ describe("AppModule", () => {
     await app.listen(0, "127.0.0.1");
     const res = await request(await app.getUrl()).get("/api/v1/health");
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ status: "degraded", database: "down" });
+    expect(res.body).toEqual({ status: "degraded", database: "down", version: "0.0.0" });
   });
 });
 

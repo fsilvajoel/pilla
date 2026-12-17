@@ -29,4 +29,6 @@ Nenhuma (só APIs que já existem).
 ## Estado do código
 Existem `lib/api/dashboard.ts` (`getDashboardToday`), `lib/api/treasury.ts` (`getTreasurySummary`,
 `getAccountStatement`), `components/shared/admin-nav.tsx`, `components/treasury/summary-cards.tsx`,
-`components/alerts/installment-blocks.tsx`, `components/shared/status-badge.tsx`. Sem teste de tela nesta fase.
+`components/alerts/installment-blocks.tsx`, `components/shared/status-badge.tsx`. Implementada em
+`apps/web/app/(admin)/page.tsx`; os testes dos clientes de API estão em `apps/web/lib/api/dashboard.test.ts`.
+Sem teste de tela nesta fase, conforme ADR-0017.

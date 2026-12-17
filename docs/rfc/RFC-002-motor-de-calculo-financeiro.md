@@ -16,7 +16,7 @@ Especificar **uma única** biblioteca de cálculo (no M0) usada por simulação,
 
 ## 2. Convenções
 
-- Valores em **centavos inteiros**. Taxas em decimal com 4 casas (6,33% = `0.0633`).
+- Valores em **centavos inteiros**. Taxas em pontos-base inteiros (1 bp = 0,01%; 6,33% = `633`), conforme os tipos `Bps` de `packages/finance` e os campos da API/banco.
 - Arredondamento: **meio para cima** (half-up), apenas ao converter um resultado fracionário em centavos, uma vez por resultado.
 - **Arredondamento comercial** (RN-C03): `arred_passo(valor, passo)` = múltiplo de `passo` mais próximo (empate sobe); `passo` padrão = 500 centavos (R$ 5), vindo do contrato.
 - Mês comercial de 30 dias para mora *pro rata die*.

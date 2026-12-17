@@ -6,9 +6,9 @@
       "note": "plano.md escrito em 24/11; E2E sem código de produção novo"
     },
     "tests": {
-      "status": "done",
+      "status": "pending",
       "worker": "sonnet",
-      "note": "E2E escrito em 24/11 (modo PILLA_E2E_AUTH=1); A2 do plano sem E2E, ver docs/plano/E15-estado-pendencias.md"
+      "note": "E2E A1 escrito em 24/11 (modo PILLA_E2E_AUTH=1), execução não demonstrada por pnpm verify; A2 implementado em portal-access-card.tsx, mas sem teste automatizado. Cobertura dos critérios incompleta (12/12/2026)"
     },
     "implement": {
       "status": "done",
@@ -25,6 +25,10 @@
       "camadas": [
         "e2e"
       ]
+    },
+    {
+      "id": "A2",
+      "camadas": []
     }
   ],
   "tests": [],

@@ -18,4 +18,6 @@ Plano geral e decisões: [E17.md](../E17.md) (D3). Modelo: header de [`docs/estu
 E17-F03, E17-F04.
 
 ## Estado do código
-Nenhum. Header atual em `apps/web/components/shared/admin-shell.tsx`.
+Implementada. Busca da API em `apps/web/lib/api/search.ts`, lógica/clientes em
+`apps/web/lib/global-search.test.ts` e `apps/web/lib/api/search.test.ts`, ações em
+`apps/web/app/(admin)/search/actions.ts` e componente em `apps/web/components/shared/global-search.tsx`.

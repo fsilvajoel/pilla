@@ -16,7 +16,17 @@ banco do teste).
 ## Critérios de aceite
 
 - A1: o fluxo passa com a pilha real e sem erro no console; sem espera fixa; dados próprios.
-- A2: pessoa sem CPF mostra a chave desabilitada com "Cadastre o CPF para liberar o acesso.".
+- A2: pessoa sem CPF mostra a chave desabilitada com "Cadastre o CPF para liberar o acesso." (a chave de acesso é
+  implementada em `apps/web/components/people/portal-access-card.tsx`; este fluxo E2E não cria nem cobre uma pessoa
+  sem CPF. A cobertura visual/automatizada deste critério permanece aberta).
+
+## Estado verificado (12/12/2026)
+
+O fluxo A1 está implementado em `apps/web/e2e/portal-access.e2e.ts`: cria pessoa via API, ativa/desativa o acesso,
+confere a sessão do cliente e as duas ações de auditoria. O componente de `portal-access-card.tsx` implementa o texto
+e a condição sem CPF para A2. A existência dos arquivos não prova execução: `pnpm verify` não roda Playwright; A1
+precisa de execução E2E autenticada e A2 não tem cenário automatizado registrado. Não marcar o cartão integralmente
+validado até essas lacunas serem resolvidas.
 
 ## Dependências
 

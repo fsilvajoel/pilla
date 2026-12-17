@@ -28,4 +28,6 @@ Nenhuma feature desta entrega.
 
 ## Estado do código
 Implementada. O `people` guarda o CPF em claro com índice único; o `cpf_hash` (SHA-256) existe só no log do portal
-(`access`), por isso a busca por CPF é igualdade exata em `persons.cpf`.
+(`access`), por isso a busca por CPF é igualdade exata em `persons.cpf`. Evidência: `apps/api/src/core/http/search.controller.ts`,
+`apps/api/src/core/http/search.http.test.ts`, `apps/api/src/core/domain/search-results.test.ts` e
+`apps/web/lib/api/search.test.ts`; a busca no frontend é implementada em `apps/web/components/shared/global-search.tsx`.

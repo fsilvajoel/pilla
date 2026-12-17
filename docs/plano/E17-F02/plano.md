@@ -26,5 +26,8 @@ Plano geral e decisões: [E17.md](../E17.md) (D2, D4, D5). Modelo: bloco "Saúde
 ## Dependências
 Nenhuma feature desta entrega.
 
-## Estado do código
-Nenhum código desta feature existe. Reaproveitar o carregamento de contratos/parcelas usado por `GET /dashboard/today`.
+## Estado verificado (12/12/2026)
+Implementada. Evidência: `apps/api/src/lending/http/dashboard-portfolio.http.test.ts`,
+`apps/api/src/lending/http/dashboard.controller.ts` e `apps/web/lib/api/dashboard.test.ts`. O teste HTTP exercita a
+rota com banco; `pnpm verify` valida a suíte. A revisão visual do painel continua sem teste automatizado, conforme a
+exceção de frontend deste plano.

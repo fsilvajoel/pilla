@@ -18,7 +18,7 @@ Fluxo:
 3. abrir pela URL o `id` do contrato de B logado como A: "Não encontramos este contrato.";
 4. "Sair": volta a `/portal`; voltar pelo histórico a `/portal/contratos` exige entrar de novo;
 5. CPF inexistente e CPF de pessoa sem acesso mostram a **mesma** frase de erro;
-6. CA-09b: 30 CPFs diferentes passam e o 31º mostra a frase de "Muitas tentativas" (feito pela API para ser rápido,
+6. CA-09b: 10 CPFs diferentes passam e o 11º mostra a frase de "Muitas tentativas" (feito pela API para ser rápido,
    com um IP próprio do teste via cabeçalho que o deploy de teste confia; se não houver como fixar IP no E2E, essa etapa
    fica só nos testes HTTP da F02 e o E2E registra o motivo).
 
