@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { ThrottlerModule, type ThrottlerOptions } from "@nestjs/throttler";
+import { AdminUsersController } from "./http/admin-users.controller";
 import { AuthController } from "./http/auth.controller";
 import { LoginThrottlerGuard } from "./http/login-throttler.guard";
 import { PortalAccessController } from "./http/portal-access.controller";
@@ -11,7 +12,7 @@ const LOGIN_LIMIT: ThrottlerOptions = { ttl: 60_000, limit: 5 };
 // M6 Acesso (E14 D1): nenhum outro módulo importa este. O guard global é ligado como APP_GUARD no AppModule.
 @Module({
   imports: [ThrottlerModule.forRoot([LOGIN_LIMIT])],
-  controllers: [AuthController, PortalSessionController, PortalAccessController],
+  controllers: [AdminUsersController, AuthController, PortalSessionController, PortalAccessController],
   providers: [LoginThrottlerGuard],
 })
 export class AccessModule {

@@ -55,5 +55,9 @@ export function sessionRepository(db: Database) {
     async remove(id: string): Promise<void> {
       await db.delete(sessions).where(eq(sessions.id, id));
     },
+    /** Remove todas as sessões ADMIN de um administrador (encerramento de sessões ao desativar ou redefinir senha). */
+    async removeByAdminUserId(adminUserId: string): Promise<void> {
+      await db.delete(sessions).where(and(eq(sessions.role, "ADMIN"), eq(sessions.adminUserId, adminUserId)));
+    },
   };
 }

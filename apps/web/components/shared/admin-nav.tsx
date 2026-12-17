@@ -40,6 +40,7 @@ export const ADMIN_NAV_ITEMS: readonly NavItem[] = [
 export const ADMIN_TOOL_ITEMS: readonly NavItem[] = [
   { label: "Simular", href: "/emprestimos/simular", icon: Calculator },
   { label: "Configurações", href: "/configuracoes", icon: Settings },
+  { label: "Administradores", href: "/administradores", icon: Users },
   { label: "[Cliente] Meus empréstimos", href: "/portal", icon: ScrollText },
 ];
 
