@@ -15,7 +15,7 @@
 - **Banco:** PostgreSQL.
 - **Frontend:** Next.js + Tailwind CSS.
 - **Todo código JS é TypeScript** (modo `strict`).
-- **Backend:** Node **ou** Python, a decidir. Abaixo, a comparação e a recomendação.
+- **Backend:** Node.js + TypeScript, com NestJS (ADR-0010). A comparação abaixo registra a decisão e o contexto.
 
 ## 2. Critérios
 
@@ -25,7 +25,7 @@
 4. **Máximo reúso** (objetivo do projeto): uma única implementação de cálculo, validação e contratos de API.
 5. Convenções fortes, para que vários agentes produzam código consistente.
 6. Ecossistema de testes maduro.
-7. Prova de conceito de escalabilidade (API e worker escalando separados).
+7. Fronteiras de domínio verificáveis no monólito; a separação da API e do web em serviços de deploy não implica um worker independente.
 
 ## 3. Node × Python
 
@@ -42,7 +42,7 @@
 
 ### Recomendação: **Node + TypeScript** no núcleo
 
-O objetivo declarado é **reúso máximo e domínios claros**. Com TypeScript ponta a ponta, o motor de cálculo (RFC-002), os esquemas de validação e os tipos dos eventos são escritos **uma vez** e usados pela API, pelo worker e pelo Next.js. A única vantagem real do Python aqui (Decimal) é neutralizada pela ADR-0004 (centavos inteiros).
+O objetivo declarado é **reúso máximo e domínios claros**. Com TypeScript ponta a ponta, o motor de cálculo (RFC-002), os esquemas de validação e os tipos dos eventos são escritos **uma vez** e usados pela API e pelo Next.js. A única vantagem real do Python aqui (Decimal) é neutralizada pela ADR-0004 (centavos inteiros).
 
 A força do Python em dados não se perde: pela [ADR-0009](../adr/0009-funcionalidades-opcionais-como-modulos.md), o futuro **módulo de Score** pode ser um serviço Python separado consumindo eventos. Isso, aliás, é um bom estudo de arquitetura: extrair um módulo para outro serviço/linguagem sem tocar no núcleo.
 
@@ -54,12 +54,11 @@ A força do Python em dados não se perde: pela [ADR-0009](../adr/0009-funcional
 pilla/
 ├─ apps/
 │  ├─ api/          NestJS: módulos de domínio + HTTP (REST)
-│  │  └─ src/modules/{people,lending,payments,treasury,access}/
+│  │  └─ src/{people,lending,payments,treasury,access}/
 │  │       ├─ public/      interface exportada (serviços de comando/consulta, tipos)
 │  │       ├─ domain/      entidades e regras (sem framework)
 │  │       ├─ infra/       repositórios Drizzle, schema do módulo
 │  │       └─ http/        controllers
-│  ├─ worker/       mesmo código de módulos; entrypoint que roda outbox + rotinas
 │  └─ web/          Next.js (App Router) + Tailwind
 │       └─ app/{(admin),(portal)}/   dois layouts, mesmo app
 ├─ packages/
@@ -70,18 +69,18 @@ pilla/
 ```
 
 - Gerenciador: **pnpm workspaces** + **Turborepo** (build/test em cache, só o que mudou).
-- `api` e `worker` são **processos separados do mesmo código**: escalam de forma independente.
+- A API e o web são aplicações distintas; o processamento da outbox roda no processo da API. Não há app ou processo `worker` separado nesta implementação.
 
 ### 4.2 Backend
 
 | Item | Escolha | Por quê |
 |---|---|---|
-| Runtime | Node.js LTS | estável |
+| Runtime | Node.js 26 ou superior | requisito declarado no `package.json` e alinhado à imagem Node 26.13.1 |
 | Framework | **NestJS** | módulos e DI mapeiam direto para a ADR-0002; convenção forte para os agentes |
 | Validação | **Zod** (via `packages/schemas`) | mesmo esquema no front e no back; gera OpenAPI |
 | ORM/SQL | **Drizzle ORM** + drizzle-kit (migrações) | próximo do SQL, tipado, suporta schema por módulo e `SELECT … FOR UPDATE SKIP LOCKED` (outbox) |
 | Fronteiras | **dependency-cruiser** no CI | falha o build se um módulo importar o interior de outro |
-| Logs | pino (JSON) | estruturado; OpenTelemetry depois |
+| Logs | `Logger` do NestJS e utilitários de redação em `apps/api/src/log` | sem dependência de Pino |
 | API | REST + OpenAPI | simples, documentada automaticamente |
 
 ### 4.3 Banco (PostgreSQL)
@@ -90,8 +89,8 @@ pilla/
 - Sem FK entre schemas (ADR-0002); integridade via aplicação.
 - Dinheiro: `bigint` (centavos). Taxa: `integer` em escala 10⁻⁴ (6,33% = `633`); em TS, cálculo com `bigint` e arredondamento meio para cima, sem biblioteca decimal.
 - Datas de negócio: `date` (sem hora). Instantes: `timestamptz`.
-- **Outbox**: tabela `core.outbox`; o worker busca com `FOR UPDATE SKIP LOCKED`, o que permite **vários workers em paralelo** sem duplicar entrega. Tabela `core.processed_events` garante idempotência por consumidor.
-- Rotinas agendadas (ex.: `ParcelaVencida` diário): **pg-boss** (fila sobre o próprio PostgreSQL, sem Redis no MVP).
+- **Outbox**: tabela `core.outbox`; o `OutboxPoller` executa `dispatchOutbox` a cada dois segundos dentro da API, com tabela `core.processed_events` para idempotência por consumidor. Não há worker separado nem escala independente de consumidores implementada.
+- Não há fila `pg-boss` nem rotina diária de `ParcelaVencida` implementada no runtime atual.
 
 ### 4.4 Frontend
 
@@ -109,8 +108,7 @@ pilla/
 
 ### 4.6 Anexos
 
-- Armazenamento **S3-compatível**: **MinIO** no desenvolvimento, qualquer S3 em produção.
-- Upload/download por URL assinada de curta duração; banco guarda só metadados + hash.
+- O modelo prevê armazenamento **S3-compatível** e upload/download por URL assinada; o schema atual persiste metadados e hash, mas não há MinIO no compose local nem adaptador S3 implantado.
 
 ### 4.7 Qualidade
 
@@ -118,16 +116,16 @@ pilla/
 |---|---|
 | Unitário (cálculo, regras) | **Vitest**; casos da RFC-002 e CA do PRD obrigatórios |
 | Propriedades (somas sempre fecham) | fast-check |
-| Integração com banco real | **Testcontainers** (PostgreSQL) |
+| Testes de integração da API | **PGlite** em processo, com migrações aplicadas; não requer Testcontainers nem servidor PostgreSQL |
 | Ponta a ponta | **Playwright** (fluxos admin e portal) |
 | Arquitetura | dependency-cruiser |
-| CI | GitHub Actions: lint, typecheck, testes, regras de fronteira |
+| CI | GitHub Actions: `pnpm verify:static` e `pnpm test` em jobs paralelos; audit informativo; sem mutation/E2E |
 
 ### 4.8 Ambiente
 
-- `docker compose` com PostgreSQL e MinIO para desenvolvimento.
+- `infra/docker-compose.yml` sobe somente PostgreSQL 17 para desenvolvimento; os testes unitários/de integração usam PGlite.
 - Configuração só por variáveis de ambiente (`.env` / `.env.example`), conforme CLAUDE.md.
-- Deploy: definido depois (containers `api`, `worker`, `web`).
+- Deploy atual: GitHub Actions publica imagens `api` e `web` no GHCR e aciona o Coolify; o compose de deploy contém `api` e `web`, e o banco é o PostgreSQL gerenciado do Supabase ([guia de deploy](../dev/deploy.md)). Não há container `worker`.
 
 ## 5. Expansão: módulo de atendimento por WhatsApp
 
@@ -136,11 +134,11 @@ Requisito futuro (Joel): bot no WhatsApp para o cliente consultar o status, envi
 | Necessidade do bot | Em Node/TypeScript |
 |---|---|
 | Receber mensagens (webhooks da **WhatsApp Cloud API** oficial) | HTTP + I/O assíncrono é o ponto forte do Node; um controller NestJS a mais |
-| Responder rápido e aguentar muitas conversas simultâneas | event loop sem bloqueio; o processamento pesado vai para o worker via fila (pg-boss) |
+| Responder rápido e aguentar muitas conversas simultâneas | event loop sem bloqueio; se houver processamento assíncrono pesado, avaliar um worker/fila como evolução (não existe no MVP atual) |
 | Entender perguntas em linguagem natural | SDKs oficiais de LLM em TypeScript (Anthropic, OpenAI) e Vercel AI SDK, todos de primeira linha |
 | Ler o comprovante (imagem/PDF) e extrair valor, data, pagador e id da transação PIX | modelo de linguagem com visão e saída estruturada validada por **Zod** (o mesmo `packages/schemas`) |
 | Baixar a dívida | chama o comando público de M3 (`registrarPagamentoPendente`); confirmação automática é regra de M3 (RFC-001 §7) |
-| Mensagens ativas (lembrete de vencimento) | consumidor dos eventos `ParcelaVencida` no worker |
+| Mensagens ativas (lembrete de vencimento) | futuro consumidor do evento `ParcelaVencida`; o evento e o worker agendado ainda não estão implementados |
 | Conciliação futura com o banco (API PIX) | SDKs/HTTP comuns |
 
 Se algum dia surgir uma necessidade em que Python é muito melhor (ex.: modelo próprio de score ou de OCR), ela entra como **serviço separado consumindo eventos** (ADR-0009). O núcleo continua em Node.
@@ -158,6 +156,6 @@ Cuidado: usar só a **API oficial** do WhatsApp; bibliotecas não oficiais (que 
 - **NextAuth/Auth.js**: bom para OAuth; para acesso por CPF e login simples de ADMIN, implementação dedicada é mais simples e clara.
 - **Redis/BullMQ** para filas: componente extra desnecessário no MVP (pode entrar se o volume do WhatsApp exigir).
 
-## 7. Questões abertas
+## 7. Operação atual
 
-- Onde será o deploy (impacta só a fase final).
+O deploy de staging/produção usa GitHub Actions, GHCR e Coolify; os detalhes operacionais e as variáveis por ambiente estão em [docs/dev/deploy.md](../dev/deploy.md).

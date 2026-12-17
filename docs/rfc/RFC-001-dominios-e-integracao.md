@@ -62,7 +62,7 @@ Futuro: M5 Risco (Score), Cobrança, Relatórios → só ouvem eventos (ADR-0009
 
 ### M0 — tipos compartilhados
 - **Dinheiro**: inteiro em centavos + moeda (BRL) ([ADR-0004](../adr/0004-dinheiro-em-centavos.md)).
-- **Taxa**: decimal (4 casas) + periodicidade (`AO_MES`).
+- **Taxa**: pontos-base inteiros (1 bp = 0,01%; 6,33% = `633`) + periodicidade (`AO_MES`), como na API e no modelo físico.
 - **RegraVencimento**: `{primeiro_vencimento, unidade: DIA | MES, intervalo: n}` (ex.: a cada 7 dias, a cada 2 meses). Extensível para `DIAS_FIXOS([d1,d2])` no futuro.
 - **Taxa**: sempre **ao mês** (PRD RN-C02); proporcional ao intervalo das parcelas.
 - **Anexo**: id, nome, tipo MIME, tamanho, hash SHA-256, armazenamento, enviado_por, data.

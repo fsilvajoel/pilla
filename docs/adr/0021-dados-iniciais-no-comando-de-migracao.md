@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Status | Proposto |
+| Status | Proposto (implementação presente; aprovação formal não registrada) |
 | Data | 2026-12-08 |
 | Origem | Defeito em produção: 404 em `/configuracoes` e `/emprestimos/novo`; RF-40, [ADR-0006](0006-registros-imutaveis-e-auditoria.md) |
 
@@ -30,3 +30,9 @@ conta base `treasury.accounts` ("Conta principal") tinha o mesmo problema: só o
 ## Alternativas consideradas
 - **Migração SQL de dados**: faria todo banco de teste nascer com linhas, quebrando testes que esperam 404/tabela vazia.
 - **Comando `db:bootstrap` separado**: um passo a mais no boot, sem ganho; o `migrate.mts` já roda na subida.
+
+## Situação da implementação (12/12/2026)
+O código já executa esta proposta: `apps/api/scripts/migrate.mts` chama `seedInitialDefaultTerms` e `seedBaseAccount`, e
+`infra/deploy/Dockerfile` roda esse script antes de iniciar a API. O status permanece **Proposto** porque a revisão dos
+planos e documentos disponíveis não registra aprovação formal do Joel; a implementação não deve ser confundida com
+essa aprovação (ADR-0001).

@@ -187,7 +187,7 @@
 
 - Migrações com drizzle-kit, uma pasta por módulo, versionadas no git; **só para frente** (correção = nova migração).
 - Seeds de desenvolvimento com dados **fictícios** (RNF-02); um seed reproduz os exemplos do PRD (CA-01 a CA-12).
-- Testes de integração sobem um PostgreSQL real (Testcontainers) e rodam todas as migrações.
+- Testes de integração usam PGlite em processo e rodam todas as migrações, sem depender de um servidor PostgreSQL ou Testcontainers. O E2E, por outro lado, usa o PostgreSQL local configurado em `.env` ([roteiro local](../dev/testes-locais.md)).
 
 ## 9. Questões abertas
 

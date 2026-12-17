@@ -69,6 +69,13 @@ Decisão do Joel, endurece esta ADR nesta fase:
 - Regra que estaria no front e precisa de validação mora na API ou no zod, com teste lá.
 - Cartões enxutos: só o necessário para executar. Tela fecha com critérios objetivos mais revisão visual no navegador (rota abre, estados vazio/carregando/erro, sem erro no console).
 
+## Situação da implementação (12/12/2026)
+A emenda dispensa novos testes de tela/componente; não remove a suíte de regressão web já existente. Por exemplo,
+`apps/web/components/payment-form.test.tsx` e `loan-simulation.test.tsx` continuam no worktree; os planos atualizados
+de E11 registram que esses testes antigos só podem ser ajustados para permanecer verdes, não ampliados como cobertura
+de tela. O Playwright segue cobrindo os fluxos E2E. MSW/Prism foi citado como opção para uma fase futura, mas nenhum
+deles consta como dependência atual do web.
+
 ## Alternativas consideradas
 - Orval / openapi-typescript gerando tipos do OpenAPI — inverteria a fonte da verdade (RFC-004: OpenAPI sai do
   zod); `z.infer` já dá os tipos.

@@ -21,4 +21,7 @@ Plano geral e decisões: [E17.md](../E17.md) (D6). Modelo: [`docs/estudo/painel-
 E17-F01, E17-F02, E17-F04.
 
 ## Estado do código
-Nenhum. Conferir se `components/ui/chart.tsx` do shadcn já está instalado; se não, instalar pelo CLI do shadcn.
+Implementada. Evidência dos clientes de dados: `apps/web/lib/api/dashboard.ts` e
+`apps/web/lib/api/dashboard.test.ts`; componentes do painel em `apps/web/components/home/`. A página administrativa
+está em `apps/web/app/(admin)/page.tsx`. Não há teste automatizado de tela (ADR-0017); validar visualmente em 1280 px
+e 390 px continua sendo critério de aceite.

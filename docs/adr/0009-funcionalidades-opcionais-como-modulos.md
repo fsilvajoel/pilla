@@ -11,7 +11,7 @@ Score/risco, cobrança automática e relatórios são desejados, mas não entram
 
 ## Decisão
 - Funcionalidades opcionais são **módulos separados** que **só consomem eventos** e consultas públicas; não alteram dados de outros módulos.
-- Os módulos centrais já publicam os eventos que esses módulos precisarão (`ParcelaVencida`, `PagamentoConfirmado`, `ContratoQuitado`…), mesmo sem consumidor no MVP.
+- Os módulos centrais devem publicar os eventos que esses módulos precisarão (`ParcelaVencida`, `PagamentoConfirmado`, `ContratoQuitado`…), mesmo sem consumidor no MVP. No código atual, `PaymentConfirmed` e `LoanPaidOff` são gravados no outbox; `InstallmentOverdue` existe como schema de evento, mas ainda não tem produtor nem rotina diária.
 - Cada módulo opcional pode ser ligado/desligado por configuração (*feature flag*).
 - Primeiro candidato: **M5 Risco (Score)** — histórico append-only de pontos (pessoa, data, pontos, motivo, origem) com pesos parametrizáveis; no início apenas informa, não bloqueia.
 

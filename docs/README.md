@@ -47,7 +47,7 @@ Fluxo: **PRD** define a necessidade → **RFC** propõe a solução → as decis
 | [0001](adr/0001-registrar-decisoes-em-adr-rfc-prd.md) | Registrar decisões em PRD, RFC e ADR | Aceito |
 | [0002](adr/0002-monolito-modular.md) | Monólito modular com fronteiras de domínio | Aceito |
 | [0003](adr/0003-eventos-de-dominio-com-outbox.md) | Integração entre módulos por eventos de domínio com outbox | Aceito |
-| [0004](adr/0004-dinheiro-em-centavos.md) | Dinheiro em centavos inteiros; taxas em decimal | Aceito |
+| [0004](adr/0004-dinheiro-em-centavos.md) | Dinheiro em centavos inteiros; taxas em pontos-base inteiros | Aceito |
 | [0005](adr/0005-valores-derivados.md) | Valores derivados não são fonte da verdade | Aceito |
 | [0006](adr/0006-registros-imutaveis-e-auditoria.md) | Registros financeiros imutáveis e auditoria | Aceito |
 | [0007](adr/0007-controle-de-acesso-por-papeis.md) | Controle de acesso por papéis (ADMIN e CLIENTE) | Aceito |
@@ -69,6 +69,7 @@ Fluxo: **PRD** define a necessidade → **RFC** propõe a solução → as decis
 | [0023](adr/0023-parcelas-por-periodo-e-alocacao-sem-parcela.md) | Parcelas gravadas por período e alocação sem parcela (altera a 0018) | Aceito |
 | [0024](adr/0024-desconto-na-quitacao-antecipada.md) | Desconto na quitação antecipada (altera RN-C08 e RN-R05) | Aceito (09/12/2026) |
 | [0025](adr/0025-cancelamento-de-contrato.md) | Cancelamento de contrato com estorno no Caixa (altera a 0006 em RN-C06) | Proposto |
+| [0026](adr/0026-fila-de-jobs-para-lembretes.md) | Fila de jobs para lembretes de parcela vencendo | Proposto |
 
 ### Exploração
 - [EXP-001 — Validação do pagamento Pix e comprovante pelo portal](exploracao/EXP-001-validacao-pagamento-pix.md) · Exploração
