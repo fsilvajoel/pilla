@@ -45,6 +45,7 @@ describe("access.admin_users (RFC-005 §7)", () => {
   it("has the indexes of RFC-005 §7", async () => {
     expect(await indexesOf(client, "access", "admin_users")).toEqual([
       "CREATE UNIQUE INDEX admin_users_pkey ON access.admin_users USING btree (id)",
+      "CREATE UNIQUE INDEX admin_users_username_lower_unique ON access.admin_users USING btree (lower(username))",
       "CREATE UNIQUE INDEX admin_users_username_unique ON access.admin_users USING btree (username)",
     ]);
   });

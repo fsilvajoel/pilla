@@ -23,6 +23,7 @@ export * from "./api/access/admin-me";
 export * from "./api/access/portal-access";
 export * from "./api/access/portal-session";
 export * from "./api/access/portal-loans";
+export * from "./api/access/admin-users";
 export * from "./api/lending/activate-loan";
 export * from "./api/lending/amend-loan";
 export * from "./api/lending/cancel-loan";

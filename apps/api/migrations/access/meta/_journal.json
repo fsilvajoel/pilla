@@ -8,6 +8,13 @@
       "when": 1794870555843,
       "tag": "0000_access_schema",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797468435395,
+      "tag": "0001_admin_username_lower_idx",
+      "breakpoints": true
     }
   ]
 }

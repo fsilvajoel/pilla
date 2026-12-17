@@ -3,6 +3,15 @@ import type { z } from "zod";
 import { cpfSchema, loanNumberSchema, phoneSchema } from "../common";
 import { adminLoginRequest } from "./access/admin-login";
 import { adminMeResponse } from "./access/admin-me";
+import {
+  activateDeactivateRequest,
+  adminUserListQuery,
+  adminUserListResponse,
+  adminUserResponse,
+  createAdminUserRequest,
+  resetPasswordRequest,
+  updateAdminUserRequest,
+} from "./access/admin-users";
 import { portalAccessRequest, portalAccessResponse, setPortalAccessRequest } from "./access/portal-access";
 import {
   pixChargeRequest,
@@ -92,6 +101,14 @@ const addressInvalid = {
 const pixKey = { type: "EMAIL", value: "maria@example.com" };
 const pixKeyInvalid = { type: "ALEATORIA", value: " ", isPrimary: "yes" };
 // RFC-004 §5 (portal): contrato 2026-0012, 2 parcelas pagas, saldo 4.600,00.
+const adminUser = {
+  id: id(1),
+  username: "maria",
+  active: true,
+  createdAt: "2026-12-16T12:00:00.000Z",
+  lastLoginAt: null,
+  version: 1,
+};
 const listItem = {
   id: id(2),
   loanNumber: "2026-0012",
@@ -904,6 +921,50 @@ const cases: BodyCase[] = [
       rows: [{ lineNumber: 3, status: "REVIEW", reasons: ["SCHEDULE_MISMATCH"], personId: id(6), loanId: id(7) }],
     },
     invalid: { id: "x", createdAt: "ontem", totals: { rows: -1 }, rows: "x" },
+  },
+  // PRD-002: gerenciamento de administradores (RF-80 a RF-92).
+  {
+    name: "adminUserListQuery",
+    schema: adminUserListQuery,
+    body: {},
+    optional: { search: "maria", active: "true" },
+    invalid: { search: "   ", active: "sim" },
+  },
+  {
+    name: "createAdminUserRequest",
+    schema: createAdminUserRequest,
+    body: { username: "maria", password: "senha123" },
+    invalid: { username: "   ", password: "12345" },
+  },
+  {
+    name: "updateAdminUserRequest",
+    schema: updateAdminUserRequest,
+    body: { username: "maria", version: 1 },
+    invalid: { username: "", version: -1 },
+  },
+  {
+    name: "resetPasswordRequest",
+    schema: resetPasswordRequest,
+    body: { password: "senha123", version: 1 },
+    invalid: { password: "12345", version: 1.5 },
+  },
+  {
+    name: "activateDeactivateRequest",
+    schema: activateDeactivateRequest,
+    body: { version: 1 },
+    invalid: { version: "1" },
+  },
+  {
+    name: "adminUserResponse",
+    schema: adminUserResponse,
+    body: adminUser,
+    invalid: { id: "x", username: "", active: "yes", createdAt: "ontem", lastLoginAt: "ontem", version: -1 },
+  },
+  {
+    name: "adminUserListResponse",
+    schema: adminUserListResponse,
+    body: { items: [adminUser] },
+    invalid: { items: [{ ...adminUser, passwordHash: "x" }] },
   },
 ];
 
