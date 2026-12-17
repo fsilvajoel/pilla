@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 2,
+  "document": "adr",
+  "status": "approved",
+  "reviewer": "joel",
+  "hash": "bc0f90f588759c5ff0f3ffa3aec70ff70edfb3ac37756f55a276381aaa705712",
+  "decisions": [],
+  "open_questions": [],
+  "approved_at": "2026-11-21T16:28:26+00:00"
+}
