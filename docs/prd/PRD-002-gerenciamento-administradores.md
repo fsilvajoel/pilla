@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Status | Rascunho para validação |
+| Status | Aprovado |
 | Dono | Joel |
 | Criado | 2026-12-16 |
 | Relacionados | [PRD-001](PRD-001-mvp-gestao-emprestimos.md), [RFC-001](../rfc/RFC-001-dominios-e-integracao.md), [RFC-004](../rfc/RFC-004-api-e-eventos.md), [RFC-005](../rfc/RFC-005-modelo-fisico-banco.md), [ADR-0007](../adr/0007-controle-de-acesso-por-papeis.md), [ADR-0011](../adr/0011-autenticacao-cpf-senha-sessao.md), [ADR-0012](../adr/0012-idioma-codigo-ingles-docs-portugues.md) |
