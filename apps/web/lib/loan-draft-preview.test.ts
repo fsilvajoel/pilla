@@ -121,6 +121,32 @@ describe("preview: igualdade com generateSchedule do backend (RFC-008 §3.3)", (
 });
 
 describe("preview: casos específicos", () => {
+  it("pela parcela com taxa gravada diferente da implícita usa a taxa gravada, linha a linha", () => {
+    const base = byInstallment(300000, 100000, 4, MONTH_1);
+    const loan = makeLoan({ ...base, monthlyInterestRateBps: 900, firstDueDate: "2026-12-10" });
+    expect(loan.monthlyInterestRateBps).not.toBe(base.monthlyInterestRateBps);
+    const result = preview(loan, isoDate("2026-11-10"));
+    expect(result.kind).toBe("CLOSED");
+    if (result.kind !== "CLOSED") return;
+    expect(result.schedule).toEqual(generateSchedule(backendInputOf(loan, "2026-11-10")));
+    expect(result.monthlyRate).toBe(900n);
+  });
+
+  it("SINGLE_PAYMENT com taxa gravada gera uma linha igual ao generateSchedule", () => {
+    const loan = makeLoan({
+      type: "SINGLE_PAYMENT",
+      installmentCount: null,
+      monthlyInterestRateBps: 1250,
+      installmentAmountCents: null,
+    });
+    const result = preview(loan, isoDate("2026-11-14"));
+    expect(result.kind).toBe("CLOSED");
+    if (result.kind !== "CLOSED") return;
+    expect(result.schedule).toHaveLength(1);
+    expect(result.schedule).toEqual(generateSchedule(backendInputOf(loan, "2026-11-14")));
+    expect(result.monthlyRate).toBe(1250n);
+  });
+
   it("SINGLE_PAYMENT gera exatamente uma linha mesmo com installmentCount gravado diferente de 1", () => {
     const loan = makeLoan({ type: "SINGLE_PAYMENT", installmentCount: 3, monthlyInterestRateBps: 1000 });
     expect(buildPreviewInput(loan).installmentCount).toBe(1);

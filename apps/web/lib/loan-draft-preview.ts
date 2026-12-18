@@ -1,7 +1,15 @@
-import { bps, cents } from "@pilla/finance";
-import type { Bps, Cents, InterestBase, IsoDate, OpenEndedProjection, ScheduledInstallment } from "@pilla/finance";
+import { bps, cents, generateSchedule, isoDate } from "@pilla/finance";
+import type {
+  Bps,
+  Cents,
+  InterestBase,
+  IsoDate,
+  OpenEndedProjection,
+  ScheduleInput,
+  ScheduledInstallment,
+} from "@pilla/finance";
 import type { LoanDetailResponse, SimulateLoanRequest } from "@pilla/schemas";
-import { simulate, simulateOpenEnded } from "./simulation";
+import { simulateOpenEnded } from "./simulation";
 
 /** Resultado da prévia do contrato em rascunho (RFC-008 §3.1): cronograma fechado, sem prazo ou erro. */
 export type PreviewResult =
@@ -40,8 +48,27 @@ export function buildPreviewInput(loan: LoanDetailResponse): SimulateLoanRequest
 }
 
 /**
- * Prévia do contrato em rascunho (RFC-008 §3.1, PRD-003), no navegador e sem lançar: reusa `simulate` e
- * `simulateOpenEnded` com o passo de arredondamento do contrato. Se o 1º vencimento não for posterior ao
+ * Monta o `ScheduleInput` como `scheduleInputOf` do backend na ativação (RFC-008 §3.3): taxa gravada,
+ * `installmentAmount` quando existir, passo do contrato e tipo real (SINGLE_PAYMENT força uma parcela).
+ */
+export function buildScheduleInput(loan: LoanDetailResponse, disbursementDate: IsoDate): ScheduleInput {
+  const terms = {
+    principal: cents(BigInt(loan.principalCents)),
+    monthlyInterestRate: bps(BigInt(loan.monthlyInterestRateBps)),
+    firstDueDate: isoDate(loan.firstDueDate),
+    frequency: loan.frequency,
+    disbursementDate,
+    roundingStep: cents(BigInt(loan.roundingStepCents)),
+    ...(loan.installmentAmountCents === null ? {} : { installmentAmount: cents(BigInt(loan.installmentAmountCents)) }),
+  };
+  if (loan.type === "SINGLE_PAYMENT") return { ...terms, type: "SINGLE_PAYMENT" };
+  if (loan.installmentCount === null) throw new Error("installmentCount is required for a closed schedule");
+  return { ...terms, type: "INSTALLMENT", count: loan.installmentCount };
+}
+
+/**
+ * Prévia do contrato em rascunho (RFC-008 §3.1, PRD-003), no navegador e sem lançar: usa `generateSchedule`
+ * com o mesmo input da ativação e `simulateOpenEnded` para juros mensais. Se o 1º vencimento não for posterior ao
  * desembolso (RN-C04), ou se o motor falhar, devolve `ERROR` com mensagem em pt-BR.
  */
 export function preview(loan: LoanDetailResponse, disbursementDate: IsoDate): PreviewResult {
@@ -61,8 +88,17 @@ export function preview(loan: LoanDetailResponse, disbursementDate: IsoDate): Pr
         projections: result.projections,
       };
     }
-    const result = simulate(request, disbursementDate, roundingStep);
-    return { kind: "CLOSED", ...result };
+    const schedule = generateSchedule(buildScheduleInput(loan, disbursementDate));
+    const interest = cents(schedule.reduce((acc, line) => acc + line.interest, 0n));
+    const total = cents(schedule.reduce((acc, line) => acc + line.total, 0n));
+    return {
+      kind: "CLOSED",
+      interest,
+      total,
+      installmentAmount: cents(total / BigInt(schedule.length)),
+      monthlyRate: bps(BigInt(loan.monthlyInterestRateBps)),
+      schedule,
+    };
   } catch {
     // Erros do motor (DueDateError, ScheduleError etc.) não podem quebrar a tela.
     return { kind: "ERROR", message: "Não foi possível calcular a prévia com os dados deste contrato." };

@@ -105,7 +105,7 @@ export function LoanDraftPreview({ loan, disbursedAt }: LoanDraftPreviewProps): 
           columns={columns}
           rows={result.kind === "CLOSED" ? result.schedule : []}
           getRowKey={(i) => String(i.number)}
-          emptyText={result.kind === "ERROR" ? `Prévia indisponível: ${result.message}` : "Sem parcelas."}
+          emptyText={result.kind === "ERROR" ? "Prévia indisponível." : "Sem parcelas."}
         />
       )}
     </section>
