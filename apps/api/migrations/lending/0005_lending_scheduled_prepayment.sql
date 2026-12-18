@@ -1,0 +1,20 @@
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM "lending"."loans" WHERE "type" = 'INSTALLMENT_SCHEDULED_PREPAYMENT') THEN
+    RAISE EXCEPTION 'RFC-009: já existem contratos INSTALLMENT_SCHEDULED_PREPAYMENT sem os campos de reforço programado';
+  END IF;
+END $$;--> statement-breakpoint
+ALTER TABLE "lending"."loans" DROP CONSTRAINT "loans_open_ended_check";--> statement-breakpoint
+ALTER TABLE "lending"."loans" DROP CONSTRAINT "loans_type_check";--> statement-breakpoint
+ALTER TABLE "lending"."installments" ADD COLUMN "scheduled_prepayment_cents" bigint;--> statement-breakpoint
+ALTER TABLE "lending"."loans" ADD COLUMN "scheduled_prepayment_cents" bigint;--> statement-breakpoint
+ALTER TABLE "lending"."loans" ADD COLUMN "prepayment_every_periods" integer;--> statement-breakpoint
+ALTER TABLE "lending"."loans" ADD COLUMN "prepayment_positions" integer[];--> statement-breakpoint
+ALTER TABLE "lending"."loans" ADD COLUMN "equivalent_rate_bps" integer;--> statement-breakpoint
+ALTER TABLE "lending"."loans" ADD COLUMN "reference_rate_bps" integer;--> statement-breakpoint
+ALTER TABLE "lending"."installments" ADD CONSTRAINT "installments_scheduled_prepayment_cents_check" CHECK ("lending"."installments"."scheduled_prepayment_cents" IS NULL OR ("lending"."installments"."scheduled_prepayment_cents" > 0 AND "lending"."installments"."scheduled_prepayment_cents" <= "lending"."installments"."total_cents"));--> statement-breakpoint
+ALTER TABLE "lending"."loans" ADD CONSTRAINT "loans_type_fields_check" CHECK (("lending"."loans"."type" = 'INTEREST_ONLY' AND "lending"."loans"."fixed_installment_cents" IS NOT NULL AND "lending"."loans"."fixed_installment_cents" > 0 AND "lending"."loans"."interest_base" IN ('CURRENT_BALANCE', 'BASE_DEBT') AND "lending"."loans"."scheduled_prepayment_cents" IS NULL AND "lending"."loans"."prepayment_every_periods" IS NULL AND "lending"."loans"."prepayment_positions" IS NULL AND "lending"."loans"."equivalent_rate_bps" IS NULL AND "lending"."loans"."reference_rate_bps" IS NULL) OR ("lending"."loans"."type" = 'INSTALLMENT_SCHEDULED_PREPAYMENT' AND "lending"."loans"."fixed_installment_cents" IS NOT NULL AND "lending"."loans"."fixed_installment_cents" > 0 AND "lending"."loans"."installment_count" >= 1 AND "lending"."loans"."scheduled_prepayment_cents" IS NOT NULL AND "lending"."loans"."scheduled_prepayment_cents" > 0 AND "lending"."loans"."equivalent_rate_bps" IS NOT NULL AND "lending"."loans"."equivalent_rate_bps" >= 0 AND "lending"."loans"."interest_base" IS NULL AND "lending"."loans"."installment_amount_cents" IS NULL AND (("lending"."loans"."prepayment_every_periods" IS NOT NULL) <> ("lending"."loans"."prepayment_positions" IS NOT NULL))) OR ("lending"."loans"."type" NOT IN ('INTEREST_ONLY', 'INSTALLMENT_SCHEDULED_PREPAYMENT') AND "lending"."loans"."fixed_installment_cents" IS NULL AND "lending"."loans"."interest_base" IS NULL AND "lending"."loans"."scheduled_prepayment_cents" IS NULL AND "lending"."loans"."prepayment_every_periods" IS NULL AND "lending"."loans"."prepayment_positions" IS NULL AND "lending"."loans"."equivalent_rate_bps" IS NULL AND "lending"."loans"."reference_rate_bps" IS NULL));--> statement-breakpoint
+ALTER TABLE "lending"."loans" ADD CONSTRAINT "loans_prepayment_every_periods_check" CHECK ("lending"."loans"."prepayment_every_periods" IS NULL OR "lending"."loans"."prepayment_every_periods" >= 1);--> statement-breakpoint
+ALTER TABLE "lending"."loans" ADD CONSTRAINT "loans_prepayment_positions_check" CHECK ("lending"."loans"."prepayment_positions" IS NULL OR cardinality("lending"."loans"."prepayment_positions") >= 1);--> statement-breakpoint
+ALTER TABLE "lending"."loans" ADD CONSTRAINT "loans_reference_rate_bps_check" CHECK ("lending"."loans"."reference_rate_bps" IS NULL OR "lending"."loans"."reference_rate_bps" >= 0);--> statement-breakpoint
+ALTER TABLE "lending"."loans" ADD CONSTRAINT "loans_type_check" CHECK ("lending"."loans"."type" IN ('INSTALLMENT', 'SINGLE_PAYMENT', 'INTEREST_ONLY', 'INSTALLMENT_SCHEDULED_PREPAYMENT', 'CUSTOM'));

@@ -1,13 +1,16 @@
 import type { LoanAmendmentResponse, LoanDetailResponse } from "@pilla/schemas";
 import type { ReactElement, ReactNode } from "react";
 import Link from "next/link";
-import { cents, formatReais } from "@pilla/finance";
+import { bps, cents, formatReais } from "@pilla/finance";
 import { DataTable, type DataTableColumn } from "@/components/shared/data-table";
 import { PageHeader } from "@/components/shared/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { installmentStatusLabel, loanStandingLabel, loanStatusLabel } from "@/lib/labels";
 import { acceptsPayment } from "@/components/payments/payment-actions";
+import { scheduledPrepaymentDetailOf } from "@/lib/scheduled-prepayment-detail";
+import { scheduledPositionsOf } from "@/lib/simulation";
+import { equivalentRateText } from "./scheduled-prepayment-summary";
 import { canCancelContract, canEdit, canRollover, formatDateBr } from "./loan-actions";
 
 type Installment = LoanDetailResponse["installments"][number];
@@ -54,9 +57,16 @@ export function LoanDetailView({ loan, amendment = null, children }: LoanDetailV
   const editable = canEdit(loan.status) || amendment?.allowed === true;
   const isDraft = loan.status === "DRAFT";
   // Em rascunho os valores gravados são zerados; quem mostra juros, total e saldo é a prévia (RFC-008 §3.4).
+  const scheduled = scheduledPrepaymentDetailOf(loan);
+  const equivalentRateBps = scheduled?.equivalentRateBps ?? null;
   const summary = [
     { label: "Valor emprestado", value: money(loan.principalCents) },
-    { label: "Taxa ao mês", value: `${plain(loan.monthlyInterestRateBps)}%` },
+    scheduled === null
+      ? { label: "Taxa ao mês", value: `${plain(loan.monthlyInterestRateBps)}%` }
+      : {
+          label: "Taxa equivalente (somente leitura)",
+          value: equivalentRateText(bps(BigInt(equivalentRateBps ?? loan.monthlyInterestRateBps))),
+        },
     ...(isDraft
       ? []
       : [
@@ -151,6 +161,45 @@ export function LoanDetailView({ loan, amendment = null, children }: LoanDetailV
             Juros recebidos: {money(loan.openEnded.interestReceivedCents)} · reforços:{" "}
             {String(loan.openEnded.prepayments.length)}
           </p>
+        </section>
+      )}
+      {scheduled !== null && (
+        <section aria-label="Reforço programado" className="flex flex-col gap-2 rounded-lg border p-4">
+          <h2 className="text-lg font-semibold">Reforço programado</h2>
+          <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            <div>
+              <dt className="text-sm text-muted-foreground">Parcela fixa</dt>
+              <dd className="font-medium">{money(scheduled.terms.fixedInstallmentCents)}</dd>
+            </div>
+            <div>
+              <dt className="text-sm text-muted-foreground">Reforço</dt>
+              <dd className="font-medium">{money(scheduled.terms.scheduledPrepaymentCents)}</dd>
+            </div>
+            <div>
+              <dt className="text-sm text-muted-foreground">Periodicidade do reforço</dt>
+              <dd className="font-medium">
+                {scheduled.terms.prepaymentEveryPeriods === undefined
+                  ? `Meses ${scheduledPositionsOf(scheduled.terms).join(", ")}`
+                  : `A cada ${String(scheduled.terms.prepaymentEveryPeriods)} meses`}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-sm text-muted-foreground">Nº de parcelas</dt>
+              <dd className="font-medium">{String(scheduled.terms.installmentCount)}</dd>
+            </div>
+            {scheduled.referenceRateBps !== null && (
+              <div>
+                <dt className="text-sm text-muted-foreground">Taxa de referência</dt>
+                <dd className="font-medium">{`${plain(scheduled.referenceRateBps)}% a.m.`}</dd>
+              </div>
+            )}
+            {!isDraft && (
+              <div>
+                <dt className="text-sm text-muted-foreground">Juros implícitos (total − principal)</dt>
+                <dd className="font-medium">{money(loan.totalCents - loan.principalCents)}</dd>
+              </div>
+            )}
+          </dl>
         </section>
       )}
       {amendment !== null && !amendment.allowed && amendment.detail !== null && (

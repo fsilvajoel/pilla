@@ -5,6 +5,8 @@ import {
   isoDate,
   projectOpenEnded,
   firstPeriodInterest,
+  generateDueDates,
+  generateScheduleWithScheduledPrepayment,
   rateFromInstallment,
 } from "@pilla/finance";
 import type {
@@ -16,8 +18,10 @@ import type {
   OpenEndedProjection,
   OpenEndedTerms,
   ScheduledInstallment,
+  ScheduledPrepaymentRow,
 } from "@pilla/finance";
 import type { SimulateLoanRequest } from "@pilla/schemas";
+import { positionsFromEvery } from "./prepayment-positions";
 
 /** Periodicidades do esboço da tela (PRD-001 RF-10) com os exemplos da RN-C04. */
 export type FrequencyPreset = "WEEKLY" | "BIWEEKLY" | "MONTHLY" | "BIMONTHLY";
@@ -129,4 +133,98 @@ export function simulateOpenEnded(
       BASE_DEBT: projectOpenEnded(terms("BASE_DEBT"), facts, 1),
     },
   };
+}
+
+/** Linha do cronograma de "Parcelado com reforços programados": a do motor mais o vencimento. */
+export interface ScheduledPrepaymentLine extends ScheduledPrepaymentRow {
+  readonly dueDate: IsoDate;
+}
+
+/** Termos já em tipos do motor: o que a simulação e a prévia do rascunho calculam (RFC-009 §3.6). */
+export interface ScheduledPrepaymentTerms {
+  readonly principalCents: number;
+  readonly installmentCount: number;
+  readonly fixedInstallmentCents: number;
+  readonly scheduledPrepaymentCents: number;
+  /** "a cada N meses", como informado; exclusivo com `prepaymentPositions` */
+  readonly prepaymentEveryPeriods?: number | undefined;
+  readonly prepaymentPositions?: readonly number[] | undefined;
+  readonly frequency: Frequency;
+  readonly firstDueDate: string;
+}
+
+/** Resultado de "Parcelado com reforços programados": cronograma, juros implícitos e taxa equivalente (RN-CP03, RN-CP10). */
+export interface ScheduledPrepaymentSimulation {
+  readonly lines: readonly ScheduledPrepaymentLine[];
+  /** total − principal */
+  readonly interest: Cents;
+  readonly total: Cents;
+  /** taxa equivalente, somente leitura (juros ÷ (principal × n)) */
+  readonly equivalentRate: Bps;
+  readonly positions: readonly number[];
+}
+
+/**
+ * Posições dos reforços do contrato: a lista informada ou a derivada de "a cada N" (ADR-0005: a lista derivada
+ * nunca é gravada, só calculada aqui e no servidor).
+ */
+export function scheduledPositionsOf(terms: ScheduledPrepaymentTerms): readonly number[] {
+  if (terms.prepaymentPositions !== undefined) return [...terms.prepaymentPositions].sort((a, b) => a - b);
+  return positionsFromEvery(terms.prepaymentEveryPeriods ?? 0, terms.installmentCount);
+}
+
+/**
+ * Cronograma de "Parcelado com reforços programados" no navegador, sem gravar: chama a mesma
+ * `generateScheduleWithScheduledPrepayment` de `@pilla/finance` que o servidor usa, com as datas de
+ * `generateDueDates` (RFC-009 §3.5). Erros do motor (ScheduleError, DueDateError) sobem sem tratamento.
+ */
+export function simulateScheduledPrepaymentTerms(
+  terms: ScheduledPrepaymentTerms,
+  disbursementDate: IsoDate,
+): ScheduledPrepaymentSimulation {
+  const positions = scheduledPositionsOf(terms);
+  const schedule = generateScheduleWithScheduledPrepayment({
+    principal: cents(BigInt(terms.principalCents)),
+    fixedInstallmentCents: cents(BigInt(terms.fixedInstallmentCents)),
+    installmentCount: terms.installmentCount,
+    scheduledPrepaymentCents: cents(BigInt(terms.scheduledPrepaymentCents)),
+    prepaymentPositions: positions,
+  });
+  const dueDates = generateDueDates({
+    firstDueDate: isoDate(terms.firstDueDate),
+    frequency: terms.frequency,
+    count: terms.installmentCount,
+    disbursementDate,
+  });
+  const lines = schedule.rows.map((row, index): ScheduledPrepaymentLine => {
+    const dueDate = dueDates[index];
+    if (dueDate === undefined) throw new Error("due dates and schedule rows differ in length");
+    return { ...row, dueDate };
+  });
+  const total = cents(lines.reduce((acc, line) => acc + line.totalCents, 0n));
+  return { lines, interest: schedule.interestTotalCents, total, equivalentRate: schedule.equivalentRateBps, positions };
+}
+
+/** Simulação de "Parcelado com reforços programados" a partir do pedido validado (`toSimulateRequest`). */
+export function simulateScheduledPrepayment(
+  request: SimulateLoanRequest,
+  disbursementDate: IsoDate,
+): ScheduledPrepaymentSimulation {
+  const { installmentCount, fixedInstallmentCents, scheduledPrepaymentCents } = request;
+  if (installmentCount === undefined || fixedInstallmentCents === undefined || scheduledPrepaymentCents === undefined) {
+    throw new Error("installmentCount, fixedInstallmentCents and scheduledPrepaymentCents are required");
+  }
+  return simulateScheduledPrepaymentTerms(
+    {
+      principalCents: request.principalCents,
+      installmentCount,
+      fixedInstallmentCents,
+      scheduledPrepaymentCents,
+      prepaymentEveryPeriods: request.prepaymentEveryPeriods,
+      prepaymentPositions: request.prepaymentPositions,
+      frequency: request.frequency,
+      firstDueDate: request.firstDueDate,
+    },
+    disbursementDate,
+  );
 }

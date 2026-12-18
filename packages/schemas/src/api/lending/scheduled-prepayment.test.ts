@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createLoanRequest } from "./create-loan";
 import { scheduledPrepaymentCount, scheduledPrepaymentIssues } from "./scheduled-prepayment";
-import { simulateLoanRequest } from "./simulate-loan";
+import { scheduledPrepaymentLineSchema, simulateLoanRequest } from "./simulate-loan";
 
 // PRD-005 RF-201 / CA-CP-10. Dinheiro em centavos (inteiros do pacote).
 const base = {
@@ -100,5 +100,25 @@ describe("INSTALLMENT_SCHEDULED_PREPAYMENT requests", () => {
     expect(simulateLoanRequest.safeParse({ ...old, type: "SINGLE_PAYMENT", installmentCount: 1 }).success).toBe(true);
     const io = { ...old, type: "INTEREST_ONLY", installmentCount: undefined, fixedInstallmentCents: 100000 };
     expect(simulateLoanRequest.safeParse(io).success).toBe(true);
+  });
+});
+
+describe("scheduledPrepaymentLineSchema (RFC-009 §3.4)", () => {
+  const line = {
+    number: 2,
+    dueDate: "2027-01-20",
+    fixedCents: 200000,
+    prepaymentCents: 133000,
+    totalCents: 333000,
+    principalCents: 166666,
+    interestCents: 166334,
+  };
+
+  it("accepts a line whose total is the fixed installment plus the prepayment", () => {
+    expect(scheduledPrepaymentLineSchema.safeParse(line).success).toBe(true);
+  });
+
+  it("refuses a line whose total is not fixed + prepayment", () => {
+    expect(scheduledPrepaymentLineSchema.safeParse({ ...line, totalCents: 333001 }).success).toBe(false);
   });
 });

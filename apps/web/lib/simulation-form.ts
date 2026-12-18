@@ -1,8 +1,9 @@
 import { cents, formatReais, parseReais, rateFromInstallment } from "@pilla/finance";
-import { normalizeDecimalText, simulateLoanRequest } from "@pilla/schemas";
+import { normalizeDecimalText, scheduledPrepaymentIssues, simulateLoanRequest } from "@pilla/schemas";
 import type { SimulateLoanRequest } from "@pilla/schemas";
 import { frequencyOf } from "./simulation";
 import type { FrequencyPreset } from "./simulation";
+import { parsePositionsText } from "./prepayment-positions";
 
 /** Campos da tela de simulação como o ADMIN digita (esboço do PRD-001 RF-10). */
 export interface SimulationFormValues {
@@ -20,10 +21,26 @@ export interface SimulationFormValues {
   /** 1º vencimento "AAAA-MM-DD" (valor de um input type="date") */
   readonly firstDueDate: string;
   /** modalidade; sem ela, parcelado */
-  readonly type?: "INSTALLMENT" | "INTEREST_ONLY";
-  /** parcela fixa em reais, ex.: "600,00" (só em juros mensais com reforço) */
+  readonly type?: FormLoanType;
+  /** parcela fixa em reais, ex.: "600,00" (juros mensais com reforço e parcelado com reforços programados) */
   readonly fixedInstallment?: string;
+  /** valor do reforço programado em reais (só em parcelado com reforços programados, PRD-005) */
+  readonly prepaymentAmount?: string;
+  /** periodicidade do reforço: "a cada N meses" ou "meses específicos" */
+  readonly prepaymentMode?: PrepaymentMode;
+  /** N de "a cada N meses", ex.: "2" */
+  readonly prepaymentEvery?: string;
+  /** lista de "meses específicos", ex.: "2, 4, 6" */
+  readonly prepaymentPositions?: string;
+  /** taxa de referência em %, opcional e só para exibição (RN-CP10) */
+  readonly referenceRate?: string;
 }
+
+/** Modalidades que o formulário cria (SINGLE_PAYMENT só existe no motor, não na tela). */
+export type FormLoanType = "INSTALLMENT" | "INTEREST_ONLY" | "INSTALLMENT_SCHEDULED_PREPAYMENT";
+
+/** Como o reforço programado se repete: a cada N meses ou nos meses listados. */
+export type PrepaymentMode = "EVERY" | "POSITIONS";
 
 /** Contrato pela taxa ou pelo valor da parcela (total = parcela × n, juros = total − principal). */
 export type PricingMode = "RATE" | "INSTALLMENT";
@@ -55,6 +72,7 @@ function parseMonthlyRateBps(text: string): number {
  * do formato lança o erro de `parseReais` (MoneyError) ou do Zod (ZodError).
  */
 export function toSimulateRequest(values: SimulationFormValues): SimulateLoanRequest {
+  if (values.type === "INSTALLMENT_SCHEDULED_PREPAYMENT") return toScheduledPrepaymentRequest(values);
   const openEnded = values.type === "INTEREST_ONLY";
   return simulateLoanRequest.parse({
     type: openEnded ? "INTEREST_ONLY" : "INSTALLMENT",
@@ -78,6 +96,42 @@ export function toSimulateRequest(values: SimulationFormValues): SimulateLoanReq
 }
 
 /**
+ * Pedido da modalidade "Parcelado com reforços programados" (RFC-009 §3.6): sem taxa nem valor de parcela; a taxa
+ * equivalente é calculada. "A cada N meses" segue como informado (`prepaymentEveryPeriods`, ADR-0005); "meses
+ * específicos" vai em `prepaymentPositions`. As regras cruzadas de RF-201 viram `FormInputError` em pt-BR.
+ */
+function toScheduledPrepaymentRequest(values: SimulationFormValues): SimulateLoanRequest {
+  const installmentCount = parseInstallmentCount(values.installmentCount);
+  const mode = values.prepaymentMode ?? "EVERY";
+  const every = mode === "EVERY" ? parseInstallmentCount((values.prepaymentEvery ?? "").trim()) : undefined;
+  let positions: readonly number[] | undefined;
+  if (mode === "POSITIONS") {
+    const parsed = parsePositionsText(values.prepaymentPositions ?? "", installmentCount);
+    if (!parsed.ok) throw new FormInputError(parsed.message);
+    positions = parsed.positions;
+  }
+  const fields = {
+    principalCents: Number(parseReais(values.amount)),
+    installmentCount,
+    fixedInstallmentCents: Number(parseReais(values.fixedInstallment ?? "")),
+    scheduledPrepaymentCents: Number(parseReais(values.prepaymentAmount ?? "")),
+    ...(every === undefined ? {} : { prepaymentEveryPeriods: every }),
+    ...(positions === undefined ? {} : { prepaymentPositions: [...positions] }),
+  };
+  const issues = scheduledPrepaymentIssues(fields);
+  const [firstIssue] = issues;
+  if (firstIssue !== undefined) throw new FormInputError(firstIssue);
+  const reference = (values.referenceRate ?? "").trim();
+  return simulateLoanRequest.parse({
+    type: "INSTALLMENT_SCHEDULED_PREPAYMENT",
+    ...fields,
+    ...(reference === "" ? {} : { referenceRateBps: parseMonthlyRateBps(reference) }),
+    frequency: frequencyOf(values.frequency),
+    firstDueDate: values.firstDueDate,
+  });
+}
+
+/**
  * Põe os campos digitados de forma natural no formato que `toSimulateRequest` exige (DEF-013, DEF-021): valor e
  * taxa passam por `normalizeDecimalText` ("1000" vira "1000,00", "6" vira "6,00") e o nº de parcelas perde os
  * espaços das pontas. Usado pela simulação, pelo novo contrato e pela edição do rascunho, para as três telas
@@ -95,6 +149,12 @@ export function normalizeSimulationValues<T extends SimulationFormValues>(values
     ...(values.fixedInstallment === undefined
       ? {}
       : { fixedInstallment: normalizeDecimalText(values.fixedInstallment) }),
+    ...(values.prepaymentAmount === undefined
+      ? {}
+      : { prepaymentAmount: normalizeDecimalText(values.prepaymentAmount) }),
+    ...(values.referenceRate === undefined || values.referenceRate.trim() === ""
+      ? {}
+      : { referenceRate: normalizeDecimalText(values.referenceRate) }),
   };
 }
 
@@ -103,7 +163,7 @@ export function normalizeSimulationValues<T extends SimulationFormValues>(values
  * preenche. `null` quando o contrato vale pela taxa ou quando algum campo ainda não está válido (a tela só esconde).
  */
 export function impliedRateText(values: SimulationFormValues): string | null {
-  if (values.pricing !== "INSTALLMENT" || values.type === "INTEREST_ONLY") return null;
+  if (values.pricing !== "INSTALLMENT" || (values.type !== undefined && values.type !== "INSTALLMENT")) return null;
   try {
     const { amount, installmentAmount, installmentCount, frequency } = normalizeSimulationValues(values);
     const rate = rateFromInstallment(

@@ -19,6 +19,7 @@ const columns: readonly DataTableColumn<LoanListItem>[] = [
           {l.loanNumber}
         </Link>
         {l.type === "INTEREST_ONLY" && <Badge variant="secondary">Juros mensais</Badge>}
+        {l.type === "INSTALLMENT_SCHEDULED_PREPAYMENT" && <Badge variant="secondary">Reforços programados</Badge>}
       </span>
     ),
   },

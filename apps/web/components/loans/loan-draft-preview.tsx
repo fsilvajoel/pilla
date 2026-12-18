@@ -8,6 +8,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { preview } from "@/lib/loan-draft-preview";
 import { formatDateBr } from "./loan-actions";
+import { ScheduledPrepaymentSummary } from "./scheduled-prepayment-summary";
 
 const plain = (value: bigint): string => formatReais(cents(value));
 const money = (value: bigint): string => `R$ ${plain(value)}`;
@@ -47,19 +48,26 @@ export function LoanDraftPreview({ loan, disbursedAt }: LoanDraftPreviewProps): 
           { label: "Pago", value: money(0n) },
           { label: "Saldo devedor", value: money(result.total) },
         ]
-      : result.kind === "OPEN_ENDED"
+      : result.kind === "SCHEDULED_PREPAYMENT"
         ? [
-            { label: "Juros", value: "—" },
-            { label: "Total", value: "—" },
+            { label: "Juros", value: money(result.interest) },
+            { label: "Total", value: money(result.total) },
             { label: "Pago", value: money(0n) },
-            { label: "Saldo devedor", value: `${money(principal)} + juros mensais` },
+            { label: "Saldo devedor", value: money(result.total) },
           ]
-        : [
-            { label: "Juros", value: "—" },
-            { label: "Total", value: "—" },
-            { label: "Pago", value: money(0n) },
-            { label: "Saldo devedor", value: "—" },
-          ];
+        : result.kind === "OPEN_ENDED"
+          ? [
+              { label: "Juros", value: "—" },
+              { label: "Total", value: "—" },
+              { label: "Pago", value: money(0n) },
+              { label: "Saldo devedor", value: `${money(principal)} + juros mensais` },
+            ]
+          : [
+              { label: "Juros", value: "—" },
+              { label: "Total", value: "—" },
+              { label: "Pago", value: money(0n) },
+              { label: "Saldo devedor", value: "—" },
+            ];
 
   return (
     <section aria-label="Prévia do contrato" className="flex flex-col gap-4">
@@ -100,7 +108,17 @@ export function LoanDraftPreview({ loan, disbursedAt }: LoanDraftPreviewProps): 
           </div>
         </dl>
       )}
-      {result.kind !== "OPEN_ENDED" && (
+      {result.kind === "SCHEDULED_PREPAYMENT" && (
+        <ScheduledPrepaymentSummary
+          principal={cents(principal)}
+          result={result}
+          fixedInstallment={result.fixedInstallment}
+          prepayment={result.prepayment}
+          installmentCount={result.installmentCount}
+          referenceRate={result.referenceRate}
+        />
+      )}
+      {result.kind !== "OPEN_ENDED" && result.kind !== "SCHEDULED_PREPAYMENT" && (
         <DataTable
           columns={columns}
           rows={result.kind === "CLOSED" ? result.schedule : []}

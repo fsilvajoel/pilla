@@ -9,6 +9,7 @@ import {
   prepaymentQuoteQuery,
   renegotiateLoanRequest,
   renewLoanRequest,
+  simulateLoanRequest,
   updateLoanRequest,
   writeOffLoanRequest,
   type ActivateLoanRequest,
@@ -25,6 +26,8 @@ import {
   type PrepaymentQuoteResponse,
   type RenegotiateLoanRequest,
   type RenewLoanRequest,
+  type SimulateLoanRequest,
+  type SimulateLoanResponse,
   type UpdateLoanRequest,
   type WriteOffLoanRequest,
 } from "@pilla/schemas";
@@ -97,6 +100,14 @@ export class LoansController {
     @Query(new ZodValidationPipe<PrepaymentQuoteQuery>(prepaymentQuoteQuery)) query: PrepaymentQuoteQuery,
   ): Promise<PrepaymentQuoteResponse> {
     return this.service.prepaymentQuote(id, query.amountCents, query.date);
+  }
+
+  @Post("simulate")
+  @HttpCode(200)
+  simulate(
+    @Body(new ZodValidationPipe<SimulateLoanRequest>(simulateLoanRequest)) body: SimulateLoanRequest,
+  ): SimulateLoanResponse {
+    return this.service.simulate(body);
   }
 
   @Post()

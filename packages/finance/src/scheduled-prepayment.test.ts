@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { cents } from "./money";
 import { ScheduleError } from "./schedule";
-import { generateScheduleWithScheduledPrepayment } from "./scheduled-prepayment";
+import { generateScheduleWithScheduledPrepayment, normalizePrepaymentPositions } from "./scheduled-prepayment";
 
 const sum = (values: readonly bigint[]): bigint => values.reduce((a, b) => a + b, 0n);
 
@@ -96,5 +96,22 @@ describe("generateScheduleWithScheduledPrepayment", () => {
     expect(() => generateScheduleWithScheduledPrepayment({ ...base, fixedInstallmentCents: cents(40000n) })).toThrow(
       ScheduleError,
     );
+  });
+});
+
+describe("normalizePrepaymentPositions", () => {
+  it("lists the multiples of N up to the installment count", () => {
+    expect(normalizePrepaymentPositions(2, 6)).toEqual([2, 4, 6]);
+    expect(normalizePrepaymentPositions(4, 6)).toEqual([4]);
+    expect(normalizePrepaymentPositions(1, 3)).toEqual([1, 2, 3]);
+  });
+
+  it("returns an empty list when N is above the installment count", () => {
+    expect(normalizePrepaymentPositions(7, 6)).toEqual([]);
+  });
+
+  it("refuses a periodicity below 1 or not an integer", () => {
+    expect(() => normalizePrepaymentPositions(0, 6)).toThrow(ScheduleError);
+    expect(() => normalizePrepaymentPositions(1.5, 6)).toThrow(ScheduleError);
   });
 });

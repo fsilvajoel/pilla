@@ -1,13 +1,13 @@
 "use client";
 
-import { cents, formatReais, isoDate, ScheduleError } from "@pilla/finance";
-import type { Cents, IsoDate, ScheduledInstallment } from "@pilla/finance";
+import { bps, cents, formatReais, isoDate, ScheduleError } from "@pilla/finance";
+import type { Bps, Cents, IsoDate, ScheduledInstallment } from "@pilla/finance";
 import { useState } from "react";
 import type { JSX } from "react";
 import { useForm, useWatch } from "react-hook-form";
-import { simulate } from "@/lib/simulation";
-import type { SimulationResult } from "@/lib/simulation";
-import { impliedRateText, normalizeSimulationValues, toSimulateRequest } from "@/lib/simulation-form";
+import { simulate, simulateScheduledPrepayment } from "@/lib/simulation";
+import type { ScheduledPrepaymentSimulation, SimulationResult } from "@/lib/simulation";
+import { FormInputError, impliedRateText, normalizeSimulationValues, toSimulateRequest } from "@/lib/simulation-form";
 import type { SimulationFormValues } from "@/lib/simulation-form";
 import { validateRequiredDate, validateWholeNumber } from "@pilla/schemas";
 import { MoneyField, moneyRule } from "@/components/shared/money-field";
@@ -19,6 +19,14 @@ import type { DataTableColumn } from "@/components/shared/data-table";
 import { FrequencySelect } from "@/components/shared/frequency-select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  prepaymentEveryRule,
+  prepaymentPositionsRule,
+  referenceRateRule,
+  scheduledMoneyRule,
+  ScheduledPrepaymentFields,
+} from "@/components/loans/scheduled-prepayment-fields";
+import { ScheduledPrepaymentSummary } from "@/components/loans/scheduled-prepayment-summary";
 
 export interface LoanSimulationProps {
   /** data do desembolso usada no cálculo (RFC-002: o relógio vem de fora) */
@@ -34,7 +42,18 @@ type Outcome =
       /** contrato pela parcela: a taxa foi calculada, então o resumo a mostra */
       readonly byInstallment: boolean;
     }
+  | {
+      readonly kind: "scheduled";
+      readonly result: ScheduledPrepaymentSimulation;
+      readonly principal: Cents;
+      readonly fixedInstallment: Cents;
+      readonly prepayment: Cents;
+      readonly count: number;
+      readonly referenceRate: Bps | null;
+    }
   | { readonly kind: "invalid" }
+  /** regra do reforço programado que a tela explica em pt-BR (RF-201), ex.: total não passa do principal */
+  | { readonly kind: "message"; readonly text: string }
   /** 1º vencimento não posterior ao desembolso (RN-C04): a simulação sempre desembolsa hoje */
   | { readonly kind: "past-due"; readonly firstDueDate: IsoDate }
   /** pela parcela: as parcelas somadas não chegam ao valor emprestado */
@@ -48,6 +67,13 @@ const defaultValues: SimulationFormValues = {
   installmentCount: "",
   frequency: "MONTHLY",
   firstDueDate: "",
+  type: "INSTALLMENT",
+  fixedInstallment: "",
+  prepaymentAmount: "",
+  prepaymentMode: "EVERY",
+  prepaymentEvery: "",
+  prepaymentPositions: "",
+  referenceRate: "",
 };
 
 /** "AAAA-MM-DD" para "dd/mm/aaaa". */
@@ -84,6 +110,7 @@ export function LoanSimulation({ disbursementDate }: LoanSimulationProps): JSX.E
   } = useForm<SimulationFormValues>({ defaultValues, mode: "onTouched" });
   const firstDueDate = useWatch({ control, name: "firstDueDate" });
   const watched = useWatch({ control });
+  const scheduled = watched.type === "INSTALLMENT_SCHEDULED_PREPAYMENT";
   const [outcome, setOutcome] = useState<Outcome>({ kind: "idle" });
 
   const onSubmit = (values: SimulationFormValues): void => {
@@ -94,6 +121,18 @@ export function LoanSimulation({ disbursementDate }: LoanSimulationProps): JSX.E
         setOutcome({ kind: "past-due", firstDueDate: isoDate(request.firstDueDate) });
         return;
       }
+      if (request.type === "INSTALLMENT_SCHEDULED_PREPAYMENT") {
+        setOutcome({
+          kind: "scheduled",
+          result: simulateScheduledPrepayment(request, disbursementDate),
+          principal: cents(BigInt(request.principalCents)),
+          fixedInstallment: cents(BigInt(request.fixedInstallmentCents ?? 0)),
+          prepayment: cents(BigInt(request.scheduledPrepaymentCents ?? 0)),
+          count: request.installmentCount ?? 0,
+          referenceRate: request.referenceRateBps === undefined ? null : bps(BigInt(request.referenceRateBps)),
+        });
+        return;
+      }
       setOutcome({
         kind: "result",
         result: simulate(request, disbursementDate),
@@ -101,6 +140,10 @@ export function LoanSimulation({ disbursementDate }: LoanSimulationProps): JSX.E
         byInstallment: request.installmentAmountCents !== undefined,
       });
     } catch (error) {
+      if (values.type === "INSTALLMENT_SCHEDULED_PREPAYMENT" && error instanceof FormInputError) {
+        setOutcome({ kind: "message", text: error.message });
+        return;
+      }
       setOutcome({ kind: error instanceof ScheduleError ? "not-covering" : "invalid" });
     }
   };
@@ -123,20 +166,51 @@ export function LoanSimulation({ disbursementDate }: LoanSimulationProps): JSX.E
           {...register("amount", moneyRule)}
         />
 
-        <PricingFields
-          ids={{ mode: "simulation-pricing", rate: "simulation-rate", installmentAmount: "simulation-installment" }}
-          mode={watched.pricing}
-          pricingProps={register("pricing")}
-          rateProps={register("monthlyRate", pricingRateRule)}
-          amountProps={register("installmentAmount", pricingInstallmentRule)}
-          rateError={errors.monthlyRate?.message}
-          amountError={errors.installmentAmount?.message}
-          impliedRate={impliedRateText({ ...defaultValues, ...watched })}
-        />
+        <FormField id="simulation-type" label="Modalidade">
+          <select
+            className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm"
+            {...register("type")}
+          >
+            <option value="INSTALLMENT">Parcelado</option>
+            <option value="INSTALLMENT_SCHEDULED_PREPAYMENT">Parcelado com reforços programados</option>
+          </select>
+        </FormField>
+
+        {!scheduled && (
+          <PricingFields
+            ids={{ mode: "simulation-pricing", rate: "simulation-rate", installmentAmount: "simulation-installment" }}
+            mode={watched.pricing}
+            pricingProps={register("pricing")}
+            rateProps={register("monthlyRate", pricingRateRule)}
+            amountProps={register("installmentAmount", pricingInstallmentRule)}
+            rateError={errors.monthlyRate?.message}
+            amountError={errors.installmentAmount?.message}
+            impliedRate={impliedRateText({ ...defaultValues, ...watched })}
+          />
+        )}
 
         <FormField id="simulation-count" label="Nº de parcelas" error={errors.installmentCount?.message}>
           <Input inputMode="numeric" {...register("installmentCount", { validate: validateWholeNumber(1) })} />
         </FormField>
+
+        {scheduled && (
+          <ScheduledPrepaymentFields
+            idPrefix="simulation"
+            mode={watched.prepaymentMode}
+            fixedProps={register("fixedInstallment", scheduledMoneyRule)}
+            amountProps={register("prepaymentAmount", scheduledMoneyRule)}
+            modeProps={register("prepaymentMode")}
+            everyProps={register("prepaymentEvery", prepaymentEveryRule)}
+            positionsProps={register("prepaymentPositions", prepaymentPositionsRule)}
+            referenceProps={register("referenceRate", referenceRateRule)}
+            errors={{
+              fixed: errors.fixedInstallment?.message,
+              amount: errors.prepaymentAmount?.message,
+              every: errors.prepaymentEvery?.message,
+              positions: errors.prepaymentPositions?.message,
+            }}
+          />
+        )}
 
         <FormField id="simulation-frequency" label="Periodicidade">
           <FrequencySelect {...register("frequency")} />
@@ -158,6 +232,7 @@ export function LoanSimulation({ disbursementDate }: LoanSimulationProps): JSX.E
       </form>
 
       {outcome.kind === "invalid" && <p role="alert">Confira os campos da simulação.</p>}
+      {outcome.kind === "message" && <p role="alert">{outcome.text}</p>}
       {outcome.kind === "past-due" && (
         <p role="alert">
           {`O 1º vencimento (${formatDate(outcome.firstDueDate)}) deve ser posterior à data do desembolso, que na simulação é hoje (${formatDate(disbursementDate)}). Para um contrato antigo, use Novo contrato e informe a data do desembolso ao ativar.`}
@@ -165,6 +240,17 @@ export function LoanSimulation({ disbursementDate }: LoanSimulationProps): JSX.E
       )}
       {outcome.kind === "not-covering" && (
         <p role="alert">O valor das parcelas somadas não cobre o valor emprestado. Confira o valor da parcela.</p>
+      )}
+
+      {outcome.kind === "scheduled" && (
+        <ScheduledPrepaymentSummary
+          principal={outcome.principal}
+          result={outcome.result}
+          fixedInstallment={outcome.fixedInstallment}
+          prepayment={outcome.prepayment}
+          installmentCount={outcome.count}
+          referenceRate={outcome.referenceRate}
+        />
       )}
 
       {outcome.kind === "result" && (
