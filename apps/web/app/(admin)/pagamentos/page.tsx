@@ -1,7 +1,7 @@
 import { idSchema, paymentStatusSchema, type PaymentStatus } from "@pilla/schemas";
 import type { ReactElement } from "react";
 import Link from "next/link";
-import { PaymentFilters } from "@/components/payments/payment-filters";
+import { PaymentFilters, TODAS_SITUACOES } from "@/components/payments/payment-filters";
 import { PaymentsTable } from "@/components/payments/payments-table";
 import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
@@ -18,18 +18,21 @@ function first(value: string | string[] | undefined): string {
 /** Fila de conferência (RF-20 a RF-22): pendentes por padrão; filtros e cursor ficam na URL. */
 export default async function PagamentosPage({ searchParams }: PageProps): Promise<ReactElement> {
   const raw = await searchParams;
-  const parsedStatus = paymentStatusSchema.safeParse(first(raw.status));
-  const status: PaymentStatus = parsedStatus.success ? parsedStatus.data : "PENDING_REVIEW";
+  const rawStatus = first(raw.status);
+  const parsedStatus = paymentStatusSchema.safeParse(rawStatus);
+  const status: PaymentStatus | undefined =
+    rawStatus === TODAS_SITUACOES ? undefined : parsedStatus.success ? parsedStatus.data : "PENDING_REVIEW";
   const parsedLoan = idSchema.safeParse(first(raw.loanId));
   const loanId = parsedLoan.success ? parsedLoan.data : undefined;
   const cursor = first(raw.cursor);
 
-  const params: ListPaymentsParams = { status };
+  const params: ListPaymentsParams = {};
+  if (status !== undefined) params.status = status;
   if (loanId !== undefined) params.loanId = loanId;
   if (cursor) params.cursor = cursor;
   const { items, nextCursor } = await listPayments(params);
 
-  const next = new URLSearchParams({ status });
+  const next = new URLSearchParams({ status: status ?? TODAS_SITUACOES });
   if (loanId !== undefined) next.set("loanId", loanId);
   if (nextCursor) next.set("cursor", nextCursor);
 
