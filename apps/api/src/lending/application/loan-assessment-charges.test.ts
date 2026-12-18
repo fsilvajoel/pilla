@@ -22,6 +22,11 @@ const loan: LoanRow = {
   installmentCount: 4,
   fixedInstallmentCents: null,
   interestBase: null,
+  scheduledPrepaymentCents: null,
+  prepaymentEveryPeriods: null,
+  prepaymentPositions: null,
+  equivalentRateBps: null,
+  referenceRateBps: null,
   frequencyUnit: "MONTH",
   frequencyInterval: 1,
   firstDueDate: "2026-09-10",
@@ -51,6 +56,7 @@ const rows: InstallmentRow[] = DUES.map((dueDate, index) => ({
   principalCents: 75000,
   interestCents: 30000,
   totalCents: 105000,
+  scheduledPrepaymentCents: null,
   createdAt: STAMP,
 }));
 const terms = {

@@ -2,6 +2,7 @@ import { isDeepStrictEqual } from "node:util";
 import { Inject, Injectable } from "@nestjs/common";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import {
+  addDays,
   AllocationError,
   bps,
   cents,
@@ -31,6 +32,9 @@ import {
   loanListItemSchema,
   loanTypeSchema,
   payoffQuoteResponse,
+  simulateLoanResponse,
+  type SimulateLoanRequest,
+  type SimulateLoanResponse,
   type DefaultTermsResponse,
   type LoanAmendmentResponse,
   type LoanCancellationResponse,
@@ -77,6 +81,15 @@ import {
   requireOpenEndedFields,
 } from "./open-ended";
 import { openEndedDetailOf, prepaymentQuoteOf } from "./open-ended-view";
+import {
+  createScheduledFields,
+  isScheduledPrepayment,
+  scheduledChangesOf,
+  scheduledLinesOf,
+  scheduledTermsOfRequest,
+  scheduledTermsOfRow,
+  SCHEDULED_PREPAYMENT_TYPE,
+} from "./scheduled-prepayment";
 import { todayInBrasilia } from "./today";
 import { assessLoan, quotePayoff, rolloverFigures, type LoanAssessment } from "./loan-assessment";
 
@@ -94,6 +107,11 @@ export type LoanDraftResponse = {
   installmentCount: number | null;
   fixedInstallmentCents?: number;
   interestBase?: string;
+  scheduledPrepaymentCents?: number;
+  prepaymentEveryPeriods?: number;
+  prepaymentPositions?: number[];
+  equivalentRateBps?: number;
+  referenceRateBps?: number;
   frequency: { unit: string; interval: number };
   firstDueDate: string;
   contractedAt: string;
@@ -157,6 +175,11 @@ function toResponse(row: LoanRow): LoanDraftResponse {
     installmentCount: row.installmentCount,
     ...(row.fixedInstallmentCents === null ? {} : { fixedInstallmentCents: row.fixedInstallmentCents }),
     ...(row.interestBase === null ? {} : { interestBase: row.interestBase }),
+    ...(row.scheduledPrepaymentCents === null ? {} : { scheduledPrepaymentCents: row.scheduledPrepaymentCents }),
+    ...(row.prepaymentEveryPeriods === null ? {} : { prepaymentEveryPeriods: row.prepaymentEveryPeriods }),
+    ...(row.prepaymentPositions === null ? {} : { prepaymentPositions: row.prepaymentPositions }),
+    ...(row.equivalentRateBps === null ? {} : { equivalentRateBps: row.equivalentRateBps }),
+    ...(row.referenceRateBps === null ? {} : { referenceRateBps: row.referenceRateBps }),
     frequency: { unit: row.frequencyUnit, interval: row.frequencyInterval },
     firstDueDate: row.firstDueDate,
     contractedAt: row.contractedAt,
@@ -233,6 +256,10 @@ export function openEndedChangesOf(
   const type = request.type ?? current.type;
   const invalid = (field: string, message: string): ProblemException =>
     new ProblemException("VALIDATION_FAILED", "Dados inválidos.", [{ field, message }]);
+  if (type === SCHEDULED_PREPAYMENT_TYPE) {
+    // parcela fixa e demais campos são tratados em `scheduledChangesOf`; só solta a base de juros de INTEREST_ONLY
+    return current.type === "INTEREST_ONLY" ? { interestBase: null } : {};
+  }
   if (type !== "INTEREST_ONLY") {
     if (request.fixedInstallmentCents !== undefined)
       throw invalid("fixedInstallmentCents", "Só vale em juros mensais.");
@@ -264,6 +291,7 @@ export function openEndedChangesOf(
 
 /** Parcelas na ativação e na edição: só as já devidas em `today`; a 1ª em INTEREST_ONLY, o cronograma nas demais. */
 function initialInstallments(loan: LoanRow, disbursedAt: string, today: string): NewInstallmentRow[] {
+  if (isScheduledPrepayment(loan)) return scheduledInstallments(loan, disbursedAt);
   const schedule = isOpenEnded(loan)
     ? dueOpenEndedInstallments(openEndedTermsOf(loan, disbursedAt), openEndedFactsOf([], []), 0, isoDate(today))
     : generateSchedule(scheduleInputOf(loan, disbursedAt));
@@ -275,6 +303,31 @@ function initialInstallments(loan: LoanRow, disbursedAt: string, today: string):
     principalCents: Number(item.principal),
     interestCents: Number(item.interest),
     totalCents: Number(item.total),
+  }));
+}
+
+/**
+ * Parcelas de "parcela fixa + reforços programados" (RFC-009 §3.5): as N de uma vez, cada uma com o total do mês
+ * (fixo + reforço), principal e juros por RN-CP03. O reforço fica só em `scheduledPrepaymentCents` (rastreio).
+ */
+function scheduledInstallments(loan: LoanRow, disbursedAt: string): NewInstallmentRow[] {
+  const { lines } = scheduledLinesOf(scheduledTermsOfRow(loan), {
+    firstDueDate: loan.firstDueDate,
+    frequency: {
+      unit: loan.frequencyUnit === "DAY" ? "DAY" : "MONTH",
+      interval: loan.frequencyInterval,
+    },
+    disbursementDate: disbursedAt,
+  });
+  return lines.map((line) => ({
+    id: newId(),
+    loanId: loan.id,
+    number: line.number,
+    dueDate: line.dueDate,
+    principalCents: line.principalCents,
+    interestCents: line.interestCents,
+    totalCents: line.totalCents,
+    scheduledPrepaymentCents: line.prepaymentCents > 0 ? line.prepaymentCents : null,
   }));
 }
 
@@ -314,23 +367,27 @@ const PRICING_KEYS = ["monthlyInterestRateBps", "installmentAmountCents", "frequ
 
 function changesOf(request: UpdateLoanRequest, current: LoanRow): LoanDraftChanges {
   const { frequency } = request;
+  const scheduledType = (request.type ?? current.type) === SCHEDULED_PREPAYMENT_TYPE;
   const defined = Object.fromEntries(
     Object.entries(request).filter(([key, value]) => value !== undefined && !PRICING_KEYS.includes(key)),
   );
   return {
     ...defined,
     ...(frequency === undefined ? {} : { frequencyUnit: frequency.unit, frequencyInterval: frequency.interval }),
-    ...amendedPricing(
-      {
-        type: current.type,
-        principalCents: current.principalCents,
-        installmentCount: current.installmentCount,
-        frequency: frequencySchema.parse({ unit: current.frequencyUnit, interval: current.frequencyInterval }),
-        monthlyInterestRateBps: current.monthlyInterestRateBps,
-        installmentAmountCents: current.installmentAmountCents,
-      },
-      request,
-    ),
+    // o preço da modalidade com reforços programados vem de `scheduledChangesOf` (taxa equivalente)
+    ...(scheduledType
+      ? {}
+      : amendedPricing(
+          {
+            type: current.type,
+            principalCents: current.principalCents,
+            installmentCount: current.installmentCount,
+            frequency: frequencySchema.parse({ unit: current.frequencyUnit, interval: current.frequencyInterval }),
+            monthlyInterestRateBps: current.monthlyInterestRateBps,
+            installmentAmountCents: current.installmentAmountCents,
+          },
+          request,
+        )),
   };
 }
 
@@ -353,8 +410,12 @@ export class LoansService {
     if (terms === null) throw new ProblemException("INTERNAL_ERROR", "Condições padrão não cadastradas.");
     const now = new Date();
     const today = todayInBrasilia(now);
-    const pricing = creationPricing({ ...request, installmentCount: request.installmentCount ?? null });
-    const openEndedFields = createOpenEndedFields(request, pricing.monthlyInterestRateBps, terms.roundingStepCents);
+    const scheduled = request.type === SCHEDULED_PREPAYMENT_TYPE ? scheduledTermsOfRequest(request) : undefined;
+    const pricing = creationPricing({ ...request, installmentCount: request.installmentCount ?? null, scheduled });
+    const openEndedFields =
+      scheduled === undefined
+        ? createOpenEndedFields(request, pricing.monthlyInterestRateBps, terms.roundingStepCents)
+        : createScheduledFields(request, scheduled);
     return loanRepository(this.db).inTransaction(async (store) => {
       const loanNumber = await store.nextLoanNumber(Number(today.slice(0, 4)));
       const row = await store.insert({
@@ -391,7 +452,11 @@ export class LoansService {
   ): Promise<LoanDraftResponse> {
     return this.inDraft(actor, id, expectedVersion, "loan.updated", async (store, current) => {
       assertInstallmentCountFits(request.type ?? current.type, request.installmentCount ?? current.installmentCount);
-      return store.updateDraft(id, { ...changesOf(request, current), ...openEndedChangesOf(current, request) });
+      return store.updateDraft(id, {
+        ...changesOf(request, current),
+        ...scheduledChangesOf(current, request),
+        ...openEndedChangesOf(current, request),
+      });
     });
   }
 
@@ -424,6 +489,13 @@ export class LoansService {
       // só entra depois da edição (ADR-0022).
       const block = await amendBlockFor(store, tx, current);
       if (block !== null) throw new ProblemException("LOAN_NOT_EDITABLE", AMEND_BLOCK_DETAIL[block]);
+      // RN-CP07 (RFC-009 §3.5): contrato com reforços programados ativo não se edita; renegocia-se.
+      if (isScheduledPrepayment(current) || request.type === SCHEDULED_PREPAYMENT_TYPE) {
+        throw new ProblemException(
+          "LOAN_NOT_EDITABLE",
+          "Contrato com reforços programados não pode ser editado depois de ativo. Renegocie o contrato.",
+        );
+      }
       const { personId, disbursedAt, accountId, ...terms } = request;
       assertInstallmentCountFits(terms.type ?? current.type, terms.installmentCount ?? current.installmentCount);
       const changes: LoanAmendChanges = {
@@ -783,6 +855,48 @@ export class LoansService {
     };
   }
 
+  /**
+   * POST /loans/simulate (RFC-009 §3.5): calcula sem gravar. Por ora só a modalidade com reforços programados é
+   * simulada no servidor; as demais são prévia do navegador (RFC-008).
+   */
+  simulate(request: SimulateLoanRequest): SimulateLoanResponse {
+    if (request.type !== SCHEDULED_PREPAYMENT_TYPE) {
+      throw new ProblemException("VALIDATION_FAILED", "Dados inválidos.", [
+        { field: "type", message: "Simulação no servidor só existe para parcelado com reforços programados." },
+      ]);
+    }
+    const terms = scheduledTermsOfRequest(request);
+    const { lines, schedule } = scheduledLinesOf(terms, {
+      firstDueDate: request.firstDueDate,
+      frequency: request.frequency,
+      // sem desembolso na simulação: o dia anterior ao 1º vencimento satisfaz a regra "vencimento depois do desembolso",
+      // que só vale de verdade na ativação (e deixa a simulação independente da data de hoje)
+      disbursementDate: addDays(isoDate(request.firstDueDate), -1),
+    });
+    const totalCents = lines.reduce((sum, line) => sum + line.totalCents, 0);
+    const interestTotalCents = Number(schedule.interestTotalCents);
+    return simulateLoanResponse.parse({
+      interestCents: interestTotalCents,
+      totalCents,
+      installmentAmountCents: terms.fixedInstallmentCents,
+      periodRateBps: Number(schedule.equivalentRateBps),
+      schedule: lines.map((line) => ({
+        number: line.number,
+        dueDate: line.dueDate,
+        principalCents: line.principalCents,
+        interestCents: line.interestCents,
+        totalCents: line.totalCents,
+      })),
+      openEnded: null,
+      scheduledPrepayment: {
+        lines,
+        interestTotalCents,
+        equivalentRateBps: Number(schedule.equivalentRateBps),
+        totalCents,
+      },
+    });
+  }
+
   async detail(id: string): Promise<LoanDetailResponse> {
     const loan = await this.requireLoan(id);
     const installments = await this.installmentsOf(id);
@@ -806,6 +920,11 @@ export class LoansService {
       installmentCount: loan.installmentCount,
       fixedInstallmentCents: loan.fixedInstallmentCents,
       interestBase: loan.interestBase,
+      scheduledPrepaymentCents: loan.scheduledPrepaymentCents,
+      prepaymentEveryPeriods: loan.prepaymentEveryPeriods,
+      prepaymentPositions: loan.prepaymentPositions,
+      equivalentRateBps: loan.equivalentRateBps,
+      referenceRateBps: loan.referenceRateBps,
       frequency: frequencySchema.parse({ unit: loan.frequencyUnit, interval: loan.frequencyInterval }),
       firstDueDate: loan.firstDueDate,
       contractedAt: loan.contractedAt,
@@ -910,6 +1029,14 @@ export class LoansService {
     }
     // RFC-006 §3.8: a renegociação aceita `type`; sem ele, juros mensais continua juros mensais e o resto segue a regra antiga.
     const requested = "type" in request ? request.type : undefined;
+    if (requested === SCHEDULED_PREPAYMENT_TYPE) {
+      throw new ProblemException("VALIDATION_FAILED", "Dados inválidos.", [
+        {
+          field: "type",
+          message: "Reforços programados ainda não podem ser o tipo do novo contrato de uma renegociação.",
+        },
+      ]);
+    }
     const type =
       requested ??
       (isOpenEnded(origin) ? "INTEREST_ONLY" : origin.type === "SINGLE_PAYMENT" ? "SINGLE_PAYMENT" : "INSTALLMENT");

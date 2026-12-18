@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { bpsSchema, isoDateSchema, positiveCentsSchema } from "../../common";
+import { scheduledPrepaymentFields } from "./scheduled-prepayment";
 import { frequencySchema, interestBaseSchema, loanTypeSchema } from "./simulate-loan";
 
 /**
@@ -16,6 +17,7 @@ export const updateLoanRequest = z
     installmentCount: z.int().positive().optional(),
     fixedInstallmentCents: positiveCentsSchema.optional(),
     interestBase: interestBaseSchema.optional(),
+    ...scheduledPrepaymentFields,
     frequency: frequencySchema.optional(),
     firstDueDate: isoDateSchema.optional(),
     lateFeeBps: bpsSchema.optional(),

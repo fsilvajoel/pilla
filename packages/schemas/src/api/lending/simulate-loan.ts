@@ -165,6 +165,31 @@ export const openEndedSimulationSchema = z.strictObject({
 });
 export type OpenEndedSimulation = z.infer<typeof openEndedSimulationSchema>;
 
+/** Linha do cronograma de "parcela fixa + reforços programados" (RFC-009 §3.4): fixo, reforço e total do mês. */
+export const scheduledPrepaymentLineSchema = z
+  .strictObject({
+    number: z.int().positive(),
+    dueDate: isoDateSchema,
+    fixedCents: positiveCentsSchema,
+    prepaymentCents: centsSchema,
+    totalCents: positiveCentsSchema,
+    principalCents: centsSchema,
+    interestCents: centsSchema,
+  })
+  .refine((l) => l.totalCents === l.fixedCents + l.prepaymentCents, {
+    message: "totalCents must equal fixedCents + prepaymentCents",
+    path: ["totalCents"],
+  });
+
+/** Bloco `scheduledPrepayment` da simulação (RFC-009 §3.4); nulo nos outros tipos. */
+export const scheduledPrepaymentSimulationSchema = z.strictObject({
+  lines: z.array(scheduledPrepaymentLineSchema).min(1),
+  interestTotalCents: centsSchema,
+  equivalentRateBps: bpsSchema,
+  totalCents: centsSchema,
+});
+export type ScheduledPrepaymentSimulation = z.infer<typeof scheduledPrepaymentSimulationSchema>;
+
 /** Resposta 200 de POST /loans/simulate (RFC-004 §5). */
 export const simulateLoanResponse = z.strictObject({
   interestCents: centsSchema,
@@ -174,5 +199,7 @@ export const simulateLoanResponse = z.strictObject({
   /** em INTEREST_ONLY: só a 1ª parcela; o resto está em `openEnded`. */
   schedule: z.array(scheduleLineSchema).min(1),
   openEnded: openEndedSimulationSchema.nullable(),
+  /** RFC-009 §3.4: nulo nos outros tipos; os campos acima seguem preenchidos (parcela fixa, taxa equivalente). */
+  scheduledPrepayment: scheduledPrepaymentSimulationSchema.nullable().default(null),
 });
 export type SimulateLoanResponse = z.infer<typeof simulateLoanResponse>;

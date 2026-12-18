@@ -49,6 +49,13 @@ export const loans = lending.table(
     // RFC-006 §3.12: só em INTEREST_ONLY (parcela fixa e base do juros: CURRENT_BALANCE ou BASE_DEBT).
     fixedInstallmentCents: cents("fixed_installment_cents"),
     interestBase: text("interest_base"),
+    // RFC-009 §3.2: só em INSTALLMENT_SCHEDULED_PREPAYMENT. Reforço somado à parcela fixa; periodicidade (a cada N)
+    // xor lista de posições; taxa equivalente calculada no servidor (RN-CP10); taxa de referência só exibição.
+    scheduledPrepaymentCents: cents("scheduled_prepayment_cents"),
+    prepaymentEveryPeriods: integer("prepayment_every_periods"),
+    prepaymentPositions: integer("prepayment_positions").array(),
+    equivalentRateBps: integer("equivalent_rate_bps"),
+    referenceRateBps: integer("reference_rate_bps"),
     frequencyUnit: text("frequency_unit").notNull(),
     frequencyInterval: integer("frequency_interval").notNull(),
     firstDueDate: date("first_due_date").notNull(),
@@ -80,7 +87,10 @@ export const loans = lending.table(
     index("loans_account_id_idx").on(t.accountId),
     foreignKey({ name: "loans_origin_loan_id_fkey", columns: [t.originLoanId], foreignColumns: [t.id] }),
     check("loans_loan_number_check", sql`${t.loanNumber} ~ '^[0-9]{4}-[0-9]{4,}$'`),
-    check("loans_type_check", sql`${t.type} IN ('INSTALLMENT', 'SINGLE_PAYMENT', 'INTEREST_ONLY', 'CUSTOM')`),
+    check(
+      "loans_type_check",
+      sql`${t.type} IN ('INSTALLMENT', 'SINGLE_PAYMENT', 'INTEREST_ONLY', 'INSTALLMENT_SCHEDULED_PREPAYMENT', 'CUSTOM')`,
+    ),
     check(
       "loans_status_check",
       sql`${t.status} IN ('DRAFT', 'ACTIVE', 'PAID_OFF', 'RENEWED', 'RENEGOTIATED', 'WRITTEN_OFF', 'CANCELLED')`,
@@ -96,10 +106,20 @@ export const loans = lending.table(
       "loans_installment_count_check",
       sql`(${t.installmentCount} IS NOT NULL AND ${t.installmentCount} >= 1) OR (${t.installmentCount} IS NULL AND ${t.type} = 'INTEREST_ONLY')`,
     ),
+    // RFC-009 §3.2: três ramos (INTEREST_ONLY, INSTALLMENT_SCHEDULED_PREPAYMENT e os demais tipos).
     check(
-      "loans_open_ended_check",
-      sql`(${t.type} = 'INTEREST_ONLY' AND ${t.fixedInstallmentCents} IS NOT NULL AND ${t.fixedInstallmentCents} > 0 AND ${t.interestBase} IN ('CURRENT_BALANCE', 'BASE_DEBT')) OR (${t.type} <> 'INTEREST_ONLY' AND ${t.fixedInstallmentCents} IS NULL AND ${t.interestBase} IS NULL)`,
+      "loans_type_fields_check",
+      sql`(${t.type} = 'INTEREST_ONLY' AND ${t.fixedInstallmentCents} IS NOT NULL AND ${t.fixedInstallmentCents} > 0 AND ${t.interestBase} IN ('CURRENT_BALANCE', 'BASE_DEBT') AND ${t.scheduledPrepaymentCents} IS NULL AND ${t.prepaymentEveryPeriods} IS NULL AND ${t.prepaymentPositions} IS NULL AND ${t.equivalentRateBps} IS NULL AND ${t.referenceRateBps} IS NULL) OR (${t.type} = 'INSTALLMENT_SCHEDULED_PREPAYMENT' AND ${t.fixedInstallmentCents} IS NOT NULL AND ${t.fixedInstallmentCents} > 0 AND ${t.installmentCount} >= 1 AND ${t.scheduledPrepaymentCents} IS NOT NULL AND ${t.scheduledPrepaymentCents} > 0 AND ${t.equivalentRateBps} IS NOT NULL AND ${t.equivalentRateBps} >= 0 AND ${t.interestBase} IS NULL AND ${t.installmentAmountCents} IS NULL AND ((${t.prepaymentEveryPeriods} IS NOT NULL) <> (${t.prepaymentPositions} IS NOT NULL))) OR (${t.type} NOT IN ('INTEREST_ONLY', 'INSTALLMENT_SCHEDULED_PREPAYMENT') AND ${t.fixedInstallmentCents} IS NULL AND ${t.interestBase} IS NULL AND ${t.scheduledPrepaymentCents} IS NULL AND ${t.prepaymentEveryPeriods} IS NULL AND ${t.prepaymentPositions} IS NULL AND ${t.equivalentRateBps} IS NULL AND ${t.referenceRateBps} IS NULL)`,
     ),
+    check(
+      "loans_prepayment_every_periods_check",
+      sql`${t.prepaymentEveryPeriods} IS NULL OR ${t.prepaymentEveryPeriods} >= 1`,
+    ),
+    check(
+      "loans_prepayment_positions_check",
+      sql`${t.prepaymentPositions} IS NULL OR cardinality(${t.prepaymentPositions}) >= 1`,
+    ),
+    check("loans_reference_rate_bps_check", sql`${t.referenceRateBps} IS NULL OR ${t.referenceRateBps} >= 0`),
     check("loans_frequency_unit_check", sql`${t.frequencyUnit} IN ('DAY', 'MONTH')`),
     check("loans_frequency_interval_check", sql`${t.frequencyInterval} >= 1`),
     check("loans_disbursed_at_check", sql`${t.status} IN ('DRAFT', 'CANCELLED') OR ${t.disbursedAt} IS NOT NULL`),
@@ -129,6 +149,8 @@ export const installments = lending.table(
     principalCents: cents("principal_cents").notNull(),
     interestCents: cents("interest_cents").notNull(),
     totalCents: cents("total_cents").notNull(),
+    // RFC-009 §3.2: parte do total que é reforço programado; só rastreabilidade, nenhuma cobrança lê (RN-CP04).
+    scheduledPrepaymentCents: cents("scheduled_prepayment_cents"),
     // clock_timestamp(): ordena a parcela contra a confirmação de pagamento dentro da mesma transação (RFC-006 §3.13).
     createdAt: instant("created_at")
       .notNull()
@@ -141,6 +163,10 @@ export const installments = lending.table(
     check("installments_principal_cents_check", sql`${t.principalCents} >= 0`),
     check("installments_interest_cents_check", sql`${t.interestCents} >= 0`),
     check("installments_total_cents_check", sql`${t.totalCents} = ${t.principalCents} + ${t.interestCents}`),
+    check(
+      "installments_scheduled_prepayment_cents_check",
+      sql`${t.scheduledPrepaymentCents} IS NULL OR (${t.scheduledPrepaymentCents} > 0 AND ${t.scheduledPrepaymentCents} <= ${t.totalCents})`,
+    ),
   ],
 );
 

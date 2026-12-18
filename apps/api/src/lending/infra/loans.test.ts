@@ -48,6 +48,7 @@ describe("lending.loans (RFC-005 §4)", () => {
       "contracted_at date not null",
       "created_at timestamp with time zone not null default now()",
       "disbursed_at date null",
+      "equivalent_rate_bps integer null",
       "first_due_date date not null",
       "fixed_installment_cents bigint null",
       "frequency_interval integer not null",
@@ -65,8 +66,12 @@ describe("lending.loans (RFC-005 §4)", () => {
       "origin_loan_id uuid null",
       "origin_type text null",
       "person_id uuid not null",
+      "prepayment_every_periods integer null",
+      "prepayment_positions ARRAY null",
       "principal_cents bigint not null",
+      "reference_rate_bps integer null",
       "rounding_step_cents bigint not null",
+      "scheduled_prepayment_cents bigint null",
       "status text not null",
       "status_changed_at timestamp with time zone not null default now()",
       "type text not null",
@@ -120,6 +125,60 @@ describe("lending.loans (RFC-005 §4)", () => {
         })
       ).affectedRows,
     ).toBe(1);
+  });
+
+  // RFC-009 §3.2: INSTALLMENT_SCHEDULED_PREPAYMENT (T-API-05); o CHECK `loans_type_fields_check` tem três ramos.
+  const scheduled = {
+    type: "INSTALLMENT_SCHEDULED_PREPAYMENT",
+    installment_count: 6,
+    fixed_installment_cents: 200000,
+    scheduled_prepayment_cents: 133000,
+    prepayment_every_periods: 2,
+    equivalent_rate_bps: 998,
+    monthly_interest_rate_bps: 998,
+  };
+
+  it("accepts a scheduled prepayment loan by periodicity or by positions", async () => {
+    expect((await add(scheduled)).affectedRows).toBe(1);
+    expect(
+      (await add({ ...scheduled, prepayment_every_periods: null, prepayment_positions: [2, 4, 6] })).affectedRows,
+    ).toBe(1);
+  });
+
+  it.each([
+    { name: "both periodicity and positions", fields: { prepayment_positions: [2, 4] } },
+    { name: "neither periodicity nor positions", fields: { prepayment_every_periods: null } },
+    { name: "a zero prepayment", fields: { scheduled_prepayment_cents: 0 } },
+    { name: "a missing prepayment", fields: { scheduled_prepayment_cents: null } },
+    { name: "a missing equivalent rate", fields: { equivalent_rate_bps: null } },
+    { name: "an interest_base", fields: { interest_base: "BASE_DEBT" } },
+    { name: "an installment_amount_cents", fields: { installment_amount_cents: 100000 } },
+    { name: "a missing fixed installment", fields: { fixed_installment_cents: null } },
+    { name: "a zero periodicity", fields: { prepayment_every_periods: 0 } },
+    { name: "an empty positions list", fields: { prepayment_every_periods: null, prepayment_positions: [] } },
+    { name: "a negative reference rate", fields: { reference_rate_bps: -1 } },
+  ])("refuses a scheduled prepayment loan with $name", async ({ fields }) => {
+    await expect(add({ ...scheduled, ...fields })).rejects.toThrow(/check constraint/);
+  });
+
+  it.each([
+    { type: "INSTALLMENT", fields: { scheduled_prepayment_cents: 1000 } },
+    { type: "INSTALLMENT", fields: { prepayment_every_periods: 2 } },
+    { type: "INSTALLMENT", fields: { prepayment_positions: [1] } },
+    { type: "INSTALLMENT", fields: { equivalent_rate_bps: 998 } },
+    { type: "INSTALLMENT", fields: { reference_rate_bps: 998 } },
+    { type: "INSTALLMENT", fields: { fixed_installment_cents: 1000 } },
+    {
+      type: "INTEREST_ONLY",
+      fields: {
+        installment_count: null,
+        fixed_installment_cents: 60000,
+        interest_base: "BASE_DEBT",
+        equivalent_rate_bps: 1,
+      },
+    },
+  ])("keeps the scheduled prepayment fields out of $type ($fields)", async ({ type, fields }) => {
+    await expect(add({ type, ...fields })).rejects.toThrow(/check constraint/);
   });
 
   it.each(["INSTALLMENT", "SINGLE_PAYMENT", "CUSTOM"])("requires installment_count in the type %s", async (type) => {

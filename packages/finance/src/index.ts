@@ -48,7 +48,7 @@ export type {
   PrepaymentQuote,
   PrepaymentQuoteInput,
 } from "./open-ended";
-export { generateScheduleWithScheduledPrepayment } from "./scheduled-prepayment";
+export { generateScheduleWithScheduledPrepayment, normalizePrepaymentPositions } from "./scheduled-prepayment";
 export type {
   ScheduledPrepaymentInput,
   ScheduledPrepaymentRow,

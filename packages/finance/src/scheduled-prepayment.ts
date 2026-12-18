@@ -72,3 +72,14 @@ export function generateScheduleWithScheduledPrepayment(input: ScheduledPrepayme
   const rate = (interestTotal * 10000n * 2n + denominator) / (denominator * 2n);
   return { rows, interestTotalCents: cents(interestTotal), equivalentRateBps: bps(rate) };
 }
+
+/**
+ * Converte "reforço a cada N períodos" na lista de posições [N, 2N, ...] até `installmentCount` (RFC-009 §3.1).
+ * Lista vazia quando N passa do nº de parcelas; o chamador recusa.
+ */
+export function normalizePrepaymentPositions(everyPeriods: number, installmentCount: number): number[] {
+  if (everyPeriods < 1 || everyPeriods % 1 !== 0) throw new ScheduleError("invalid prepayment periodicity");
+  const positions: number[] = [];
+  for (let position = everyPeriods; position <= installmentCount; position += everyPeriods) positions.push(position);
+  return positions;
+}

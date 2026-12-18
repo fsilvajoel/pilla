@@ -147,6 +147,7 @@ export function rowsWithPending(
       principalCents: Number(item.principal),
       interestCents: Number(item.interest),
       totalCents: Number(item.total),
+      scheduledPrepaymentCents: null,
       createdAt: AFTER_EVERYTHING,
     })),
   ];
