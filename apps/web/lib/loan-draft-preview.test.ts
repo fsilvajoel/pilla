@@ -48,6 +48,11 @@ function makeLoan(overrides: Partial<LoanDetailResponse>): LoanDetailResponse {
     outstandingCents: 0,
     installments: [],
     openEnded: null,
+    scheduledPrepaymentCents: null,
+    prepaymentEveryPeriods: null,
+    prepaymentPositions: null,
+    equivalentRateBps: null,
+    referenceRateBps: null,
     ...overrides,
   };
 }
@@ -206,7 +211,7 @@ describe("preview: casos específicos", () => {
 
 // Contrato do Joel (PRD-005 CA-CP-00): R$ 10.000,00, 6 parcelas de R$ 2.000,00 e reforço de R$ 1.330,00.
 function makeScheduledLoan(
-  extra: Readonly<{ prepaymentEveryPeriods: number } | { prepaymentPositions: readonly number[] }>,
+  extra: Readonly<{ prepaymentEveryPeriods: number } | { prepaymentPositions: number[] }>,
   overrides: Partial<LoanDetailResponse> = {},
 ): LoanDetailResponse {
   const loan = {
@@ -224,7 +229,6 @@ function makeScheduledLoan(
     referenceRateBps: 700,
     ...extra,
   };
-  // o detalhe ainda não tipa os campos do reforço (schemas): eles seguem como propriedades extras
   return loan;
 }
 
