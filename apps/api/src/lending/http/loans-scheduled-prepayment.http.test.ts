@@ -358,6 +358,30 @@ describe("editing", () => {
     });
   });
 
+  it("RF-204: a DRAFT accepts a new fixed installment and positions, storing them and recalculating", async () => {
+    const loan = await createLoan();
+    const res = await admin
+      .patch(`/api/v1/loans/${loan.id}`)
+      .set("If-Match", String(loan.version))
+      .send({ fixedInstallmentCents: 210000, prepaymentPositions: [3, 6], scheduledPrepaymentCents: 100000 });
+    expect(res.status).toBe(200);
+    const row = await client.query<Record<string, unknown>>(
+      `select fixed_installment_cents::int as fixed_installment_cents, scheduled_prepayment_cents::int as scheduled_prepayment_cents,
+              prepayment_positions, prepayment_every_periods, equivalent_rate_bps, status
+       from lending.loans where id = $1`,
+      [loan.id],
+    );
+    expect(row.rows[0]).toMatchObject({
+      fixed_installment_cents: 210000,
+      scheduled_prepayment_cents: 100000,
+      prepayment_positions: [3, 6],
+      prepayment_every_periods: null,
+      status: "DRAFT",
+    });
+    // 6 × 2.100,00 + 2 × 1.000,00 = 14.600,00 contra 10.000,00 emprestados: a taxa equivalente muda
+    expect(row.rows[0]?.["equivalent_rate_bps"]).not.toBe(998);
+  });
+
   it("a DRAFT refuses an edit that makes the total pass no longer the principal", async () => {
     const loan = await createLoan();
     const res = await admin

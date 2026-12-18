@@ -1,10 +1,11 @@
 import { cents, formatReais, parseReais } from "@pilla/finance";
 import { amendLoanRequest, normalizeDecimalText, updateLoanRequest } from "@pilla/schemas";
 import type { AmendLoanRequest, LoanDetailResponse, UpdateLoanRequest } from "@pilla/schemas";
-import { normalizeSimulationValues, toSimulateRequest } from "@/lib/simulation-form";
+import { FormInputError, normalizeSimulationValues, toSimulateRequest } from "@/lib/simulation-form";
 import type { SimulationFormValues } from "@/lib/simulation-form";
 import { frequencyOf } from "@/lib/simulation";
 import type { FrequencyPreset } from "@/lib/simulation";
+import { scheduledPrepaymentDetailOf } from "@/lib/scheduled-prepayment-detail";
 
 /** Campos da edição do rascunho como o ADMIN digita (E10-T21); `internalNotes` vazio = não alterar. */
 export interface EditLoanFormValues extends SimulationFormValues {
@@ -32,6 +33,27 @@ function bpsText(bps: number): string {
 
 /** Valores iniciais do formulário a partir do detalhe do contrato (as observações internas não vêm no detalhe). */
 export function editLoanFormDefaults(loan: LoanDetailResponse): EditLoanFormValues {
+  return { ...baseDefaults(loan), ...scheduledDefaults(loan) };
+}
+
+/** Campos do reforço programado a partir do detalhe; vazio nas outras modalidades. */
+function scheduledDefaults(loan: LoanDetailResponse): Partial<EditLoanFormValues> {
+  const detail = scheduledPrepaymentDetailOf(loan);
+  if (detail === null) return {};
+  const { terms, referenceRateBps } = detail;
+  const positions = terms.prepaymentPositions;
+  return {
+    type: "INSTALLMENT_SCHEDULED_PREPAYMENT",
+    fixedInstallment: formatReais(cents(BigInt(terms.fixedInstallmentCents))),
+    prepaymentAmount: formatReais(cents(BigInt(terms.scheduledPrepaymentCents))),
+    prepaymentMode: positions === undefined ? "EVERY" : "POSITIONS",
+    prepaymentEvery: terms.prepaymentEveryPeriods === undefined ? "" : String(terms.prepaymentEveryPeriods),
+    prepaymentPositions: positions === undefined ? "" : positions.join(", "),
+    referenceRate: referenceRateBps === null ? "" : bpsText(referenceRateBps),
+  };
+}
+
+function baseDefaults(loan: LoanDetailResponse): EditLoanFormValues {
   return {
     amount: formatReais(cents(BigInt(loan.principalCents))),
     monthlyRate: bpsText(loan.monthlyInterestRateBps),
@@ -53,6 +75,7 @@ export function editLoanFormDefaults(loan: LoanDetailResponse): EditLoanFormValu
  * parcelas fica de fora (é sempre 1). Texto fora do formato lança MoneyError, FormInputError ou ZodError.
  */
 export function toUpdateLoanRequest(values: EditLoanFormValues, type: LoanDetailResponse["type"]): UpdateLoanRequest {
+  if (type === "INSTALLMENT_SCHEDULED_PREPAYMENT") return toScheduledUpdateRequest(values);
   const base = toSimulateRequest(
     normalizeSimulationValues({
       ...values,
@@ -65,6 +88,30 @@ export function toUpdateLoanRequest(values: EditLoanFormValues, type: LoanDetail
     ...(base.monthlyInterestRateBps === undefined ? {} : { monthlyInterestRateBps: base.monthlyInterestRateBps }),
     ...(base.installmentAmountCents === undefined ? {} : { installmentAmountCents: base.installmentAmountCents }),
     ...(type === "INSTALLMENT" ? { installmentCount: base.installmentCount } : {}),
+    frequency: base.frequency,
+    firstDueDate: base.firstDueDate,
+    lateFeeBps: Number(parseReais(normalizeDecimalText(values.lateFee))),
+    lateInterestMonthlyBps: Number(parseReais(normalizeDecimalText(values.lateInterest))),
+    gracePeriodDays: Number(values.gracePeriodDays.trim()),
+    ...(values.internalNotes === "" ? {} : { internalNotes: values.internalNotes }),
+  });
+}
+
+/**
+ * Corpo do PATCH para "Parcelado com reforços programados" (RF-204): parcela fixa, nº de parcelas, reforço e a
+ * periodicidade dele, validados pela mesma regra da criação. Sem taxa nem valor de parcela (a taxa é calculada).
+ */
+function toScheduledUpdateRequest(values: EditLoanFormValues): UpdateLoanRequest {
+  const base = toSimulateRequest(normalizeSimulationValues({ ...values, type: "INSTALLMENT_SCHEDULED_PREPAYMENT" }));
+  if (base.type !== "INSTALLMENT_SCHEDULED_PREPAYMENT") throw new FormInputError("Modalidade inválida.");
+  return updateLoanRequest.parse({
+    principalCents: base.principalCents,
+    installmentCount: base.installmentCount,
+    fixedInstallmentCents: base.fixedInstallmentCents,
+    scheduledPrepaymentCents: base.scheduledPrepaymentCents,
+    ...(base.prepaymentEveryPeriods === undefined ? {} : { prepaymentEveryPeriods: base.prepaymentEveryPeriods }),
+    ...(base.prepaymentPositions === undefined ? {} : { prepaymentPositions: base.prepaymentPositions }),
+    ...(base.referenceRateBps === undefined ? {} : { referenceRateBps: base.referenceRateBps }),
     frequency: base.frequency,
     firstDueDate: base.firstDueDate,
     lateFeeBps: Number(parseReais(normalizeDecimalText(values.lateFee))),
