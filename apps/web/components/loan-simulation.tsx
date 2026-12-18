@@ -1,7 +1,7 @@
 "use client";
 
 import { cents, formatReais, isoDate, ScheduleError } from "@pilla/finance";
-import type { Cents, IsoDate } from "@pilla/finance";
+import type { Cents, IsoDate, ScheduledInstallment } from "@pilla/finance";
 import { useState } from "react";
 import type { JSX } from "react";
 import { useForm, useWatch } from "react-hook-form";
@@ -14,6 +14,8 @@ import { MoneyField, moneyRule } from "@/components/shared/money-field";
 import { PricingFields, pricingInstallmentRule, pricingRateRule } from "@/components/shared/pricing-fields";
 import { FirstDueDateField } from "@/components/shared/first-due-date-field";
 import { FormField } from "@/components/shared/form-field";
+import { DataTable } from "@/components/shared/data-table";
+import type { DataTableColumn } from "@/components/shared/data-table";
 import { FrequencySelect } from "@/components/shared/frequency-select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -56,6 +58,14 @@ function formatDate(date: IsoDate): string {
 function reais(value: Cents): string {
   return `R$ ${formatReais(value)}`;
 }
+
+const columns: readonly DataTableColumn<ScheduledInstallment>[] = [
+  { key: "number", header: "Nº", cell: (line) => line.number },
+  { key: "due", header: "Vencimento", cell: (line) => formatDate(line.dueDate) },
+  { key: "principal", header: "Principal", cell: (line) => formatReais(line.principal) },
+  { key: "interest", header: "Juros", cell: (line) => formatReais(line.interest) },
+  { key: "total", header: "Parcela", cell: (line) => formatReais(line.total) },
+];
 
 /**
  * Tela de simulação do ADMIN (PRD-001 RF-10), sem gravar e sem chamar a API (ADR-0013): o cálculo roda no
@@ -159,42 +169,26 @@ export function LoanSimulation({ disbursementDate }: LoanSimulationProps): JSX.E
 
       {outcome.kind === "result" && (
         <>
-          <dl>
-            <dt>Total a receber</dt>
-            <dd>{reais(outcome.result.total)}</dd>
-            <dt>Juros</dt>
-            <dd>{reais(outcome.result.interest)}</dd>
-            <dt>Parcela</dt>
-            <dd>{`${String(outcome.count)} × ${reais(outcome.result.installmentAmount)}`}</dd>
+          <dl className="grid grid-cols-2 gap-4 sm:grid-cols-5">
+            <dt className="text-sm text-muted-foreground">Total a receber</dt>
+            <dd className="font-medium">{reais(outcome.result.total)}</dd>
+            <dt className="text-sm text-muted-foreground">Juros</dt>
+            <dd className="font-medium">{reais(outcome.result.interest)}</dd>
+            <dt className="text-sm text-muted-foreground">Parcela</dt>
+            <dd className="font-medium">{`${String(outcome.count)} × ${reais(outcome.result.installmentAmount)}`}</dd>
             {outcome.byInstallment && (
               <>
-                <dt>Taxa ao mês (calculada)</dt>
-                <dd>{`${formatReais(cents(outcome.result.monthlyRate))}%`}</dd>
+                <dt className="text-sm text-muted-foreground">Taxa ao mês (calculada)</dt>
+                <dd className="font-medium">{`${formatReais(cents(outcome.result.monthlyRate))}%`}</dd>
               </>
             )}
           </dl>
-          <table>
-            <thead>
-              <tr>
-                <th>Nº</th>
-                <th>Vencimento</th>
-                <th>Principal</th>
-                <th>Juros</th>
-                <th>Parcela</th>
-              </tr>
-            </thead>
-            <tbody>
-              {outcome.result.schedule.map((line) => (
-                <tr key={line.number}>
-                  <td>{line.number}</td>
-                  <td>{formatDate(line.dueDate)}</td>
-                  <td>{formatReais(line.principal)}</td>
-                  <td>{formatReais(line.interest)}</td>
-                  <td>{formatReais(line.total)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <DataTable
+            columns={columns}
+            rows={outcome.result.schedule}
+            getRowKey={(line) => String(line.number)}
+            emptyText="Sem parcelas."
+          />
         </>
       )}
     </section>
