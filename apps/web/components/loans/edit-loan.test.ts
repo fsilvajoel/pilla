@@ -153,3 +153,74 @@ describe("edit loan form by installment amount", () => {
     expect(body.monthlyInterestRateBps).toBe(633);
   });
 });
+
+describe("edit loan form: parcelado com reforços programados (RF-204)", () => {
+  const scheduled = {
+    ...loan,
+    type: "INSTALLMENT_SCHEDULED_PREPAYMENT",
+    installmentCount: 6,
+    fixedInstallmentCents: 200000,
+    scheduledPrepaymentCents: 133000,
+    prepaymentEveryPeriods: 2,
+    prepaymentPositions: null,
+    referenceRateBps: 1000,
+    frequency: { unit: "MONTH", interval: 1 },
+  } as unknown as LoanDetailResponse;
+
+  it("fills the scheduled fields from the loan detail", () => {
+    expect(editLoanFormDefaults(scheduled)).toMatchObject({
+      type: "INSTALLMENT_SCHEDULED_PREPAYMENT",
+      fixedInstallment: "2.000,00",
+      prepaymentAmount: "1.330,00",
+      prepaymentMode: "EVERY",
+      prepaymentEvery: "2",
+      prepaymentPositions: "",
+      referenceRate: "10,00",
+    });
+  });
+
+  it("fills explicit positions as a list", () => {
+    const withPositions = { ...scheduled, prepaymentEveryPeriods: null, prepaymentPositions: [2, 4, 6] };
+    expect(editLoanFormDefaults(withPositions as unknown as LoanDetailResponse)).toMatchObject({
+      prepaymentMode: "POSITIONS",
+      prepaymentPositions: "2, 4, 6",
+    });
+  });
+
+  it("round-trips the defaults into a PATCH body without rate or installment amount", () => {
+    expect(toUpdateLoanRequest(editLoanFormDefaults(scheduled), "INSTALLMENT_SCHEDULED_PREPAYMENT")).toEqual({
+      principalCents: 500000,
+      installmentCount: 6,
+      fixedInstallmentCents: 200000,
+      scheduledPrepaymentCents: 133000,
+      prepaymentEveryPeriods: 2,
+      referenceRateBps: 1000,
+      frequency: { unit: "MONTH", interval: 1 },
+      firstDueDate: "2026-12-20",
+      lateFeeBps: 200,
+      lateInterestMonthlyBps: 100,
+      gracePeriodDays: 0,
+    });
+  });
+
+  it("switches to explicit positions and sends only them", () => {
+    const values = {
+      ...editLoanFormDefaults(scheduled),
+      fixedInstallment: "2.100,00",
+      prepaymentMode: "POSITIONS" as const,
+      prepaymentPositions: "6, 3",
+    };
+    const body = toUpdateLoanRequest(values, "INSTALLMENT_SCHEDULED_PREPAYMENT");
+    expect(body).toMatchObject({ fixedInstallmentCents: 210000, prepaymentPositions: [3, 6] });
+    expect(body.prepaymentEveryPeriods).toBeUndefined();
+  });
+
+  it("refuses positions beyond the installment count", () => {
+    const values = {
+      ...editLoanFormDefaults(scheduled),
+      prepaymentMode: "POSITIONS" as const,
+      prepaymentPositions: "7",
+    };
+    expect(() => toUpdateLoanRequest(values, "INSTALLMENT_SCHEDULED_PREPAYMENT")).toThrow();
+  });
+});

@@ -18,6 +18,13 @@ import { validateRequiredDate, validateWholeNumber } from "@pilla/schemas";
 import { MoneyField, moneyRule } from "@/components/shared/money-field";
 import { PricingFields, pricingInstallmentRule, pricingRateRule } from "@/components/shared/pricing-fields";
 import { impliedRateText } from "@/lib/simulation-form";
+import {
+  prepaymentEveryRule,
+  prepaymentPositionsRule,
+  referenceRateRule,
+  scheduledMoneyRule,
+  ScheduledPrepaymentFields,
+} from "./scheduled-prepayment-fields";
 
 /** Contrato ativo (ADR-0022): além do rascunho, cliente, data e conta do desembolso. */
 export type AmendOptions = {
@@ -57,6 +64,7 @@ export function EditLoanForm({ loan, onUpdate, amend }: EditLoanFormProps): Reac
   } = useForm<EditLoanFormValues>({ defaultValues: editLoanFormDefaults(loan), mode: "onTouched" });
   const watched = useWatch({ control });
   const single = loan.type === "SINGLE_PAYMENT";
+  const scheduled = loan.type === "INSTALLMENT_SCHEDULED_PREPAYMENT";
 
   /** erro do campo: regra local (blur/submit) primeiro; senão o que a API devolveu para `apiName`. */
   function err(local: string | undefined, apiName: string): { error?: string } {
@@ -148,20 +156,22 @@ export function EditLoanForm({ loan, onUpdate, amend }: EditLoanFormProps): Reac
         {...err(errors.amount?.message, "principalCents")}
         {...register("amount", moneyRule)}
       />
-      <PricingFields
-        ids={{ mode: "pricing", rate: "monthlyRate", installmentAmount: "installmentAmount" }}
-        mode={watched.pricing}
-        pricingProps={register("pricing")}
-        rateProps={register("monthlyRate", pricingRateRule)}
-        amountProps={register("installmentAmount", pricingInstallmentRule)}
-        rateError={err(errors.monthlyRate?.message, "monthlyInterestRateBps").error}
-        amountError={err(errors.installmentAmount?.message, "installmentAmountCents").error}
-        impliedRate={impliedRateText({
-          ...editLoanFormDefaults(loan),
-          ...watched,
-          ...(single ? { installmentCount: "1" } : {}),
-        })}
-      />
+      {!scheduled && (
+        <PricingFields
+          ids={{ mode: "pricing", rate: "monthlyRate", installmentAmount: "installmentAmount" }}
+          mode={watched.pricing}
+          pricingProps={register("pricing")}
+          rateProps={register("monthlyRate", pricingRateRule)}
+          amountProps={register("installmentAmount", pricingInstallmentRule)}
+          rateError={err(errors.monthlyRate?.message, "monthlyInterestRateBps").error}
+          amountError={err(errors.installmentAmount?.message, "installmentAmountCents").error}
+          impliedRate={impliedRateText({
+            ...editLoanFormDefaults(loan),
+            ...watched,
+            ...(single ? { installmentCount: "1" } : {}),
+          })}
+        />
+      )}
       {!single && (
         <FormField
           id="installmentCount"
@@ -174,6 +184,24 @@ export function EditLoanForm({ loan, onUpdate, amend }: EditLoanFormProps): Reac
             {...register("installmentCount", { validate: validateWholeNumber(1) })}
           />
         </FormField>
+      )}
+      {scheduled && (
+        <ScheduledPrepaymentFields
+          idPrefix="scheduled"
+          mode={watched.prepaymentMode}
+          fixedProps={register("fixedInstallment", scheduledMoneyRule)}
+          amountProps={register("prepaymentAmount", scheduledMoneyRule)}
+          modeProps={register("prepaymentMode")}
+          everyProps={register("prepaymentEvery", prepaymentEveryRule)}
+          positionsProps={register("prepaymentPositions", prepaymentPositionsRule)}
+          referenceProps={register("referenceRate", referenceRateRule)}
+          errors={{
+            fixed: err(errors.fixedInstallment?.message, "fixedInstallmentCents").error,
+            amount: err(errors.prepaymentAmount?.message, "scheduledPrepaymentCents").error,
+            every: err(errors.prepaymentEvery?.message, "prepaymentEveryPeriods").error,
+            positions: err(errors.prepaymentPositions?.message, "prepaymentPositions").error,
+          }}
+        />
       )}
       <FormField id="frequency" label="Periodicidade" {...err(undefined, "frequency")}>
         <FrequencySelect {...register("frequency")} />
