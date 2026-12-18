@@ -16,8 +16,9 @@ export type LoanDraftActionsProps = {
   readonly version: number;
   /** valor do contrato, para o aviso de caixa (RN-C10) */
   readonly principalCents: number;
-  /** hoje em Brasília (E10 D11), padrão da data de desembolso */
-  readonly today: string;
+  /** data do desembolso, controlada pelo wrapper para a prévia reagir à mudança */
+  readonly disbursedAt: string;
+  readonly onDisbursedAtChange: (value: string) => void;
   readonly accounts: readonly AccountSummary[];
   /** renovação/renegociação: a conta vem da origem e a tela não pergunta (DEC-E10-01) */
   readonly inheritsAccount: boolean;
@@ -29,10 +30,19 @@ const selectClass = "h-8 w-full rounded-lg border border-input bg-transparent px
 
 /** Ativar (data e conta) e Cancelar (só confirmação) de um contrato em DRAFT (E10 D12). */
 export function LoanDraftActions(props: LoanDraftActionsProps): ReactElement {
-  const { loanId, version, principalCents, today, accounts, inheritsAccount, onActivate, onCancel } = props;
+  const {
+    loanId,
+    version,
+    principalCents,
+    disbursedAt,
+    onDisbursedAtChange,
+    accounts,
+    inheritsAccount,
+    onActivate,
+    onCancel,
+  } = props;
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const [disbursedAt, setDisbursedAt] = useState(today);
   const [accountId, setAccountId] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Readonly<Record<string, string>>>({});
@@ -87,7 +97,7 @@ export function LoanDraftActions(props: LoanDraftActionsProps): ReactElement {
           <DateField
             value={disbursedAt}
             onChange={(event) => {
-              setDisbursedAt(event.target.value);
+              onDisbursedAtChange(event.target.value);
             }}
           />
         </FormField>

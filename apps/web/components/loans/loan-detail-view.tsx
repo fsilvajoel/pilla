@@ -52,14 +52,21 @@ export type LoanDetailViewProps = {
 /** Detalhe do contrato (RF-18); `children` recebe as ações do rascunho. */
 export function LoanDetailView({ loan, amendment = null, children }: LoanDetailViewProps): ReactElement {
   const editable = canEdit(loan.status) || amendment?.allowed === true;
+  const isDraft = loan.status === "DRAFT";
+  // Em rascunho os valores gravados são zerados; quem mostra juros, total e saldo é a prévia (RFC-008 §3.4).
   const summary = [
-    { label: "Valor emprestado", value: loan.principalCents },
-    { label: "Juros", value: loan.interestCents },
-    { label: "Total", value: loan.totalCents },
-    { label: "Pago", value: loan.paidCents },
-    ...(loan.discountCents > 0 ? [{ label: "Desconto concedido", value: loan.discountCents }] : []),
-    { label: "Saldo devedor", value: loan.outstandingCents },
-  ] as const;
+    { label: "Valor emprestado", value: money(loan.principalCents) },
+    { label: "Taxa ao mês", value: `${plain(loan.monthlyInterestRateBps)}%` },
+    ...(isDraft
+      ? []
+      : [
+          { label: "Juros", value: money(loan.interestCents) },
+          { label: "Total", value: money(loan.totalCents) },
+          { label: "Pago", value: money(loan.paidCents) },
+          ...(loan.discountCents > 0 ? [{ label: "Desconto concedido", value: money(loan.discountCents) }] : []),
+          { label: "Saldo devedor", value: money(loan.outstandingCents) },
+        ]),
+  ];
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -72,7 +79,7 @@ export function LoanDetailView({ loan, amendment = null, children }: LoanDetailV
                 <Link href={`/emprestimos/${loan.id}/editar`}>Editar</Link>
               </Button>
             )}
-            {acceptsPayment(loan.status) && (
+            {acceptsPayment(loan.status) && !isDraft && (
               <Button asChild>
                 <Link href={`/emprestimos/${loan.id}/pagamento`}>Registrar pagamento</Link>
               </Button>
@@ -103,7 +110,7 @@ export function LoanDetailView({ loan, amendment = null, children }: LoanDetailV
         {summary.map((item) => (
           <div key={item.label}>
             <dt className="text-sm text-muted-foreground">{item.label}</dt>
-            <dd className="font-medium">{money(item.value)}</dd>
+            <dd className="font-medium">{item.value}</dd>
           </div>
         ))}
       </dl>
@@ -152,12 +159,14 @@ export function LoanDetailView({ loan, amendment = null, children }: LoanDetailV
         </p>
       )}
       {children}
-      <DataTable
-        columns={columns}
-        rows={loan.installments}
-        getRowKey={(i) => String(i.number)}
-        emptyText="Sem parcelas."
-      />
+      {!isDraft && (
+        <DataTable
+          columns={columns}
+          rows={loan.installments}
+          getRowKey={(i) => String(i.number)}
+          emptyText="Sem parcelas."
+        />
+      )}
     </div>
   );
 }

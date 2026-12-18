@@ -29,6 +29,7 @@ Fonte única dos nomes usados no código ([ADR-0012](adr/0012-idioma-codigo-ingl
 | Taxa de juros (ao mês) | `monthlyInterestRate` | |
 | Parcela | `Installment` | |
 | Cronograma | `schedule` | |
+| Prévia (do contrato em rascunho) | `preview` (`LoanDraftPreview`) | calculada no navegador, não gravada ([RFC-008](rfc/RFC-008-previa-do-contrato-em-rascunho.md)) |
 | Vencimento | `dueDate` | |
 | 1º vencimento | `firstDueDate` | |
 | Periodicidade | `frequency` = `{ unit, interval }` | `unit`: `DAY` \| `MONTH` |
