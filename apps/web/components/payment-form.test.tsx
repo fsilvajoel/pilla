@@ -13,6 +13,7 @@ const installment = (number: number, dueDate: string, paidCents: number): LoanIn
   lateChargesCents: 0,
   lateChargesPaidCents: 0,
   lateChargesChargedCents: 0,
+  scheduledPrepaymentCents: null,
   status: paidCents === 0 ? "OPEN" : "PAID",
 });
 
@@ -33,6 +34,11 @@ const exampleLoanDetail: LoanDetailResponse = {
   fixedInstallmentCents: null,
   interestBase: null,
   openEnded: null,
+  scheduledPrepaymentCents: null,
+  prepaymentEveryPeriods: null,
+  prepaymentPositions: null,
+  equivalentRateBps: null,
+  referenceRateBps: null,
   frequency: { unit: "MONTH", interval: 1 },
   firstDueDate: "2026-12-14",
   contractedAt: "2026-11-14",

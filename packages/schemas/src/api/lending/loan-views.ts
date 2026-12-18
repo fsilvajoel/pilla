@@ -58,6 +58,8 @@ export const loanInstallmentSchema = z.strictObject({
   /** encargos cobrados = pagos + em aberto. */
   lateChargesChargedCents: centsSchema,
   status: installmentStatusSchema,
+  /** RFC-009 §3.4: parte do total que é reforço programado; nulo nos meses sem reforço e em outros tipos. */
+  scheduledPrepaymentCents: positiveCentsSchema.nullable().default(null),
 });
 export type LoanInstallment = z.infer<typeof loanInstallmentSchema>;
 
@@ -110,6 +112,12 @@ export const loanDetailResponse = z.strictObject({
   /** RFC-006 §3.1: só em INTEREST_ONLY */
   fixedInstallmentCents: positiveCentsSchema.nullable(),
   interestBase: interestBaseSchema.nullable(),
+  /** RFC-009 §3.4: campos congelados de INSTALLMENT_SCHEDULED_PREPAYMENT; nulos nos outros tipos */
+  scheduledPrepaymentCents: positiveCentsSchema.nullable().default(null),
+  prepaymentEveryPeriods: z.int().positive().nullable().default(null),
+  prepaymentPositions: z.array(z.int().positive()).nullable().default(null),
+  equivalentRateBps: bpsSchema.nullable().default(null),
+  referenceRateBps: bpsSchema.nullable().default(null),
   frequency: frequencySchema,
   firstDueDate: isoDateSchema,
   contractedAt: isoDateSchema,

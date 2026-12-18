@@ -53,8 +53,16 @@ describe("lending.installments (RFC-005 §4)", () => {
       "loan_id uuid not null",
       "number integer not null",
       "principal_cents bigint not null",
+      "scheduled_prepayment_cents bigint null",
       "total_cents bigint not null",
     ]);
+  });
+
+  it("accepts a scheduled prepayment inside the total and refuses zero or above the total (RFC-009 §3.2)", async () => {
+    expect((await add({ number: 91, scheduled_prepayment_cents: 10000 })).affectedRows).toBe(1);
+    expect((await add({ number: 92, scheduled_prepayment_cents: 43500 })).affectedRows).toBe(1);
+    await expect(add({ number: 93, scheduled_prepayment_cents: 0 })).rejects.toThrow(/check constraint/);
+    await expect(add({ number: 94, scheduled_prepayment_cents: 43501 })).rejects.toThrow(/check constraint/);
   });
 
   it("fills created_at by default", async () => {

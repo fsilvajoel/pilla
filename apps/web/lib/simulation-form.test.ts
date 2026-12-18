@@ -164,3 +164,62 @@ describe("interest-only ignores the installment-amount mode", () => {
     expect(impliedRateText(openEnded)).toBeNull();
   });
 });
+
+describe("toSimulateRequest: parcelado com reforços programados (RFC-009 §3.6)", () => {
+  const joel: SimulationFormValues = {
+    type: "INSTALLMENT_SCHEDULED_PREPAYMENT",
+    amount: "10.000,00",
+    monthlyRate: "",
+    installmentCount: "6",
+    fixedInstallment: "2.000,00",
+    prepaymentAmount: "1.330,00",
+    prepaymentMode: "EVERY",
+    prepaymentEvery: "2",
+    prepaymentPositions: "",
+    referenceRate: "",
+    frequency: "MONTHLY",
+    firstDueDate: "2026-12-20",
+  };
+
+  it("a cada N meses vai como prepaymentEveryPeriods, sem taxa nem valor de parcela", () => {
+    expect(toSimulateRequest(normalizeSimulationValues(joel))).toEqual({
+      type: "INSTALLMENT_SCHEDULED_PREPAYMENT",
+      principalCents: 1000000,
+      installmentCount: 6,
+      fixedInstallmentCents: 200000,
+      scheduledPrepaymentCents: 133000,
+      prepaymentEveryPeriods: 2,
+      frequency: { unit: "MONTH", interval: 1 },
+      firstDueDate: "2026-12-20",
+    });
+  });
+
+  it("meses específicos vão como prepaymentPositions ordenado; taxa de referência é opcional", () => {
+    const request = toSimulateRequest(
+      normalizeSimulationValues({
+        ...joel,
+        prepaymentMode: "POSITIONS",
+        prepaymentPositions: "6, 2,4",
+        referenceRate: "7",
+      }),
+    );
+    expect(request.prepaymentPositions).toEqual([2, 4, 6]);
+    expect(request.prepaymentEveryPeriods).toBeUndefined();
+    expect(request.referenceRateBps).toBe(700);
+  });
+
+  it("recusa em pt-BR: posição fora do prazo, repetida, total que não passa do principal", () => {
+    const run = (values: Partial<SimulationFormValues>): Error | null => {
+      try {
+        toSimulateRequest(normalizeSimulationValues({ ...joel, ...values }));
+        return null;
+      } catch (error) {
+        return error instanceof Error ? error : null;
+      }
+    };
+    expect(run({ prepaymentMode: "POSITIONS", prepaymentPositions: "7" })).toBeInstanceOf(FormInputError);
+    expect(run({ prepaymentMode: "POSITIONS", prepaymentPositions: "2, 2" })?.message).toMatch(/repetidos/);
+    expect(run({ amount: "50.000,00" })?.message).toBe("O total do contrato deve ser maior que o principal.");
+    expect(run({ prepaymentAmount: "0,00" })?.message).toBe("O valor do reforço programado deve ser maior que zero.");
+  });
+});

@@ -52,6 +52,11 @@ describe("new loan form", () => {
       installmentCount: "",
       type: "INSTALLMENT",
       fixedInstallment: "",
+      prepaymentAmount: "",
+      prepaymentMode: "EVERY",
+      prepaymentEvery: "",
+      prepaymentPositions: "",
+      referenceRate: "",
       interestBase: "CURRENT_BALANCE",
       frequency: "MONTHLY",
       firstDueDate: "",
@@ -162,5 +167,38 @@ describe("new loan form", () => {
     expect(toCreateLoanRequest({ ...open, interestBase: undefined })).toMatchObject({
       interestBase: "CURRENT_BALANCE",
     });
+  });
+});
+
+describe("new loan: parcelado com reforços programados", () => {
+  it("monta o POST /loans sem taxa e com o reforço a cada N meses", () => {
+    const request = toCreateLoanRequest({
+      ...newLoanFormDefaults({
+        lateFeeBps: 200,
+        lateInterestMonthlyBps: 100,
+        gracePeriodDays: 0,
+        suggestedMonthlyRateBps: 633,
+        roundingStepCents: 500,
+      }),
+      type: "INSTALLMENT_SCHEDULED_PREPAYMENT",
+      personId: "01936f8e-7b2c-7cde-8f00-000000000001",
+      amount: "10000",
+      installmentCount: "6",
+      fixedInstallment: "2000",
+      prepaymentAmount: "1.330,00",
+      prepaymentEvery: "2",
+      firstDueDate: "2026-12-20",
+    });
+    expect(request).toMatchObject({
+      type: "INSTALLMENT_SCHEDULED_PREPAYMENT",
+      principalCents: 1000000,
+      installmentCount: 6,
+      fixedInstallmentCents: 200000,
+      scheduledPrepaymentCents: 133000,
+      prepaymentEveryPeriods: 2,
+      lateFeeBps: 200,
+    });
+    expect(request.monthlyInterestRateBps).toBeUndefined();
+    expect(request.prepaymentPositions).toBeUndefined();
   });
 });

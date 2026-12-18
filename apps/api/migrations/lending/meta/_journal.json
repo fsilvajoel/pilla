@@ -36,6 +36,13 @@
       "when": 1796874204212,
       "tag": "0004_loans_cancel_reason",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797628072954,
+      "tag": "0005_lending_scheduled_prepayment",
+      "breakpoints": true
     }
   ]
 }

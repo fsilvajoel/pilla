@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { bpsSchema, idSchema, isoDateSchema, positiveCentsSchema } from "../../common";
+import { scheduledPrepaymentFields } from "./scheduled-prepayment";
 import { checkTerms, frequencySchema, interestBaseSchema, loanTypeSchema } from "./simulate-loan";
 
 /** Resposta 200 de GET /settings/default-terms (RFC-004, RF-40; RFC-005 `default_terms`). */
@@ -29,6 +30,7 @@ export const createLoanRequest = z
     /** RFC-006 RN-C21: parcela fixa e base de juros, só em INTEREST_ONLY. */
     fixedInstallmentCents: positiveCentsSchema.optional(),
     interestBase: interestBaseSchema.optional(),
+    ...scheduledPrepaymentFields,
     frequency: frequencySchema,
     firstDueDate: isoDateSchema,
     lateFeeBps: bpsSchema,

@@ -1,9 +1,23 @@
 import { cents, rateFromInstallment, ScheduleError } from "@pilla/finance";
 import type { Frequency } from "@pilla/finance";
 import { ProblemException } from "../../core/http/problem-exception";
+import { equivalentRateOf, SCHEDULED_PREPAYMENT_TYPE, type ScheduledTerms } from "./scheduled-prepayment";
 
-/** Taxa e valor fixo da parcela como ficam gravados no contrato (nulo quando o contrato vale pela taxa). */
-export type LoanPricing = { monthlyInterestRateBps: number; installmentAmountCents: number | null };
+/**
+ * Taxa e valor fixo da parcela como ficam gravados no contrato (nulo quando o contrato vale pela taxa).
+ * `equivalentRateBps` só existe em INSTALLMENT_SCHEDULED_PREPAYMENT, onde vale o mesmo que a taxa mensal (RFC-009 P1).
+ */
+export type LoanPricing = {
+  monthlyInterestRateBps: number;
+  installmentAmountCents: number | null;
+  equivalentRateBps?: number;
+};
+
+/** Preço do contrato com reforços programados: a taxa equivalente é calculada aqui e nunca vem do cliente. */
+export function scheduledPricing(terms: ScheduledTerms): LoanPricing & { equivalentRateBps: number } {
+  const equivalentRateBps = equivalentRateOf(terms);
+  return { monthlyInterestRateBps: equivalentRateBps, installmentAmountCents: null, equivalentRateBps };
+}
 
 type Terms = { type: string; principalCents: number; installmentCount: number | null; frequency: Frequency };
 
@@ -38,9 +52,16 @@ function impliedRate(terms: Terms, installmentAmountCents: number): number {
  * taxa. O esquema Zod já exige exatamente um dos dois; sem nenhum, é erro no campo da parcela.
  */
 export function creationPricing(
-  request: Terms & { monthlyInterestRateBps?: number | undefined; installmentAmountCents?: number | undefined },
+  request: Terms & {
+    monthlyInterestRateBps?: number | undefined;
+    installmentAmountCents?: number | undefined;
+    scheduled?: ScheduledTerms | undefined;
+  },
 ): LoanPricing {
   const { installmentAmountCents, monthlyInterestRateBps } = request;
+  if (request.type === SCHEDULED_PREPAYMENT_TYPE && request.scheduled !== undefined) {
+    return scheduledPricing(request.scheduled);
+  }
   if (installmentAmountCents !== undefined) {
     return { monthlyInterestRateBps: impliedRate(request, installmentAmountCents), installmentAmountCents };
   }

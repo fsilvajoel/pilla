@@ -24,6 +24,11 @@ const loan: LoanRow = {
   installmentCount: null,
   fixedInstallmentCents: 60000,
   interestBase: "CURRENT_BALANCE",
+  scheduledPrepaymentCents: null,
+  prepaymentEveryPeriods: null,
+  prepaymentPositions: null,
+  equivalentRateBps: null,
+  referenceRateBps: null,
   frequencyUnit: "MONTH",
   frequencyInterval: 1,
   firstDueDate: "2026-12-14",
@@ -55,6 +60,7 @@ function row(number: number, dueDate: string, principalCents: number, interestCe
     principalCents,
     interestCents,
     totalCents: principalCents + interestCents,
+    scheduledPrepaymentCents: null,
     createdAt: new Date(`${dueDate}T00:00:00Z`),
   };
 }

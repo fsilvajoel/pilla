@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { bps, cents, firstPeriodInterest, generateSchedule, isoDate, rateFromInstallment } from "@pilla/finance";
-import type { Frequency, ScheduleInput } from "@pilla/finance";
+import {
+  bps,
+  cents,
+  firstPeriodInterest,
+  generateDueDates,
+  generateSchedule,
+  generateScheduleWithScheduledPrepayment,
+  isoDate,
+  rateFromInstallment,
+} from "@pilla/finance";
+import type { Frequency, ScheduledPrepaymentRow, ScheduleInput } from "@pilla/finance";
+import type { ScheduledPrepaymentLine } from "./simulation";
 import type { LoanDetailResponse } from "@pilla/schemas";
 import { buildPreviewInput, preview } from "./loan-draft-preview";
 
@@ -38,6 +48,11 @@ function makeLoan(overrides: Partial<LoanDetailResponse>): LoanDetailResponse {
     outstandingCents: 0,
     installments: [],
     openEnded: null,
+    scheduledPrepaymentCents: null,
+    prepaymentEveryPeriods: null,
+    prepaymentPositions: null,
+    equivalentRateBps: null,
+    referenceRateBps: null,
     ...overrides,
   };
 }
@@ -191,5 +206,108 @@ describe("preview: casos específicos", () => {
   it("erro do motor vira ERROR sem lançar", () => {
     const loan = makeLoan({ installmentCount: null });
     expect(preview(loan, isoDate("2026-11-14")).kind).toBe("ERROR");
+  });
+});
+
+// Contrato do Joel (PRD-005 CA-CP-00): R$ 10.000,00, 6 parcelas de R$ 2.000,00 e reforço de R$ 1.330,00.
+function makeScheduledLoan(
+  extra: Readonly<{ prepaymentEveryPeriods: number } | { prepaymentPositions: number[] }>,
+  overrides: Partial<LoanDetailResponse> = {},
+): LoanDetailResponse {
+  const loan = {
+    ...makeLoan({
+      type: "INSTALLMENT_SCHEDULED_PREPAYMENT",
+      principalCents: 1000000,
+      monthlyInterestRateBps: 998,
+      installmentCount: 6,
+      fixedInstallmentCents: 200000,
+      firstDueDate: "2026-12-20",
+      ...overrides,
+    }),
+    scheduledPrepaymentCents: 133000,
+    equivalentRateBps: 998,
+    referenceRateBps: 700,
+    ...extra,
+  };
+  return loan;
+}
+
+/** A linha do motor, sem o vencimento que a prévia soma. */
+function rowOf(line: ScheduledPrepaymentLine): ScheduledPrepaymentRow {
+  return {
+    number: line.number,
+    fixedCents: line.fixedCents,
+    prepaymentCents: line.prepaymentCents,
+    totalCents: line.totalCents,
+    principalCents: line.principalCents,
+    interestCents: line.interestCents,
+  };
+}
+
+// Chama a função do motor como o serviço a chama na ativação (RFC-009 §3.5).
+function serviceSchedule(positions: readonly number[], count = 6) {
+  return generateScheduleWithScheduledPrepayment({
+    principal: cents(1000000n),
+    fixedInstallmentCents: cents(200000n),
+    installmentCount: count,
+    scheduledPrepaymentCents: cents(133000n),
+    prepaymentPositions: positions,
+  });
+}
+
+describe("preview: parcelado com reforços programados (RFC-009 T-WEB-01)", () => {
+  it("caso do Joel com a cada 2 meses é igual à função do motor, linha a linha", () => {
+    const loan = makeScheduledLoan({ prepaymentEveryPeriods: 2 });
+    const result = preview(loan, isoDate("2026-11-20"));
+    expect(result.kind).toBe("SCHEDULED_PREPAYMENT");
+    if (result.kind !== "SCHEDULED_PREPAYMENT") return;
+    const expected = serviceSchedule([2, 4, 6]);
+    const dueDates = generateDueDates({
+      firstDueDate: isoDate("2026-12-20"),
+      frequency: MONTH_1,
+      count: 6,
+      disbursementDate: isoDate("2026-11-20"),
+    });
+    expect(result.lines.map(rowOf)).toEqual(expected.rows);
+    expect(result.lines.map((line) => line.dueDate)).toEqual(dueDates);
+    expect(result.lines.map((line) => line.totalCents)).toEqual([200000n, 333000n, 200000n, 333000n, 200000n, 333000n]);
+    expect(result.interest).toBe(599000n);
+    expect(result.total).toBe(1599000n);
+    expect(result.equivalentRate).toBe(998n);
+    expect(result.positions).toEqual([2, 4, 6]);
+    expect(result.referenceRate).toBe(700n);
+  });
+
+  it("posições explícitas (sem ordem) dão o mesmo que a função do motor", () => {
+    const loan = makeScheduledLoan({ prepaymentPositions: [5, 1, 3] });
+    const result = preview(loan, isoDate("2026-11-20"));
+    expect(result.kind).toBe("SCHEDULED_PREPAYMENT");
+    if (result.kind !== "SCHEDULED_PREPAYMENT") return;
+    expect(result.lines.map(rowOf)).toEqual(serviceSchedule([1, 3, 5]).rows);
+  });
+
+  it("a cada 4 em 10 parcelas reforça nas posições 4 e 8", () => {
+    const loan = makeScheduledLoan({ prepaymentEveryPeriods: 4 }, { installmentCount: 10 });
+    const result = preview(loan, isoDate("2026-11-20"));
+    expect(result.kind).toBe("SCHEDULED_PREPAYMENT");
+    if (result.kind !== "SCHEDULED_PREPAYMENT") return;
+    expect(result.positions).toEqual([4, 8]);
+    expect(result.lines.map(rowOf)).toEqual(serviceSchedule([4, 8], 10).rows);
+  });
+
+  it("recalcula as datas quando muda o desembolso, sem mudar valores", () => {
+    const loan = makeScheduledLoan({ prepaymentEveryPeriods: 2 });
+    const a = preview(loan, isoDate("2026-11-20"));
+    const b = preview(loan, isoDate("2026-12-01"));
+    if (a.kind !== "SCHEDULED_PREPAYMENT" || b.kind !== "SCHEDULED_PREPAYMENT") throw new Error("kind");
+    expect(b.lines.map((line) => line.totalCents)).toEqual(a.lines.map((line) => line.totalCents));
+    expect(preview(loan, isoDate("2026-12-20")).kind).toBe("ERROR");
+  });
+
+  it("termos incompletos ou total que não cobre o principal viram ERROR sem lançar", () => {
+    const incomplete = makeLoan({ type: "INSTALLMENT_SCHEDULED_PREPAYMENT", fixedInstallmentCents: 200000 });
+    expect(preview(incomplete, isoDate("2026-11-20")).kind).toBe("ERROR");
+    const uncovered = makeScheduledLoan({ prepaymentEveryPeriods: 2 }, { principalCents: 5000000 });
+    expect(preview(uncovered, isoDate("2026-11-20")).kind).toBe("ERROR");
   });
 });

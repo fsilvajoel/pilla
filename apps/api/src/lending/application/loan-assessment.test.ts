@@ -23,6 +23,11 @@ function loanRow(graceDays: number): LoanRow {
     installmentCount: 2,
     fixedInstallmentCents: null,
     interestBase: null,
+    scheduledPrepaymentCents: null,
+    prepaymentEveryPeriods: null,
+    prepaymentPositions: null,
+    equivalentRateBps: null,
+    referenceRateBps: null,
     frequencyUnit: "MONTH",
     frequencyInterval: 4,
     firstDueDate: "2027-02-01",
@@ -61,6 +66,7 @@ function installmentRow(
     principalCents: principal,
     interestCents: interest,
     totalCents: principal + interest,
+    scheduledPrepaymentCents: null,
     createdAt: STAMP,
   };
 }

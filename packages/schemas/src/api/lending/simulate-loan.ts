@@ -1,12 +1,19 @@
 // MÓDULO-MODELO da API (E2-T13, Claude). Cada corpo de requisição segue esta forma, um arquivo por rota.
 import { z } from "zod";
 import { bpsSchema, centsSchema, isoDateSchema, positiveCentsSchema } from "../../common";
+import { scheduledPrepaymentFields, scheduledPrepaymentIssues } from "./scheduled-prepayment";
 
 /**
  * Glossário: INSTALLMENT (parcelado, juros simples) · SINGLE_PAYMENT (parcela única) · INTEREST_ONLY (juros mensais
- * com reforço, contrato aberto, RFC-006).
+ * com reforço, contrato aberto, RFC-006) · INSTALLMENT_SCHEDULED_PREPAYMENT (parcela fixa + reforços
+ * programados, PRD-005).
  */
-export const loanTypeSchema = z.enum(["INSTALLMENT", "SINGLE_PAYMENT", "INTEREST_ONLY"]);
+export const loanTypeSchema = z.enum([
+  "INSTALLMENT",
+  "SINGLE_PAYMENT",
+  "INTEREST_ONLY",
+  "INSTALLMENT_SCHEDULED_PREPAYMENT",
+]);
 /** RFC-006 §3.3: "Saldo atual (A)" ou "Dívida base (B)". */
 export const interestBaseSchema = z.enum(["CURRENT_BALANCE", "BASE_DEBT"]);
 export type InterestBase = z.infer<typeof interestBaseSchema>;
@@ -18,7 +25,19 @@ type TermsShape = {
   readonly installmentAmountCents?: number | undefined;
   readonly fixedInstallmentCents?: number | undefined;
   readonly interestBase?: InterestBase | undefined;
+  readonly principalCents?: number | undefined;
+  readonly scheduledPrepaymentCents?: number | undefined;
+  readonly prepaymentEveryPeriods?: number | undefined;
+  readonly prepaymentPositions?: readonly number[] | undefined;
+  readonly referenceRateBps?: number | undefined;
 };
+
+const SCHEDULED_ONLY_FIELDS = [
+  "scheduledPrepaymentCents",
+  "prepaymentEveryPeriods",
+  "prepaymentPositions",
+  "referenceRateBps",
+] as const;
 
 /**
  * Contrato pela taxa OU pelo valor da parcela: exatamente um dos dois. Com a parcela, total = parcela × n,
@@ -39,6 +58,18 @@ export const RATE_XOR_INSTALLMENT_MESSAGE = "Inform either monthlyInterestRateBp
  * simulação mostra A e B lado a lado, então não leva a base. `inheritsRate`: a renegociação herda a taxa da origem.
  */
 export function termsIssues(r: TermsShape, needsBase: boolean, inheritsRate = false): string[] {
+  if (r.type === "INSTALLMENT_SCHEDULED_PREPAYMENT") {
+    // parcela fixa + reforços: sem taxa nem valor de parcela (a taxa equivalente é calculada, RN-CP10) e sem base
+    const issues: string[] = [];
+    if (r.installmentCount === undefined) issues.push("installmentCount");
+    if (r.fixedInstallmentCents === undefined) issues.push("fixedInstallmentCents");
+    if (r.monthlyInterestRateBps !== undefined) issues.push("monthlyInterestRateBps");
+    if (r.installmentAmountCents !== undefined) issues.push("installmentAmountCents");
+    if (r.interestBase !== undefined) issues.push("interestBase");
+    return issues;
+  }
+  const foreign = SCHEDULED_ONLY_FIELDS.filter((f) => r[f] !== undefined);
+  if (foreign.length > 0) return [...foreign];
   if (r.type === "INTEREST_ONLY") {
     const issues: string[] = [];
     if (r.installmentCount !== undefined) issues.push("installmentCount");
@@ -60,6 +91,13 @@ export function termsIssues(r: TermsShape, needsBase: boolean, inheritsRate = fa
 
 /** Aplica `termsIssues` como erros de esquema, um por campo. */
 export function checkTerms(r: TermsShape, ctx: z.RefinementCtx, needsBase: boolean, inheritsRate = false): void {
+  if (r.type === "INSTALLMENT_SCHEDULED_PREPAYMENT") {
+    for (const field of termsIssues(r, needsBase, inheritsRate)) {
+      ctx.addIssue({ code: "custom", path: [field], message: `${field} is not valid for ${r.type}` });
+    }
+    for (const message of scheduledPrepaymentIssues(r)) ctx.addIssue({ code: "custom", message });
+    return;
+  }
   for (const field of termsIssues(r, needsBase, inheritsRate)) {
     const message =
       field === "installmentAmountCents" && r.type !== "INTEREST_ONLY"
@@ -83,6 +121,7 @@ export const simulateLoanRequest = z
     installmentCount: z.int().positive().optional(),
     /** RFC-006: parcela fixa de INTEREST_ONLY (a simulação traz A e B). */
     fixedInstallmentCents: positiveCentsSchema.optional(),
+    ...scheduledPrepaymentFields,
     frequency: frequencySchema,
     firstDueDate: isoDateSchema,
   })
@@ -126,6 +165,31 @@ export const openEndedSimulationSchema = z.strictObject({
 });
 export type OpenEndedSimulation = z.infer<typeof openEndedSimulationSchema>;
 
+/** Linha do cronograma de "parcela fixa + reforços programados" (RFC-009 §3.4): fixo, reforço e total do mês. */
+export const scheduledPrepaymentLineSchema = z
+  .strictObject({
+    number: z.int().positive(),
+    dueDate: isoDateSchema,
+    fixedCents: positiveCentsSchema,
+    prepaymentCents: centsSchema,
+    totalCents: positiveCentsSchema,
+    principalCents: centsSchema,
+    interestCents: centsSchema,
+  })
+  .refine((l) => l.totalCents === l.fixedCents + l.prepaymentCents, {
+    message: "totalCents must equal fixedCents + prepaymentCents",
+    path: ["totalCents"],
+  });
+
+/** Bloco `scheduledPrepayment` da simulação (RFC-009 §3.4); nulo nos outros tipos. */
+export const scheduledPrepaymentSimulationSchema = z.strictObject({
+  lines: z.array(scheduledPrepaymentLineSchema).min(1),
+  interestTotalCents: centsSchema,
+  equivalentRateBps: bpsSchema,
+  totalCents: centsSchema,
+});
+export type ScheduledPrepaymentSimulation = z.infer<typeof scheduledPrepaymentSimulationSchema>;
+
 /** Resposta 200 de POST /loans/simulate (RFC-004 §5). */
 export const simulateLoanResponse = z.strictObject({
   interestCents: centsSchema,
@@ -135,5 +199,7 @@ export const simulateLoanResponse = z.strictObject({
   /** em INTEREST_ONLY: só a 1ª parcela; o resto está em `openEnded`. */
   schedule: z.array(scheduleLineSchema).min(1),
   openEnded: openEndedSimulationSchema.nullable(),
+  /** RFC-009 §3.4: nulo nos outros tipos; os campos acima seguem preenchidos (parcela fixa, taxa equivalente). */
+  scheduledPrepayment: scheduledPrepaymentSimulationSchema.nullable().default(null),
 });
 export type SimulateLoanResponse = z.infer<typeof simulateLoanResponse>;

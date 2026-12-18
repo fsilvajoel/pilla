@@ -165,6 +165,7 @@ export function assessLoan(
       lateChargesPaidCents: Number(chargesPaid),
       lateChargesChargedCents: Number(chargesPaid + charges),
       status: statusOf(open, charges, paid, overdue),
+      scheduledPrepaymentCents: row.scheduledPrepaymentCents,
     };
   });
   const opens = items.map((item) => item.open);
