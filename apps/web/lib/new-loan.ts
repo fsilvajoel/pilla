@@ -2,7 +2,7 @@ import { cents, formatReais, MoneyError, parseReais } from "@pilla/finance";
 import { createLoanRequest, normalizeDecimalText } from "@pilla/schemas";
 import type { CreateLoanRequest, DefaultTermsResponse } from "@pilla/schemas";
 import { FormInputError, normalizeSimulationValues, toSimulateRequest } from "./simulation-form";
-import type { SimulationFormValues } from "./simulation-form";
+import type { FormLoanType, SimulationFormValues } from "./simulation-form";
 import { ZodError } from "zod";
 
 /** Campos do novo contrato como o ADMIN digita: os da simulação mais cliente, encargos e observações (RF-11, RF-41). */
@@ -19,7 +19,7 @@ export interface NewLoanFormValues extends SimulationFormValues {
   readonly internalNotes: string;
   /** base dos juros em juros mensais com reforço: A (saldo atual) ou B (dívida base) */
   readonly interestBase?: "CURRENT_BALANCE" | "BASE_DEBT" | undefined;
-  readonly type: "INSTALLMENT" | "INTEREST_ONLY";
+  readonly type: FormLoanType;
   readonly fixedInstallment: string;
 }
 
@@ -42,6 +42,11 @@ export function newLoanFormDefaults(defaults: DefaultTermsResponse): NewLoanForm
     installmentCount: "",
     type: "INSTALLMENT",
     fixedInstallment: "",
+    prepaymentAmount: "",
+    prepaymentMode: "EVERY",
+    prepaymentEvery: "",
+    prepaymentPositions: "",
+    referenceRate: "",
     interestBase: "CURRENT_BALANCE",
     frequency: "MONTHLY",
     firstDueDate: "",
@@ -80,6 +85,10 @@ const FIELD_LABELS: Readonly<Record<string, string>> = {
   installmentAmountCents: "o valor da parcela",
   installmentCount: "o número de parcelas",
   fixedInstallmentCents: "a parcela fixa",
+  scheduledPrepaymentCents: "o valor do reforço",
+  prepaymentEveryPeriods: "a periodicidade do reforço",
+  prepaymentPositions: "os meses de reforço",
+  referenceRateBps: "a taxa de referência",
   interestBase: "a base dos juros",
   frequency: "a periodicidade",
   firstDueDate: "o 1º vencimento",

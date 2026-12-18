@@ -9,7 +9,9 @@ import type {
   ScheduledInstallment,
 } from "@pilla/finance";
 import type { LoanDetailResponse, SimulateLoanRequest } from "@pilla/schemas";
-import { simulateOpenEnded } from "./simulation";
+import { scheduledPrepaymentDetailOf } from "./scheduled-prepayment-detail";
+import { simulateOpenEnded, simulateScheduledPrepaymentTerms } from "./simulation";
+import type { ScheduledPrepaymentSimulation } from "./simulation";
 
 /** Resultado da prévia do contrato em rascunho (RFC-008 §3.1): cronograma fechado, sem prazo ou erro. */
 export type PreviewResult =
@@ -28,6 +30,14 @@ export type PreviewResult =
       readonly firstPeriodInterest: Cents;
       readonly projections: Readonly<Record<InterestBase, OpenEndedProjection>>;
     }
+  | ({
+      readonly kind: "SCHEDULED_PREPAYMENT";
+      readonly fixedInstallment: Cents;
+      readonly prepayment: Cents;
+      readonly installmentCount: number;
+      /** taxa de referência informada (só exibição) */
+      readonly referenceRate: Bps | null;
+    } & ScheduledPrepaymentSimulation)
   | { readonly kind: "ERROR"; readonly message: string };
 
 /**
@@ -86,6 +96,19 @@ export function preview(loan: LoanDetailResponse, disbursementDate: IsoDate): Pr
         monthlyRate: bps(BigInt(loan.monthlyInterestRateBps)),
         firstPeriodInterest: result.firstPeriodInterest,
         projections: result.projections,
+      };
+    }
+    if (loan.type === "INSTALLMENT_SCHEDULED_PREPAYMENT") {
+      // Mesma função do servidor (RFC-009 §3.6): nada é gravado e a taxa equivalente é calculada, não lida do contrato.
+      const detail = scheduledPrepaymentDetailOf(loan);
+      if (detail === null) throw new Error("scheduled prepayment terms are incomplete");
+      return {
+        kind: "SCHEDULED_PREPAYMENT",
+        ...simulateScheduledPrepaymentTerms(detail.terms, disbursementDate),
+        fixedInstallment: cents(BigInt(detail.terms.fixedInstallmentCents)),
+        prepayment: cents(BigInt(detail.terms.scheduledPrepaymentCents)),
+        installmentCount: detail.terms.installmentCount,
+        referenceRate: detail.referenceRateBps === null ? null : bps(BigInt(detail.referenceRateBps)),
       };
     }
     const schedule = generateSchedule(buildScheduleInput(loan, disbursementDate));

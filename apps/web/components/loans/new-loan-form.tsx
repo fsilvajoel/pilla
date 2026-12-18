@@ -19,6 +19,13 @@ import { describeNewLoanError, newLoanFormDefaults, toCreateLoanRequest, type Ne
 import type { LoanActionResult } from "./loan-actions";
 import { FirstDueDateField } from "@/components/shared/first-due-date-field";
 import { FrequencySelect } from "@/components/shared/frequency-select";
+import {
+  prepaymentEveryRule,
+  prepaymentPositionsRule,
+  referenceRateRule,
+  scheduledMoneyRule,
+  ScheduledPrepaymentFields,
+} from "./scheduled-prepayment-fields";
 
 export type NewLoanFormProps = {
   readonly people: readonly PersonSummary[];
@@ -59,6 +66,7 @@ export function NewLoanForm({
   const firstDueDate = useWatch({ control, name: "firstDueDate" });
   const watched = useWatch({ control });
   const openEnded = watched.type === "INTEREST_ONLY";
+  const scheduled = watched.type === "INSTALLMENT_SCHEDULED_PREPAYMENT";
 
   function onValid(values: NewLoanFormValues): void {
     setFormError(null);
@@ -113,6 +121,7 @@ export function NewLoanForm({
         <select className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm" {...register("type")}>
           <option value="INSTALLMENT">Parcelado</option>
           <option value="INTEREST_ONLY">Juros mensais com reforço</option>
+          <option value="INSTALLMENT_SCHEDULED_PREPAYMENT">Parcelado com reforços programados</option>
         </select>
       </FormField>
       {openEnded ? (
@@ -123,7 +132,8 @@ export function NewLoanForm({
           error={errors.monthlyRate?.message}
           {...register("monthlyRate", rateRule)}
         />
-      ) : (
+      ) : scheduled ? null : (
+        // a taxa equivalente do reforço programado é calculada (RN-CP10), não digitada
         <PricingFields
           ids={{ mode: "pricing", rate: "monthlyRate", installmentAmount: "installmentAmount" }}
           mode={watched.pricing}
@@ -154,13 +164,33 @@ export function NewLoanForm({
           </FormField>
         </>
       ) : (
-        <FormField id="installmentCount" label="Nº de parcelas" error={errors.installmentCount?.message}>
-          <Input
-            type="text"
-            inputMode="numeric"
-            {...register("installmentCount", { validate: validateWholeNumber(1) })}
-          />
-        </FormField>
+        <>
+          <FormField id="installmentCount" label="Nº de parcelas" error={errors.installmentCount?.message}>
+            <Input
+              type="text"
+              inputMode="numeric"
+              {...register("installmentCount", { validate: validateWholeNumber(1) })}
+            />
+          </FormField>
+          {scheduled && (
+            <ScheduledPrepaymentFields
+              idPrefix="scheduled"
+              mode={watched.prepaymentMode}
+              fixedProps={register("fixedInstallment", scheduledMoneyRule)}
+              amountProps={register("prepaymentAmount", scheduledMoneyRule)}
+              modeProps={register("prepaymentMode")}
+              everyProps={register("prepaymentEvery", prepaymentEveryRule)}
+              positionsProps={register("prepaymentPositions", prepaymentPositionsRule)}
+              referenceProps={register("referenceRate", referenceRateRule)}
+              errors={{
+                fixed: errors.fixedInstallment?.message,
+                amount: errors.prepaymentAmount?.message,
+                every: errors.prepaymentEvery?.message,
+                positions: errors.prepaymentPositions?.message,
+              }}
+            />
+          )}
+        </>
       )}
       <FormField id="frequency" label="Periodicidade">
         <FrequencySelect {...register("frequency")} />
