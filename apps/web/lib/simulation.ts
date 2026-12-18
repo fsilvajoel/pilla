@@ -57,7 +57,11 @@ export function frequencyOf(preset: FrequencyPreset): Frequency {
  * `installmentAmount` o valor de cada parcela, o mesmo em todas (RN-C03). Erros do motor (ex.: 1º vencimento não
  * posterior ao desembolso, RN-C04) sobem sem tratamento.
  */
-export function simulate(request: SimulateLoanRequest, disbursementDate: IsoDate): SimulationResult {
+export function simulate(
+  request: SimulateLoanRequest,
+  disbursementDate: IsoDate,
+  roundingStep?: Cents,
+): SimulationResult {
   const installmentCount = request.installmentCount;
   if (installmentCount === undefined) throw new Error("installmentCount is required for a closed schedule");
   const principal = cents(BigInt(request.principalCents));
@@ -68,6 +72,7 @@ export function simulate(request: SimulateLoanRequest, disbursementDate: IsoDate
     fixed === undefined
       ? bps(BigInt(request.monthlyInterestRateBps ?? 0))
       : rateFromInstallment(principal, fixed, installmentCount, request.frequency);
+  const step = roundingStep ?? cents(500n);
   const schedule = generateSchedule({
     type: "INSTALLMENT",
     count: installmentCount,
@@ -78,7 +83,7 @@ export function simulate(request: SimulateLoanRequest, disbursementDate: IsoDate
     frequency: request.frequency,
     disbursementDate,
     // RN-C03: arredondamento comercial em passos de R$ 5,00
-    roundingStep: cents(500n),
+    roundingStep: step,
   });
 
   const interest = cents(schedule.reduce((acc, line) => acc + line.interest, 0n));
@@ -99,8 +104,13 @@ export interface OpenEndedSimulationResult {
  * Projeta o contrato aberto pelas duas bases de juros, no navegador (ADR-0013). `request` precisa ter
  * `fixedInstallmentCents`; os erros do motor sobem sem tratamento.
  */
-export function simulateOpenEnded(request: SimulateLoanRequest, disbursementDate: IsoDate): OpenEndedSimulationResult {
+export function simulateOpenEnded(
+  request: SimulateLoanRequest,
+  disbursementDate: IsoDate,
+  roundingStep?: Cents,
+): OpenEndedSimulationResult {
   if (request.fixedInstallmentCents === undefined) throw new Error("fixedInstallmentCents is required");
+  const step = roundingStep ?? cents(500n);
   const terms = (interestBase: InterestBase): OpenEndedTerms => ({
     principal: cents(BigInt(request.principalCents)),
     monthlyInterestRate: bps(BigInt(request.monthlyInterestRateBps ?? 0)),
@@ -109,7 +119,7 @@ export function simulateOpenEnded(request: SimulateLoanRequest, disbursementDate
     frequency: request.frequency,
     firstDueDate: isoDate(request.firstDueDate),
     disbursementDate,
-    roundingStep: cents(500n),
+    roundingStep: step,
   });
   const facts = { scheduledPrincipal: [], prepaidPrincipal: [], scheduledPrincipalSinceLastPrepayment: cents(0n) };
   return {

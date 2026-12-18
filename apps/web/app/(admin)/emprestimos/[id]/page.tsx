@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import type { ReactElement } from "react";
 import { LoanDetailView } from "@/components/loans/loan-detail-view";
-import { LoanDraftActions } from "@/components/loans/loan-draft-actions";
+import { LoanDraftPreviewWrapper } from "@/components/loans/loan-draft-preview-wrapper";
 import { canActivate, canAmend, canCancel } from "@/components/loans/loan-actions";
 import { getLoan, getLoanAmendment, listAccounts } from "@/lib/api/loans";
 import { ApiProblem } from "@/lib/api/problem";
@@ -24,8 +24,9 @@ export default async function ContratoPage({
   const amendment = canAmend(loan.status) ? await getLoanAmendment(loan.id) : null;
   return (
     <LoanDetailView loan={loan} amendment={amendment}>
-      {draft && (
-        <LoanDraftActions
+      {draft && loan.status === "DRAFT" && (
+        <LoanDraftPreviewWrapper
+          loan={loan}
           loanId={loan.id}
           version={loan.version}
           principalCents={loan.principalCents}
