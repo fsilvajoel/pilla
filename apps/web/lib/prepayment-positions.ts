@@ -1,6 +1,6 @@
 /**
  * Posições dos reforços programados no formulário (PRD-005 RF-201, RFC-009 §3.6): conversão de "a cada N meses"
- * para a lista de posições e leitura/validação da lista digitada em "Meses específicos". Só lógica pura.
+ * para a lista de posições e leitura de uma lista já existente (contratos antigos). Só lógica pura.
  */
 
 /** Resultado da leitura da lista digitada: posições ordenadas ou a mensagem em pt-BR. */
@@ -44,14 +44,6 @@ export function parsePositionsText(text: string, installmentCount: number | null
     };
   }
   return { ok: true, positions: [...positions].sort((a, b) => a - b) };
-}
-
-/** Regra do campo "Meses específicos" no formato do `validate` do react-hook-form. */
-export function validatePositionsText(text: string, installmentCountText: string): true | string {
-  const trimmed = installmentCountText.trim();
-  const count = WHOLE_NUMBER.test(trimmed) && Number(trimmed) >= 1 ? Number(trimmed) : null;
-  const parsed = parsePositionsText(text, count);
-  return parsed.ok ? true : parsed.message;
 }
 
 /** Regra do campo "A cada N meses": inteiro de 1 até o nº de parcelas (para haver ao menos um reforço). */

@@ -1,10 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  parsePositionsText,
-  positionsFromEvery,
-  validateEveryPeriods,
-  validatePositionsText,
-} from "./prepayment-positions";
+import { parsePositionsText, positionsFromEvery, validateEveryPeriods } from "./prepayment-positions";
 
 describe("positionsFromEvery", () => {
   it("a cada 2 em 6 parcelas dá [2, 4, 6]", () => {
@@ -59,12 +54,7 @@ describe("parsePositionsText (RF-201)", () => {
   });
 });
 
-describe("regras de campo", () => {
-  it("validatePositionsText usa o nº de parcelas digitado", () => {
-    expect(validatePositionsText("2, 4, 6", "6")).toBe(true);
-    expect(validatePositionsText("2, 4, 6", "5")).toBe("Cada mês de reforço deve estar entre 1 e 5.");
-    expect(validatePositionsText("2, 4, 6", "")).toBe(true);
-  });
+describe("regra do campo N", () => {
   it("validateEveryPeriods", () => {
     expect(validateEveryPeriods("2", "6")).toBe(true);
     expect(validateEveryPeriods("6", "6")).toBe(true);
