@@ -21,7 +21,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   prepaymentEveryRule,
-  prepaymentPositionsRule,
   referenceRateRule,
   scheduledMoneyRule,
   ScheduledPrepaymentFields,
@@ -199,15 +198,12 @@ export function LoanSimulation({ disbursementDate }: LoanSimulationProps): JSX.E
             mode={watched.prepaymentMode}
             fixedProps={register("fixedInstallment", scheduledMoneyRule)}
             amountProps={register("prepaymentAmount", scheduledMoneyRule)}
-            modeProps={register("prepaymentMode")}
             everyProps={register("prepaymentEvery", prepaymentEveryRule)}
-            positionsProps={register("prepaymentPositions", prepaymentPositionsRule)}
             referenceProps={register("referenceRate", referenceRateRule)}
             errors={{
               fixed: errors.fixedInstallment?.message,
               amount: errors.prepaymentAmount?.message,
               every: errors.prepaymentEvery?.message,
-              positions: errors.prepaymentPositions?.message,
             }}
           />
         )}

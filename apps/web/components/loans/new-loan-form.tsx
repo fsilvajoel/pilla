@@ -21,7 +21,6 @@ import { FirstDueDateField } from "@/components/shared/first-due-date-field";
 import { FrequencySelect } from "@/components/shared/frequency-select";
 import {
   prepaymentEveryRule,
-  prepaymentPositionsRule,
   referenceRateRule,
   scheduledMoneyRule,
   ScheduledPrepaymentFields,
@@ -178,15 +177,12 @@ export function NewLoanForm({
               mode={watched.prepaymentMode}
               fixedProps={register("fixedInstallment", scheduledMoneyRule)}
               amountProps={register("prepaymentAmount", scheduledMoneyRule)}
-              modeProps={register("prepaymentMode")}
               everyProps={register("prepaymentEvery", prepaymentEveryRule)}
-              positionsProps={register("prepaymentPositions", prepaymentPositionsRule)}
               referenceProps={register("referenceRate", referenceRateRule)}
               errors={{
                 fixed: errors.fixedInstallment?.message,
                 amount: errors.prepaymentAmount?.message,
                 every: errors.prepaymentEvery?.message,
-                positions: errors.prepaymentPositions?.message,
               }}
             />
           )}

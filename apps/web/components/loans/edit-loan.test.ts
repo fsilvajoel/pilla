@@ -179,11 +179,21 @@ describe("edit loan form: parcelado com reforços programados (RF-204)", () => {
     });
   });
 
-  it("fills explicit positions as a list", () => {
+  it("turns a regular list into every-N", () => {
     const withPositions = { ...scheduled, prepaymentEveryPeriods: null, prepaymentPositions: [2, 4, 6] };
     expect(editLoanFormDefaults(withPositions as unknown as LoanDetailResponse)).toMatchObject({
-      prepaymentMode: "POSITIONS",
-      prepaymentPositions: "2, 4, 6",
+      prepaymentMode: "EVERY",
+      prepaymentEvery: "2",
+      prepaymentPositions: "",
+    });
+  });
+
+  it("keeps an irregular list as positions (screen only warns)", () => {
+    const irregular = { ...scheduled, prepaymentEveryPeriods: null, prepaymentPositions: [1, 2, 5] };
+    const values = editLoanFormDefaults(irregular);
+    expect(values).toMatchObject({ prepaymentMode: "POSITIONS", prepaymentEvery: "", prepaymentPositions: "1, 2, 5" });
+    expect(toUpdateLoanRequest(values, "INSTALLMENT_SCHEDULED_PREPAYMENT")).toMatchObject({
+      prepaymentPositions: [1, 2, 5],
     });
   });
 

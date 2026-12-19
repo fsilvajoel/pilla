@@ -20,7 +20,6 @@ import { PricingFields, pricingInstallmentRule, pricingRateRule } from "@/compon
 import { impliedRateText } from "@/lib/simulation-form";
 import {
   prepaymentEveryRule,
-  prepaymentPositionsRule,
   referenceRateRule,
   scheduledMoneyRule,
   ScheduledPrepaymentFields,
@@ -191,15 +190,12 @@ export function EditLoanForm({ loan, onUpdate, amend }: EditLoanFormProps): Reac
           mode={watched.prepaymentMode}
           fixedProps={register("fixedInstallment", scheduledMoneyRule)}
           amountProps={register("prepaymentAmount", scheduledMoneyRule)}
-          modeProps={register("prepaymentMode")}
           everyProps={register("prepaymentEvery", prepaymentEveryRule)}
-          positionsProps={register("prepaymentPositions", prepaymentPositionsRule)}
           referenceProps={register("referenceRate", referenceRateRule)}
           errors={{
             fixed: err(errors.fixedInstallment?.message, "fixedInstallmentCents").error,
             amount: err(errors.prepaymentAmount?.message, "scheduledPrepaymentCents").error,
             every: err(errors.prepaymentEvery?.message, "prepaymentEveryPeriods").error,
-            positions: err(errors.prepaymentPositions?.message, "prepaymentPositions").error,
           }}
         />
       )}

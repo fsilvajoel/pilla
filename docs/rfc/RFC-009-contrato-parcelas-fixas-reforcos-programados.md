@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Status | Rascunho |
+| Status | Aprovado |
 | Autor | Claude (tech lead) |
 | Criado | 2026-12-18 |
 | Implementa | PRD-005 (RF-200..RF-210, RN-CP01..RN-CP10, CA-CP-00..CA-CP-10) |
@@ -311,8 +311,8 @@ Código e docs técnicas conferidos no Context7 (`ctx7`) quando tocarem Drizzle 
 
 | # | Questão | Recomendação |
 |---|---|---|
-| 1 | **PRD-005 §8, pergunta 6 (tela), em aberto**: formulário com "A cada N meses" ou "Meses específicos", tabela de 7 colunas e resumo. | Seguir a recomendação do PRD (§3.6) até o Joel confirmar. Se ele quiser só uma das duas formas, remover a outra do formulário sem mudar API nem banco (o servidor já aceita as duas, xor). |
-| 2 | Decisões 1 a 5 e 7 do PRD foram tomadas pelo agente na ausência do Joel e seguem "a confirmar". | A RFC as adota. Se o Joel mudar alguma (por exemplo, data própria para o reforço), voltar a esta RFC antes de codar. |
+| 1 | **Decidido pelo Joel**: o formulário tem só "A cada N meses". "Meses específicos" sai da tela; o servidor e a edição continuam aceitando lista (xor), sem mudar API nem banco. | Implementado no PR de ajuste do formulário. |
+| 2 | Decisões 1 a 5 e 7 do PRD confirmadas pelo Joel. | Nada em aberto. |
 | 3 | Mostrar a decomposição fixo + reforço no portal do cliente | Fora de escopo; RFC futura. |
 | 4 | Arredondar a taxa equivalente a 2 casas na tela (998 bps = 9,98%) | Sim; o valor gravado é o inteiro em bps. |
 

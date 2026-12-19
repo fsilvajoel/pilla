@@ -5,6 +5,7 @@ import { FormInputError, normalizeSimulationValues, toSimulateRequest } from "@/
 import type { SimulationFormValues } from "@/lib/simulation-form";
 import { frequencyOf } from "@/lib/simulation";
 import type { FrequencyPreset } from "@/lib/simulation";
+import { positionsFromEvery } from "@/lib/prepayment-positions";
 import { scheduledPrepaymentDetailOf } from "@/lib/scheduled-prepayment-detail";
 
 /** Campos da edição do rascunho como o ADMIN digita (E10-T21); `internalNotes` vazio = não alterar. */
@@ -41,16 +42,43 @@ function scheduledDefaults(loan: LoanDetailResponse): Partial<EditLoanFormValues
   const detail = scheduledPrepaymentDetailOf(loan);
   if (detail === null) return {};
   const { terms, referenceRateBps } = detail;
-  const positions = terms.prepaymentPositions;
+  const { mode, every, positions } = periodicityDefaults(terms, loan.installmentCount ?? 0);
   return {
     type: "INSTALLMENT_SCHEDULED_PREPAYMENT",
     fixedInstallment: formatReais(cents(BigInt(terms.fixedInstallmentCents))),
     prepaymentAmount: formatReais(cents(BigInt(terms.scheduledPrepaymentCents))),
-    prepaymentMode: positions === undefined ? "EVERY" : "POSITIONS",
-    prepaymentEvery: terms.prepaymentEveryPeriods === undefined ? "" : String(terms.prepaymentEveryPeriods),
-    prepaymentPositions: positions === undefined ? "" : positions.join(", "),
+    prepaymentMode: mode,
+    prepaymentEvery: every,
+    prepaymentPositions: positions,
     referenceRate: referenceRateBps === null ? "" : bpsText(referenceRateBps),
   };
+}
+
+/**
+ * Periodicidade do reforço no formulário: "a cada N meses" (informado, ou lista que seja `[N, 2N, ...]` até o
+ * prazo). Lista irregular fica em modo "POSITIONS": a tela só avisa e preserva os meses.
+ */
+function periodicityDefaults(
+  terms: {
+    readonly prepaymentEveryPeriods?: number | undefined;
+    readonly prepaymentPositions?: readonly number[] | undefined;
+  },
+  installmentCount: number,
+): { readonly mode: "EVERY" | "POSITIONS"; readonly every: string; readonly positions: string } {
+  const list = terms.prepaymentPositions;
+  if (list === undefined) {
+    return {
+      mode: "EVERY",
+      every: terms.prepaymentEveryPeriods === undefined ? "" : String(terms.prepaymentEveryPeriods),
+      positions: "",
+    };
+  }
+  const sorted = [...list].sort((a, b) => a - b);
+  const step = sorted[0];
+  const regular = step !== undefined && positionsFromEvery(step, installmentCount).join(",") === sorted.join(",");
+  return regular
+    ? { mode: "EVERY", every: String(step), positions: "" }
+    : { mode: "POSITIONS", every: "", positions: sorted.join(", ") };
 }
 
 function baseDefaults(loan: LoanDetailResponse): EditLoanFormValues {
