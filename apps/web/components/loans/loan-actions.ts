@@ -48,6 +48,14 @@ export function canAmend(status: LoanStatus): boolean {
   return status === "ACTIVE";
 }
 
+/**
+ * Botão "Editar" do detalhe: rascunho sempre; contrato ativo só se a API permite a edição (ADR-0022) e a modalidade
+ * não for a de reforços programados, que a API recusa com LOAN_NOT_EDITABLE (RN-CP07): nela, renegocia-se.
+ */
+export function showEditButton(status: LoanStatus, type: string, amendmentAllowed: boolean): boolean {
+  return canEdit(status) || (amendmentAllowed && type !== "INSTALLMENT_SCHEDULED_PREPAYMENT");
+}
+
 /** Cancelar contrato por cadastro errado (ADR-0025): ACTIVE ou PAID_OFF; a API confere o resto e explica o bloqueio. */
 export function canCancelContract(status: LoanStatus): boolean {
   return status === "ACTIVE" || status === "PAID_OFF";
