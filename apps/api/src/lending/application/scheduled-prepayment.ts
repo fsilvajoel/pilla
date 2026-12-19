@@ -11,6 +11,7 @@ import {
 import {
   scheduledPrepaymentIssues,
   type CreateLoanRequest,
+  type RenegotiateLoanRequest,
   type SimulateLoanRequest,
   type UpdateLoanRequest,
 } from "@pilla/schemas";
@@ -77,6 +78,58 @@ export function scheduledTermsOfRequest(request: SimulateLoanRequest | CreateLoa
     scheduledPrepaymentCents,
     prepaymentEveryPeriods: request.prepaymentEveryPeriods ?? null,
     prepaymentPositions: request.prepaymentPositions ?? null,
+  };
+}
+
+/**
+ * Condições do contrato novo de uma renegociação (RFC-009 §3.8): o principal é o saldo devedor da origem, calculado
+ * no servidor; o resto vem do pedido. Repete a validação cruzada da criação, agora com o principal conhecido.
+ */
+export function scheduledTermsOfRollover(request: RolloverScheduledRequest, principalCents: number): ScheduledTerms {
+  const issues = scheduledPrepaymentIssues({ ...request, principalCents });
+  const { installmentCount, fixedInstallmentCents, scheduledPrepaymentCents } = request;
+  // as pendências já cobrem campo ausente; o teste de tipo só estreita para o compilador
+  if (
+    issues.length > 0 ||
+    installmentCount === undefined ||
+    fixedInstallmentCents === undefined ||
+    scheduledPrepaymentCents === undefined
+  ) {
+    throw invalid("type", issues.join(" "));
+  }
+  return {
+    principalCents,
+    fixedInstallmentCents,
+    installmentCount,
+    scheduledPrepaymentCents,
+    prepaymentEveryPeriods: request.prepaymentEveryPeriods ?? null,
+    prepaymentPositions: request.prepaymentPositions ?? null,
+  };
+}
+
+/** Pedido de renovação ou renegociação: só a renegociação traz os campos do reforço (todos opcionais aqui). */
+type RolloverScheduledRequest = Pick<
+  RenegotiateLoanRequest,
+  | "installmentCount"
+  | "fixedInstallmentCents"
+  | "scheduledPrepaymentCents"
+  | "prepaymentEveryPeriods"
+  | "prepaymentPositions"
+  | "referenceRateBps"
+>;
+
+/** Campos do reforço gravados no contrato novo da renegociação (a taxa equivalente vem de `scheduledPricing`). */
+export function scheduledFieldsOfRollover(
+  request: RolloverScheduledRequest,
+  scheduled: ScheduledTerms,
+): LoanDraftChanges {
+  const reference = request.referenceRateBps;
+  return {
+    fixedInstallmentCents: scheduled.fixedInstallmentCents,
+    scheduledPrepaymentCents: scheduled.scheduledPrepaymentCents,
+    ...(scheduled.prepaymentEveryPeriods === null ? {} : { prepaymentEveryPeriods: scheduled.prepaymentEveryPeriods }),
+    ...(scheduled.prepaymentPositions === null ? {} : { prepaymentPositions: [...scheduled.prepaymentPositions] }),
+    ...(reference === undefined ? {} : { referenceRateBps: reference }),
   };
 }
 

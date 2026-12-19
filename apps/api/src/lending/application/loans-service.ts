@@ -48,7 +48,7 @@ import {
   type WriteOffLoanRequest,
 } from "@pilla/schemas";
 import { ProblemException } from "../../core/http/problem-exception";
-import { amendedPricing, creationPricing } from "./loan-pricing";
+import { amendedPricing, creationPricing, scheduledPricing, type LoanPricing } from "./loan-pricing";
 import type { RequestActor } from "../../core/public/actor";
 import { recordAudit, type AuditEntry } from "../../core/public/audit";
 import { newId } from "../../core/public/ids";
@@ -83,6 +83,8 @@ import {
 import { openEndedDetailOf, prepaymentQuoteOf } from "./open-ended-view";
 import {
   createScheduledFields,
+  scheduledFieldsOfRollover,
+  scheduledTermsOfRollover,
   isScheduledPrepayment,
   scheduledChangesOf,
   scheduledLinesOf,
@@ -1029,14 +1031,6 @@ export class LoansService {
     }
     // RFC-006 §3.8: a renegociação aceita `type`; sem ele, juros mensais continua juros mensais e o resto segue a regra antiga.
     const requested = "type" in request ? request.type : undefined;
-    if (requested === SCHEDULED_PREPAYMENT_TYPE) {
-      throw new ProblemException("VALIDATION_FAILED", "Dados inválidos.", [
-        {
-          field: "type",
-          message: "Reforços programados ainda não podem ser o tipo do novo contrato de uma renegociação.",
-        },
-      ]);
-    }
     const type =
       requested ??
       (isOpenEnded(origin) ? "INTEREST_ONLY" : origin.type === "SINGLE_PAYMENT" ? "SINGLE_PAYMENT" : "INSTALLMENT");
@@ -1047,7 +1041,16 @@ export class LoansService {
       principalCents: kind === "RENEWAL" ? figures.openPrincipalCents : figures.balanceCents,
     };
     let openEndedFields: LoanDraftChanges = { installmentCount: null };
-    if (type === "INTEREST_ONLY") {
+    let scheduledPricingFields: Partial<LoanPricing> = {};
+    if (type === SCHEDULED_PREPAYMENT_TYPE) {
+      // RFC-009 §3.8: o principal é o saldo da origem; reforços ainda não vencidos já estão nas parcelas gravadas
+      const scheduled = scheduledTermsOfRollover(request, rolloverTerms.principalCents);
+      scheduledPricingFields = scheduledPricing(scheduled);
+      openEndedFields = {
+        installmentCount: scheduled.installmentCount,
+        ...scheduledFieldsOfRollover(request, scheduled),
+      };
+    } else if (type === "INTEREST_ONLY") {
       const { fixedInstallmentCents, interestBase } = requireOpenEndedFields(
         ("fixedInstallmentCents" in request ? request.fixedInstallmentCents : undefined) ??
           origin.fixedInstallmentCents,
@@ -1080,6 +1083,7 @@ export class LoansService {
         status: "DRAFT",
         principalCents: rolloverTerms.principalCents,
         monthlyInterestRateBps: rolloverTerms.monthlyInterestRateBps,
+        ...scheduledPricingFields,
         ...openEndedFields,
         frequencyUnit: rolloverTerms.frequencyUnit,
         frequencyInterval: rolloverTerms.frequencyInterval,
