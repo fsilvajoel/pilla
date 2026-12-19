@@ -661,4 +661,74 @@ describe("payment, payoff and prepayment (T-API-06, T-API-07, RN-CP04, RN-CP05)"
     const rows = await dbInstallments(active.id);
     expect(rows.map((r) => r.due_date).slice(0, 2)).toEqual(["2026-12-20", "2027-01-19"]);
   });
+
+  describe("renegotiation to this type (RFC-009 §3.8, RF-209)", () => {
+    const rolloverBody = {
+      firstDueDate: "2027-01-20",
+      type: "INSTALLMENT_SCHEDULED_PREPAYMENT",
+      installmentCount: 6,
+      fixedInstallmentCents: 300000,
+      scheduledPrepaymentCents: 200000,
+      prepaymentEveryPeriods: 3,
+    };
+
+    it("creates a DRAFT with the open balance as principal and the server-computed equivalent rate", async () => {
+      const origin = await activate(await createLoan(), "2026-12-01");
+      const originDetail = await detail(origin.id);
+      const res = await admin.post(`/api/v1/loans/${origin.id}/renegotiate`).send(rolloverBody);
+      expect(res.status, JSON.stringify(res.body)).toBe(201);
+      const created = res.body as { id: string; principalCents: number; originLoanId: string };
+      expect(created.originLoanId).toBe(origin.id);
+      expect(created.principalCents).toBe(originDetail.outstandingCents);
+      const row = await client.query<{
+        status: string;
+        type: string;
+        equivalent_rate_bps: number;
+        monthly_interest_rate_bps: number;
+        fixed_installment_cents: number;
+        scheduled_prepayment_cents: number;
+        prepayment_every_periods: number;
+        principal_cents: number;
+      }>(
+        `select status, type, equivalent_rate_bps, monthly_interest_rate_bps, fixed_installment_cents::int as fixed_installment_cents,
+                scheduled_prepayment_cents::int as scheduled_prepayment_cents, prepayment_every_periods,
+                principal_cents::int as principal_cents
+         from lending.loans where id = $1`,
+        [created.id],
+      );
+      const stored = row.rows[0];
+      expect(stored).toMatchObject({
+        status: "DRAFT",
+        type: "INSTALLMENT_SCHEDULED_PREPAYMENT",
+        fixed_installment_cents: 300000,
+        scheduled_prepayment_cents: 200000,
+        prepayment_every_periods: 3,
+        principal_cents: originDetail.outstandingCents,
+      });
+      expect(stored?.equivalent_rate_bps).toBeGreaterThan(0);
+      expect(stored?.monthly_interest_rate_bps).toBe(stored?.equivalent_rate_bps);
+    });
+
+    it.each([
+      { name: "a missing reinforcement value", change: { scheduledPrepaymentCents: undefined } },
+      { name: "a client rate", change: { monthlyInterestRateBps: 1000 } },
+      { name: "both periodicity and positions", change: { prepaymentPositions: [3] } },
+      {
+        name: "a total that does not pass the balance",
+        change: { fixedInstallmentCents: 1, scheduledPrepaymentCents: 1 },
+      },
+    ])("refuses $name", async ({ change }) => {
+      const origin = await activate(await createLoan(), "2026-12-01");
+      const res = await admin.post(`/api/v1/loans/${origin.id}/renegotiate`).send({ ...rolloverBody, ...change });
+      expect(res.status).toBe(400);
+    });
+
+    it("refuses reinforcement fields on another type", async () => {
+      const origin = await activate(await createLoan(), "2026-12-01");
+      const res = await admin
+        .post(`/api/v1/loans/${origin.id}/renegotiate`)
+        .send({ firstDueDate: "2027-01-20", type: "INSTALLMENT", installmentCount: 3, scheduledPrepaymentCents: 100 });
+      expect(res.status).toBe(400);
+    });
+  });
 });

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { bpsSchema, isoDateSchema, positiveCentsSchema } from "../../common";
+import { scheduledPrepaymentFields } from "./scheduled-prepayment";
 import { checkTerms, frequencySchema, interestBaseSchema, loanTypeSchema } from "./simulate-loan";
 
 /**
@@ -16,10 +17,26 @@ export const renegotiateLoanRequest = z
     type: loanTypeSchema.optional(),
     fixedInstallmentCents: positiveCentsSchema.optional(),
     interestBase: interestBaseSchema.optional(),
+    /** RFC-009 §3.8: campos do reforço programado, só com `type` INSTALLMENT_SCHEDULED_PREPAYMENT */
+    ...scheduledPrepaymentFields,
   })
   .superRefine((r, ctx) => {
     if (r.type === "INTEREST_ONLY") checkTerms({ ...r, type: r.type }, ctx, true, true);
-    else if (r.fixedInstallmentCents !== undefined || r.interestBase !== undefined) {
+    else if (r.type === "INSTALLMENT_SCHEDULED_PREPAYMENT") {
+      // o principal do contrato novo é o saldo da origem (calculado no servidor); a soma "total > principal" fica lá
+      checkTerms({ ...r, type: r.type }, ctx, false);
+    } else if (
+      r.scheduledPrepaymentCents !== undefined ||
+      r.prepaymentEveryPeriods !== undefined ||
+      r.prepaymentPositions !== undefined ||
+      r.referenceRateBps !== undefined
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["type"],
+        message: "scheduled prepayment fields need type INSTALLMENT_SCHEDULED_PREPAYMENT",
+      });
+    } else if (r.fixedInstallmentCents !== undefined || r.interestBase !== undefined) {
       ctx.addIssue({
         code: "custom",
         path: ["type"],

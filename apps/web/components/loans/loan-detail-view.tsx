@@ -11,7 +11,7 @@ import { acceptsPayment } from "@/components/payments/payment-actions";
 import { scheduledPrepaymentDetailOf } from "@/lib/scheduled-prepayment-detail";
 import { scheduledPositionsOf } from "@/lib/simulation";
 import { equivalentRateText } from "./scheduled-prepayment-summary";
-import { canCancelContract, canEdit, canRollover, formatDateBr } from "./loan-actions";
+import { canCancelContract, canRollover, formatDateBr, showEditButton } from "./loan-actions";
 
 type Installment = LoanDetailResponse["installments"][number];
 
@@ -24,6 +24,12 @@ const ROLLOVER_LINKS = [
   { path: "baixa", label: "Baixar como perda" },
   { path: "quitacao", label: "Cotação de quitação" },
 ] as const;
+
+const prepaymentColumn: DataTableColumn<Installment> = {
+  key: "scheduledPrepayment",
+  header: "Reforço",
+  cell: (i) => (i.scheduledPrepaymentCents === null ? "—" : plain(i.scheduledPrepaymentCents)),
+};
 
 const columns: readonly DataTableColumn<Installment>[] = [
   { key: "number", header: "Nº", cell: (i) => i.number },
@@ -45,6 +51,11 @@ const columns: readonly DataTableColumn<Installment>[] = [
   },
 ];
 
+/** Modalidade de reforços programados: a coluna Reforço entra logo depois de Parcela (RFC-009 §3.4). */
+const scheduledColumns: readonly DataTableColumn<Installment>[] = columns.flatMap((column) =>
+  column.key === "total" ? [column, prepaymentColumn] : [column],
+);
+
 export type LoanDetailViewProps = {
   readonly loan: LoanDetailResponse;
   /** só em contrato ativo: se a edição é possível (ADR-0022) e, se não, o motivo */
@@ -54,7 +65,7 @@ export type LoanDetailViewProps = {
 
 /** Detalhe do contrato (RF-18); `children` recebe as ações do rascunho. */
 export function LoanDetailView({ loan, amendment = null, children }: LoanDetailViewProps): ReactElement {
-  const editable = canEdit(loan.status) || amendment?.allowed === true;
+  const editable = showEditButton(loan.status, loan.type, amendment?.allowed === true);
   const isDraft = loan.status === "DRAFT";
   // Em rascunho os valores gravados são zerados; quem mostra juros, total e saldo é a prévia (RFC-008 §3.4).
   const scheduled = scheduledPrepaymentDetailOf(loan);
@@ -210,7 +221,7 @@ export function LoanDetailView({ loan, amendment = null, children }: LoanDetailV
       {children}
       {!isDraft && (
         <DataTable
-          columns={columns}
+          columns={scheduled === null ? columns : scheduledColumns}
           rows={loan.installments}
           getRowKey={(i) => String(i.number)}
           emptyText="Sem parcelas."

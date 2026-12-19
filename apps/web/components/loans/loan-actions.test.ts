@@ -18,12 +18,22 @@ import {
   checkWriteOffLoan,
   formatDateBr,
   parseLoanFilters,
+  showEditButton,
   toAmendActionError,
   toCancelContractError,
   toLoanActionError,
 } from "./loan-actions";
 
 const ID = "01890a5d-ac96-774b-bcce-b302099a8057";
+
+describe("showEditButton", () => {
+  it("rascunho sempre edita, ativo só quando a API permite e não é reforço programado", () => {
+    expect(showEditButton("DRAFT", "INSTALLMENT_SCHEDULED_PREPAYMENT", false)).toBe(true);
+    expect(showEditButton("ACTIVE", "INSTALLMENT", true)).toBe(true);
+    expect(showEditButton("ACTIVE", "INSTALLMENT", false)).toBe(false);
+    expect(showEditButton("ACTIVE", "INSTALLMENT_SCHEDULED_PREPAYMENT", true)).toBe(false);
+  });
+});
 
 describe("loan-actions", () => {
   it("C4 (A3, A4, E10-F12): Ativar e Cancelar só em DRAFT", () => {
