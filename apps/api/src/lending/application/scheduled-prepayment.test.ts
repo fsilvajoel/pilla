@@ -5,6 +5,8 @@ import type { LoanRow } from "../infra/schema";
 import {
   equivalentRateOf,
   positionsOf,
+  scheduledFieldsOfRollover,
+  scheduledTermsOfRollover,
   scheduledChangesOf,
   scheduledLinesOf,
   scheduledTermsOfRequest,
@@ -102,6 +104,39 @@ describe("scheduled-prepayment (RFC-009)", () => {
       prepaymentPositions: [2, 4, 6],
     });
     expect(fieldOf(() => scheduledTermsOfRequest({ ...request, installmentCount: undefined }))).toContain("type");
+  });
+
+  it("builds the renegotiation terms on the open balance and refuses missing or inconsistent fields", () => {
+    const request = {
+      installmentCount: 6,
+      fixedInstallmentCents: 200000,
+      scheduledPrepaymentCents: 133000,
+      prepaymentPositions: [2, 4, 6],
+      referenceRateBps: 900,
+    };
+    const terms = scheduledTermsOfRollover(request, 1000000);
+    expect(terms).toEqual({ ...JOEL, prepaymentEveryPeriods: null, prepaymentPositions: [2, 4, 6] });
+    expect(scheduledFieldsOfRollover(request, terms)).toEqual({
+      fixedInstallmentCents: 200000,
+      scheduledPrepaymentCents: 133000,
+      prepaymentPositions: [2, 4, 6],
+      referenceRateBps: 900,
+    });
+    const every = {
+      ...request,
+      prepaymentPositions: undefined,
+      prepaymentEveryPeriods: 2,
+      referenceRateBps: undefined,
+    };
+    expect(scheduledFieldsOfRollover(every, scheduledTermsOfRollover(every, 1000000))).toEqual({
+      fixedInstallmentCents: 200000,
+      scheduledPrepaymentCents: 133000,
+      prepaymentEveryPeriods: 2,
+    });
+    expect(fieldOf(() => scheduledTermsOfRollover({ ...request, installmentCount: undefined }, 1000000))).toContain(
+      "type",
+    );
+    expect(fieldOf(() => scheduledTermsOfRollover(request, 99999999))).toContain("type");
   });
 
   it("sorts explicit positions, expands the periodicity and refuses one that falls on no installment", () => {
