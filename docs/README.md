@@ -31,6 +31,7 @@ Fluxo: **PRD** define a necessidade → **RFC** propõe a solução → as decis
 ### PRD
 - [PRD-001 — MVP de gestão de empréstimos](prd/PRD-001-mvp-gestao-emprestimos.md) · Aprovado
 - [PRD-002 — Gerenciamento de administradores](prd/PRD-002-gerenciamento-administradores.md) · Aprovado
+- [PRD-006 — Filtro de pagamentos por nome da pessoa](prd/PRD-006-filtro-pagamentos-por-nome.md) · Aprovado
 
 ### RFC
 - [RFC-001 — Domínios, modelo e integração entre módulos](rfc/RFC-001-dominios-e-integracao.md) · Aprovado
