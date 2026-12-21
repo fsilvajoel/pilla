@@ -90,7 +90,7 @@ Campos calculados ([ADR-0005](../adr/0005-valores-derivados.md)) aparecem nas re
 | `POST /payments/{id}/confirm` | confirma, aloca, publica `PaymentConfirmed` | RF-21 |
 | `POST /payments/{id}/reverse` `{reason}` | estorna (só CONFIRMED) | RF-22, RN-R07/R10/R11 |
 | `POST /payments/{id}/reject` `{reason}` | rejeita um pagamento PENDING_REVIEW lançado por engano: vai a REJECTED, sem efeito financeiro, sem evento, com auditoria; estado final | RF-20, RF-21, ADR-0006 |
-| `GET /payments?status=&loanId=` | lista | |
+| `GET /payments?status=&loanId=&personName=` | lista; `personName` (PRD-006) casa parte do nome da pessoa, sem acento e sem maiúscula | RF-220 a RF-223 |
 | *(Aprovado em 09/12/2026, RFC-006)* `kind` em `POST /payments` e `POST /payments/allocation-preview` | `REGULAR` (padrão) \| `PREPAYMENT`; a prévia devolve `prepaymentPrincipalCents` e `autoPrepayment` | RF-25, RN-R12–R14 |
 | `GET /settings/pix-key` · `PUT` `{type, key, receiverName, city}` | chave Pix de recebimento do sistema; só ADMIN; `PUT` exige `If-Match` (versão `0` antes do primeiro cadastro) | RF-67 |
 

@@ -66,10 +66,11 @@ export const paymentResponse = paymentListItemSchema.extend({
 });
 export type PaymentResponse = z.infer<typeof paymentResponse>;
 
-/** GET /payments: filtros e paginação por cursor. `limit` vem como texto na URL: padrão 20, de 1 a 100. */
+/** GET /payments: filtros e paginação por cursor. `limit` vem como texto na URL: padrão 20, de 1 a 100. `personName` filtra pelo nome da pessoa do contrato, sem acento e sem maiúscula (RF-220, ADR-0002). */
 export const paymentListQuery = z.strictObject({
   status: paymentStatusSchema.optional(),
   loanId: idSchema.optional(),
+  personName: z.string().trim().min(1).max(100).optional(),
   limit: z
     .string()
     .max(3)

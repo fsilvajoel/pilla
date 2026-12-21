@@ -142,6 +142,11 @@ describe("paymentListQuery", () => {
     expect(paymentListQuery.parse(query)).toEqual({ ...query, limit: 50 });
   });
 
+  it("C28 (A15): trims personName and accepts 1 to 100 characters", () => {
+    expect(paymentListQuery.parse({ personName: "  Ana  " }).personName).toBe("Ana");
+    expect(paymentListQuery.parse({ personName: "a".repeat(100) }).personName).toBe("a".repeat(100));
+  });
+
   it.each([
     { limit: "0" },
     { limit: "101" },
@@ -152,6 +157,9 @@ describe("paymentListQuery", () => {
     { status: "PAID" },
     { loanId: "x" },
     { cursor: "" },
+    { personName: "" },
+    { personName: "   " },
+    { personName: "a".repeat(101) },
     { owner: "x" },
   ])("C30 (A15): rejects %j", (query) => {
     expect(paymentListQuery.safeParse(query).success).toBe(false);

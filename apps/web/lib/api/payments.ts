@@ -16,6 +16,7 @@ import { apiFetch } from "./client";
 export interface ListPaymentsParams {
   status?: PaymentStatus;
   loanId?: string;
+  personName?: string;
   limit?: number;
   cursor?: string;
 }
