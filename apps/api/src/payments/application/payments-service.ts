@@ -31,7 +31,7 @@ import { ensureOpenEndedInstallments } from "../../lending/public/ensure-open-en
 import { openEndedFactsOf } from "../../lending/public/open-ended-facts";
 import { markLoanPaidOff } from "../../lending/public/mark-loan-paid-off";
 import { reopenLoan } from "../../lending/public/reopen-loan";
-import { findPersonNames } from "../../people/public/person-lookup";
+import { findPersonIdsByName, findPersonNames } from "../../people/public/person-lookup";
 import { isActiveAccount } from "../../treasury/public/account-lookup";
 import {
   findPaymentByIdempotencyKey,
@@ -309,9 +309,17 @@ export class PaymentsService {
 
   /** Lista de pagamentos (RFC-004 §3) com o número do contrato e o nome da pessoa. */
   async list(query: PaymentListQuery): Promise<PaymentListResponse> {
+    let personIds: readonly string[] = [];
+    if (query.personName !== undefined) {
+      personIds = await findPersonIdsByName(this.db, query.personName);
+      if (personIds.length === 0) {
+        return { items: [], nextCursor: null };
+      }
+    }
     const rows = await selectPaymentPage(this.db, {
       status: query.status ?? null,
       loanId: query.loanId ?? null,
+      personIds,
       limit: query.limit,
       afterId: query.cursor === undefined ? null : decodeCursor(query.cursor),
     });

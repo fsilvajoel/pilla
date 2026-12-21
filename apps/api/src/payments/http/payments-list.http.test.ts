@@ -238,6 +238,131 @@ describe("GET /api/v1/payments: filters and fields (E11-F02, A15)", () => {
   });
 });
 
+describe("GET /api/v1/payments: filtro por nome da pessoa (RF-220, ADR-0002)", () => {
+  beforeEach(async () => {
+    await client.query("delete from people.persons");
+    await client.query(
+      `insert into people.persons (id, full_name, cpf, phone) values
+       ($1, 'Ana Souza', '52998224725', '+5511987654321'),
+       ($2, 'Bruno Lima', '11144477735', '+5511987654322'),
+       ($3, 'José Conceição', '39053344705', '+5511987654323'),
+       ($4, '100% Puro', null, '+5511987654324'),
+       ($5, 'A_B Cursos', null, '+5511987654325'),
+       ($6, 'AXB Cursos', null, '+5511987654326')`,
+      [ANA, BRUNO, uuid(50), uuid(51), uuid(52), uuid(53)],
+    );
+  });
+
+  const JOSE = uuid(50);
+  const CEM = uuid(51);
+  const AB = uuid(52);
+  const LOAN_JOSE = uuid(54);
+  const LOAN_CEM = uuid(55);
+  const LOAN_AB = uuid(56);
+  const PAY_JOSE = uuid(61);
+  const PAY_CEM = uuid(62);
+  const PAY_AB = uuid(63);
+
+  beforeEach(async () => {
+    for (const [id, number, person] of [
+      [LOAN_JOSE, "2026-0003", JOSE],
+      [LOAN_CEM, "2026-0004", CEM],
+      [LOAN_AB, "2026-0005", AB],
+    ] as const) {
+      await client.query(
+        `insert into lending.loans
+           (id, loan_number, person_id, type, status, principal_cents, monthly_interest_rate_bps, installment_count,
+            frequency_unit, frequency_interval, first_due_date, contracted_at, late_fee_bps, late_interest_monthly_bps,
+            grace_period_days, rounding_step_cents)
+         values ($1, $2, $3, 'INSTALLMENT', 'DRAFT', 500000, 633, 5, 'MONTH', 1, '2026-09-20', '2026-08-15', 250, 120, 0, 500)`,
+        [id, number, person],
+      );
+    }
+    await client.query(
+      `insert into payments.payments
+         (id, loan_id, person_id, account_id, paid_at, amount_cents, method, channel, status, created_at, created_by,
+          confirmed_at, confirmed_by)
+       values
+         ($1, $2, $3, $4, '2026-11-01', 1000, 'PIX', 'ADMIN', 'CONFIRMED', '2026-11-01T10:00:00Z', $5,
+          '2026-11-01T10:00:00Z', $6),
+         ($7, $8, $9, $10, '2026-11-02', 1000, 'PIX', 'ADMIN', 'CONFIRMED', '2026-11-02T10:00:00Z', $11,
+          '2026-11-02T10:00:00Z', $12),
+         ($13, $14, $15, $16, '2026-11-03', 1000, 'PIX', 'ADMIN', 'CONFIRMED', '2026-11-03T10:00:00Z', $17,
+          '2026-11-03T10:00:00Z', $18)`,
+      [
+        PAY_JOSE,
+        LOAN_JOSE,
+        JOSE,
+        ACCOUNT,
+        uuid(70),
+        USER,
+        PAY_CEM,
+        LOAN_CEM,
+        CEM,
+        ACCOUNT,
+        uuid(71),
+        USER,
+        PAY_AB,
+        LOAN_AB,
+        AB,
+        ACCOUNT,
+        uuid(72),
+        USER,
+      ],
+    );
+  });
+
+  it("C22 (A15): filtra pelo nome da pessoa, sem acento e sem maiuscula", async () => {
+    await seedMix();
+    const byName = await list(`?personName=${encodeURIComponent("souza")}`);
+    expect(byName.status).toBe(200);
+    expect(idsOf(byName.body)).toEqual([P1, P3, R1, C1]);
+    expect(byName.body.nextCursor).toBeNull();
+
+    const byUpper = await list(`?personName=${encodeURIComponent("SOUZA")}`);
+    expect(idsOf(byUpper.body)).toEqual([P1, P3, R1, C1]);
+
+    const byJose = await list(`?personName=${encodeURIComponent("jose")}`);
+    expect(idsOf(byJose.body)).toEqual([PAY_JOSE]);
+  });
+
+  it("C22 (A15): trata % e _ como literais, nao como curingas do like", async () => {
+    await seedMix();
+    const cem = await list(`?personName=100%25`);
+    expect(idsOf(cem.body)).toEqual([PAY_CEM]);
+    const cemEspaco = await list(`?personName=100%20%25`);
+    expect(idsOf(cemEspaco.body)).toEqual([]);
+    const ab = await list(`?personName=A_B`);
+    expect(idsOf(ab.body)).toEqual([PAY_AB]);
+    const axb = await list(`?personName=AXB`);
+    expect(idsOf(axb.body)).toEqual([]);
+  });
+
+  it("C22 (A15): nome sem resultado devolve items vazio e nextCursor nulo com status 200", async () => {
+    await seedMix();
+    const res = await list(`?personName=${encodeURIComponent("Nao Existe")}`);
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ items: [], nextCursor: null });
+  });
+
+  it("C22 (A15): combina com status, loanId, limit e cursor sem mudar a ordem da lista", async () => {
+    await seedMix();
+    const pendingAna = await list(`?personName=souza&status=PENDING_REVIEW`);
+    expect(idsOf(pendingAna.body)).toEqual([P1, P3]);
+    const confirmedBruno = await list(`?personName=lima&status=CONFIRMED`);
+    expect(idsOf(confirmedBruno.body)).toEqual([C2, C3]);
+    const cross = await list(`?personName=souza&loanId=${LOAN_BRUNO}`);
+    expect(idsOf(cross.body)).toEqual([]);
+
+    const first = await list(`?personName=souza&limit=2`);
+    expect(idsOf(first.body)).toEqual([P1, P3]);
+    expect(first.body.nextCursor).not.toBeNull();
+    const second = await list(`?personName=souza&limit=2&cursor=${encodeURIComponent(first.body.nextCursor ?? "")}`);
+    expect(idsOf(second.body)).toEqual([R1, C1]);
+    expect(second.body.nextCursor).toBeNull();
+  });
+});
+
 describe("GET /api/v1/payments: order and cursor (E11-F02, A15, A16)", () => {
   it("C20 (A16): PENDING_REVIEW goes from the oldest to the newest, ties by id", async () => {
     await seedMix();

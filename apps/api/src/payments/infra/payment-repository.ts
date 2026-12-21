@@ -10,6 +10,7 @@ export type NewPaymentRow = typeof payments.$inferInsert;
 export type PaymentPageParams = {
   readonly status: string | null;
   readonly loanId: string | null;
+  readonly personIds: readonly string[];
   readonly limit: number;
   readonly afterId: string | null;
 };
@@ -60,6 +61,7 @@ export async function selectPaymentPage(db: Database, params: PaymentPageParams)
   const conditions: (SQL | undefined)[] = [
     params.status === null ? undefined : eq(payments.status, params.status),
     params.loanId === null ? undefined : eq(payments.loanId, params.loanId),
+    params.personIds.length === 0 ? undefined : inArray(payments.personId, params.personIds),
   ];
   if (params.afterId !== null) {
     const id = params.afterId;
