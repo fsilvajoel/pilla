@@ -86,6 +86,11 @@ describe("people public: findPersonIdsByName", () => {
     expect(await findPersonIdsByName(handle.db, "AXB")).toEqual(["01970000-0000-7000-8000-000000000713"]);
   });
 
+  it("returns no ids when the search term is blank (RF-220)", async () => {
+    await seed([{ id: "01970000-0000-7000-8000-000000000722", fullName: "Ana Costa" }]);
+    expect(await findPersonIdsByName(handle.db, "   ")).toEqual([]);
+  });
+
   it("C24 (A15): nome sem resultado devolve lista vazia", async () => {
     await seed([{ id: "01970000-0000-7000-8000-000000000721", fullName: "Ana Costa" }]);
     expect(await findPersonIdsByName(handle.db, "Ninguem")).toEqual([]);
