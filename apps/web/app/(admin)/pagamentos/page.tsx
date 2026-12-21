@@ -24,22 +24,26 @@ export default async function PagamentosPage({ searchParams }: PageProps): Promi
     rawStatus === TODAS_SITUACOES ? undefined : parsedStatus.success ? parsedStatus.data : "PENDING_REVIEW";
   const parsedLoan = idSchema.safeParse(first(raw.loanId));
   const loanId = parsedLoan.success ? parsedLoan.data : undefined;
+  /** Nome aparado; vazio não é enviado; acima de 100 caracteres é cortado na página (RF-226). */
+  const personName = first(raw.personName).slice(0, 100) || undefined;
   const cursor = first(raw.cursor);
 
   const params: ListPaymentsParams = {};
   if (status !== undefined) params.status = status;
   if (loanId !== undefined) params.loanId = loanId;
+  if (personName !== undefined) params.personName = personName;
   if (cursor) params.cursor = cursor;
   const { items, nextCursor } = await listPayments(params);
 
   const next = new URLSearchParams({ status: status ?? TODAS_SITUACOES });
   if (loanId !== undefined) next.set("loanId", loanId);
+  if (personName !== undefined) next.set("personName", personName);
   if (nextCursor) next.set("cursor", nextCursor);
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Pagamentos" />
-      <PaymentFilters status={status} {...(loanId === undefined ? {} : { loanId })} />
+      <PaymentFilters status={status} loanId={loanId} personName={personName} />
       <PaymentsTable
         payments={items}
         onConfirm={confirmPaymentAction}
