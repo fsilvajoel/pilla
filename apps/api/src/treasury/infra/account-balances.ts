@@ -1,9 +1,10 @@
 import { eq, sql } from "drizzle-orm";
 import type { Database } from "../../db/database";
+import { effectiveAmountCents } from "./effective-ledger";
 import { accounts, ledgerEntries } from "./schema";
 
-/** Soma com sinal, nunca nula: o saldo é sempre derivado do ledger (ADR-0005). */
-export const sumCents = sql<number>`coalesce(sum(${ledgerEntries.amountCents}), 0)::bigint`.mapWith(Number);
+/** Soma com sinal, nunca nula, ignorando lançamentos anulados: o saldo é sempre derivado do ledger (ADR-0005). */
+export const sumCents = sql<number>`coalesce(sum(${effectiveAmountCents}), 0)::bigint`.mapWith(Number);
 
 /** Soma dos saldos das contas ativas. */
 export async function activeBalanceTotal(db: Database): Promise<number> {

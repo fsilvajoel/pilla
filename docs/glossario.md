@@ -59,6 +59,7 @@ Fonte única dos nomes usados no código ([ADR-0012](adr/0012-idioma-codigo-ingl
 | Comprovante | `receipt` (arquivo: `Attachment`) | |
 | Identificador da transação PIX | `pixEndToEndId` | |
 | Estorno | `reversal` (`reverse`) | |
+| Lançamento anulado | `voided` | o lançamento estornado e o estorno dele, casados por origem e componente: efeito zero em saldos e totais, mas continuam no extrato |
 | Cobrança Pix | `PixCharge` | ADR-0018 |
 | Chave Pix de recebimento | `PixReceiver` | única do sistema, do gerenciador; não é uma `PixKey` de pessoa (ADR-0020) |
 | Opção da cobrança | `PixChargeOption`: `NEXT_INSTALLMENT` \| `OVERDUE_TOTAL` | próxima parcela; total vencido |

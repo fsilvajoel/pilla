@@ -70,7 +70,8 @@ export default async function CaixaPage({ searchParams }: PageProps): Promise<Re
             ? `Período: ${from === "" ? "início" : formatDateBr(from)} a ${to === "" ? "hoje" : formatDateBr(to)}. `
             : ""}
           Saldo inicial: {formatMoney(statement.openingBalanceCents)}. Saldo final:{" "}
-          {formatMoney(statement.closingBalanceCents)}.
+          {formatMoney(statement.closingBalanceCents)}. Lançamentos estornados continuam no extrato, mas não entram nos
+          saldos nem nos totais.
         </p>
         <StatementList
           key={`${rangeError === undefined ? from : ""}|${rangeError === undefined ? to : ""}|${statement.items[0]?.id ?? ""}|${statement.nextCursor ?? ""}|${String(statement.closingBalanceCents)}`}
