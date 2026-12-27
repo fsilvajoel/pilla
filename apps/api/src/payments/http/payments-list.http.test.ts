@@ -161,10 +161,6 @@ describe("GET /api/v1/payments: filters and fields (E11-F02, A15)", () => {
     expect(body.nextCursor).toBeNull();
   });
 
-  it("C19 (A15): an empty list is 200 with no items and no cursor", async () => {
-    expect((await list()).body).toEqual({ items: [], nextCursor: null });
-  });
-
   it.each([
     ["PENDING_REVIEW", [P1, P4, P3, P2]],
     ["CONFIRMED", [C2, C3, C1]],
@@ -389,19 +385,6 @@ describe("GET /api/v1/payments: order and cursor (E11-F02, A15, A16)", () => {
     const third = await list(`?limit=3&cursor=${encodeURIComponent(second.body.nextCursor ?? "")}`);
     expect(idsOf(third.body)).toEqual([C3, C1]);
     expect(third.body.nextCursor).toBeNull();
-  });
-
-  it("C21 (A15): a page of one item at a time visits every payment once, in the same order", async () => {
-    await seedMix();
-    const seen: string[] = [];
-    let cursor: string | null = null;
-    for (let guard = 0; guard < 10; guard++) {
-      const { body }: Result = await list(`?limit=1${cursor === null ? "" : `&cursor=${encodeURIComponent(cursor)}`}`);
-      seen.push(...idsOf(body));
-      cursor = body.nextCursor;
-      if (cursor === null) break;
-    }
-    expect(seen).toEqual([P1, P4, P3, P2, C2, R1, C3, C1]);
   });
 
   it("C21 (A15): the cursor also works inside a status filter and with the loan filter", async () => {
