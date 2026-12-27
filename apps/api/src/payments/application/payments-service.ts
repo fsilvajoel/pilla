@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { daysBetween, isoDate, unscheduledPrincipal } from "@pilla/finance";
+import { daysBetween, isoDate, openEndedBalance } from "@pilla/finance";
 import {
   idSchema,
   installmentPaidV1,
@@ -28,7 +28,7 @@ import { DATABASE, type Database } from "../../db/database";
 import { findLoanNumbers, loadLoanForPayment, type PaymentLoan } from "../../lending/public/loan-for-payment";
 import { todayInBrasilia } from "../../lending/public/brasilia-today";
 import { ensureOpenEndedInstallments } from "../../lending/public/ensure-open-ended";
-import { openEndedFactsOf } from "../../lending/public/open-ended-facts";
+import { openInstallmentsWithHistory } from "../../lending/public/open-installments";
 import { markLoanPaidOff } from "../../lending/public/mark-loan-paid-off";
 import { reopenLoan } from "../../lending/public/reopen-loan";
 import { findPersonIdsByName, findPersonNames } from "../../people/public/person-lookup";
@@ -48,6 +48,7 @@ import {
 import type { PaymentRow } from "../infra/schema";
 import { toListItem, toPaymentResponse } from "./payment-views";
 import { confirmedAllocationsByLoan, confirmedPrepaymentsByLoan } from "../public/confirmed-allocations";
+import { openEndedPictureOf } from "./open-ended-picture";
 import { previewAllocation, previewForLoan } from "./preview-allocation";
 
 function invalid(field: string, message: string): ProblemException {
@@ -160,24 +161,19 @@ async function loadLoanOrFail(
   return loan;
 }
 
-/** Principal e juros em aberto do contrato depois do estorno, sem encargos, em centavos (independe da data). */
-async function openPrincipalAndInterest(tx: PgDatabase<PgQueryResultHKT>, loan: PaymentLoan): Promise<bigint> {
-  const confirmed = await confirmedAllocationsByLoan(tx, loan.id);
-  const scheduled = loan.installments.reduce((sum, item) => sum + item.principalCents + item.interestCents, 0);
-  // ADR-0024: o desconto também abate juros em aberto; só o dinheiro paga principal.
-  const paid = confirmed.reduce(
-    (sum, item) => sum + item.principalCents + item.interestCents + item.discountInterestCents,
-    0,
-  );
-  // RN-C25: o principal ainda não parcelado também é saldo (zero fora de "Juros mensais com reforço").
-  const unscheduled =
-    loan.openEnded === null
-      ? 0n
-      : unscheduledPrincipal(
-          loan.openEnded,
-          openEndedFactsOf(loan.installments, await confirmedPrepaymentsByLoan(tx, loan.id)),
-        );
-  return BigInt(scheduled - paid) + unscheduled;
+/**
+ * Saldo total em aberto do contrato depois do estorno (principal + juros + encargos devidos em `today`, mais o
+ * principal não parcelado), em centavos. Mesma conta da quitação na confirmação (`openEndedBalance`).
+ */
+async function totalOutstandingAfterReversal(
+  tx: PgDatabase<PgQueryResultHKT>,
+  loan: PaymentLoan,
+  today: string,
+): Promise<bigint> {
+  const prepayments = loan.openEnded === null ? [] : await confirmedPrepaymentsByLoan(tx, loan.id);
+  const picture = openEndedPictureOf(loan, prepayments, today);
+  const opens = openInstallmentsWithHistory(picture.installments, await confirmedAllocationsByLoan(tx, loan.id));
+  return openEndedBalance(opens, picture.unscheduled, loan.lateTerms, isoDate(today));
 }
 
 /** A chave só repete o mesmo pedido: contrato, conta, data, valor, forma, desconto e motivo iguais aos do pagamento já gravado. */
@@ -591,8 +587,10 @@ export class PaymentsService {
         }),
       );
       // ADR-0005: o saldo vem do cronograma menos as alocações que seguem confirmadas, não de um valor guardado.
-      const outstanding = await openPrincipalAndInterest(tx, loan);
-      if (reopensOnReversal(loan.status, outstanding)) {
+      // Contrato e parcela voltam ao estado anterior ao pagamento: encargos devidos também reabrem.
+      const outstanding = await totalOutstandingAfterReversal(tx, loan, todayInBrasilia(now));
+      const reversedLateCharges = marked.reduce((sum, item) => sum + BigInt(item.lateChargesCents), 0n);
+      if (reopensOnReversal(loan.status, outstanding, reversedLateCharges)) {
         await reopenLoan(tx, { loanId: loan.id, reason: request.reason, at: now, actor });
       }
       return reversed;

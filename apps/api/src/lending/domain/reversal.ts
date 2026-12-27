@@ -7,9 +7,16 @@ export function isReversalBlocked(status: LoanStatus): boolean {
 }
 
 /**
- * RN-R10: true quando o estorno reabre o contrato (volta para ACTIVE), isto é, o contrato é PAID_OFF e o
- * saldo devedor depois do estorno (`outstandingCents`, centavos em bigint, ADR-0004) é maior que zero.
+ * RN-R10 (revisada em 27/12/2026): true quando o estorno reabre o contrato (volta para ACTIVE), isto é, o contrato
+ * é PAID_OFF e depois do estorno ainda há algo em aberto: saldo total (`totalOutstandingCents` = principal + juros
+ * + encargos devidos, centavos em bigint, ADR-0004) maior que zero, ou encargos que o pagamento estornado havia
+ * quitado (`reversedLateChargesCents`) e que voltam a ser devidos. Assim contrato e parcela voltam ao estado de
+ * antes do pagamento, como se ele nunca tivesse existido.
  */
-export function reopensOnReversal(status: LoanStatus, outstandingCents: bigint): boolean {
-  return status === "PAID_OFF" && outstandingCents > 0n;
+export function reopensOnReversal(
+  status: LoanStatus,
+  totalOutstandingCents: bigint,
+  reversedLateChargesCents: bigint,
+): boolean {
+  return status === "PAID_OFF" && (totalOutstandingCents > 0n || reversedLateChargesCents > 0n);
 }

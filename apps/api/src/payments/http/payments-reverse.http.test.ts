@@ -462,8 +462,9 @@ describe("POST /api/v1/payments/{id}/reverse: reopening a PAID_OFF loan (E11-F04
     expect(await outboxOf("PaymentReversed")).toHaveLength(1);
   });
 
-  it("C12 (A10): with no principal or interest left open after the reversal the loan stays PAID_OFF", async () => {
-    // O pagamento estornado só quitou encargos (multa e mora): sem eles o saldo de principal e juros segue zero.
+  it("C12 (A10, revised 2026-12-27): reversing a payment that only paid late charges reopens the loan as ACTIVE", async () => {
+    // O pagamento estornado só quitou encargos (multa e mora): eles voltam a ser devidos e o contrato volta ao estado
+    // de antes do pagamento (decisão do Joel, substitui a regra antiga de seguir PAID_OFF).
     await seedLoan("PAID_OFF");
     const installments = await seedSchedule();
     const principalAndInterest = await seedPayment(600000, "CONFIRMED");
@@ -487,11 +488,9 @@ describe("POST /api/v1/payments/{id}/reverse: reopening a PAID_OFF loan (E11-F04
     ]);
     const { status, body } = await reverse(chargesOnly);
     expect(status).toBe(200);
-    expect(body.loanStatus).toBe("PAID_OFF");
-    expect(await loanRow()).toMatchObject({ status: "PAID_OFF", changed: false });
-    expect(await outboxOf("LoanReopened")).toHaveLength(0);
-    const audit = await client.query("select 1 from core.audit_log where entity_type = 'loan'");
-    expect(audit.rows).toHaveLength(0);
+    expect(body.loanStatus).toBe("ACTIVE");
+    expect(await loanRow()).toMatchObject({ status: "ACTIVE" });
+    expect(await outboxOf("LoanReopened")).toHaveLength(1);
   });
 });
 
