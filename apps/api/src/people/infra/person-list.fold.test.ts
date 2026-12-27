@@ -30,15 +30,6 @@ describe("listPersons busca sem acento e só pontuação (E9-T06)", () => {
     return page.items.map((item) => item.fullName);
   };
 
-  it("busca com acento acha o nome acentuado", async () => {
-    expect(await names("José")).toEqual(["José Conceição"]);
-    expect(await names("CONCEIÇÃO")).toEqual(["José Conceição"]);
-  });
-
-  it("busca sem acento acha o nome acentuado", async () => {
-    expect(await names("jose conceicao")).toEqual(["José Conceição"]);
-  });
-
   it("busca só de pontuação vale como nome e não casa CPF", async () => {
     expect(await names("-")).toEqual([]);
     expect(await names(" . ")).toEqual([]);

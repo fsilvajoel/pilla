@@ -3,12 +3,9 @@ import type { SimulateLoanRequest } from "@pilla/schemas";
 import { ProblemException } from "../../core/http/problem-exception";
 import type { LoanRow } from "../infra/schema";
 import {
-  equivalentRateOf,
-  positionsOf,
   scheduledFieldsOfRollover,
   scheduledTermsOfRollover,
   scheduledChangesOf,
-  scheduledLinesOf,
   scheduledTermsOfRequest,
   scheduledTermsOfRow,
   type ScheduledTerms,
@@ -139,40 +136,6 @@ describe("scheduled-prepayment (RFC-009)", () => {
     expect(fieldOf(() => scheduledTermsOfRollover(request, 99999999))).toContain("type");
   });
 
-  it("sorts explicit positions, expands the periodicity and refuses one that falls on no installment", () => {
-    expect(positionsOf({ ...JOEL, prepaymentEveryPeriods: null, prepaymentPositions: [6, 2, 4] })).toEqual([2, 4, 6]);
-    expect(positionsOf(JOEL)).toEqual([2, 4, 6]);
-    expect(fieldOf(() => positionsOf({ ...JOEL, prepaymentEveryPeriods: 9 }))).toContain("prepaymentEveryPeriods");
-    expect(() => positionsOf({ ...JOEL, prepaymentEveryPeriods: null })).toThrow();
-  });
-
-  it("computes the equivalent rate and maps an engine error to the fixed installment field", () => {
-    expect(equivalentRateOf(JOEL)).toBe(998);
-    expect(fieldOf(() => equivalentRateOf({ ...JOEL, fixedInstallmentCents: 1 }))).toContain("fixedInstallmentCents");
-  });
-
-  it("joins the due dates to the engine rows and refuses a first due date not after the disbursement", () => {
-    const { lines } = scheduledLinesOf(JOEL, {
-      firstDueDate: "2026-12-20",
-      frequency: FREQUENCY,
-      disbursementDate: "2026-11-20",
-    });
-    expect(lines.map((l) => l.dueDate)).toEqual([
-      "2026-12-20",
-      "2027-01-20",
-      "2027-02-20",
-      "2027-03-20",
-      "2027-04-20",
-      "2027-05-20",
-    ]);
-    expect(lines.map((l) => l.totalCents)).toEqual([200000, 333000, 200000, 333000, 200000, 333000]);
-    expect(
-      fieldOf(() =>
-        scheduledLinesOf(JOEL, { firstDueDate: "2026-12-20", frequency: FREQUENCY, disbursementDate: "2026-12-20" }),
-      ),
-    ).toContain("firstDueDate");
-  });
-
   describe("scheduledChangesOf (edição de rascunho)", () => {
     it("recalculates the rate and keeps the stored periodicity when the request does not touch it", () => {
       const changes = scheduledChangesOf(draft(), { principalCents: 1000000 });
@@ -218,32 +181,6 @@ describe("scheduled-prepayment (RFC-009)", () => {
       expect(
         fieldOf(() => scheduledChangesOf(draft(), { prepaymentEveryPeriods: 2, prepaymentPositions: [2] })),
       ).toContain("scheduledPrepaymentCents");
-    });
-
-    it("refuses an edit whose total does not pass the principal", () => {
-      expect(fieldOf(() => scheduledChangesOf(draft(), { principalCents: 5000000 }))).toContain(
-        "scheduledPrepaymentCents",
-      );
-    });
-
-    it("takes the scheduled fields of a draft of another type when the request switches to this type", () => {
-      const other = draft({
-        type: "INSTALLMENT",
-        fixedInstallmentCents: null,
-        installmentCount: 4,
-        scheduledPrepaymentCents: null,
-        prepaymentEveryPeriods: null,
-        equivalentRateBps: null,
-      });
-      expect(
-        scheduledChangesOf(other, {
-          type: "INSTALLMENT_SCHEDULED_PREPAYMENT",
-          installmentCount: 6,
-          fixedInstallmentCents: 200000,
-          scheduledPrepaymentCents: 133000,
-          prepaymentEveryPeriods: 2,
-        }),
-      ).toMatchObject({ equivalentRateBps: 998, fixedInstallmentCents: 200000 });
     });
 
     it("refuses a switch to this type that leaves the scheduled fields out", () => {

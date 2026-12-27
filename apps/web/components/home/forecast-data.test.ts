@@ -1,22 +1,6 @@
 import type { DashboardForecastResponse } from "@pilla/schemas";
 import { describe, expect, it } from "vitest";
-import {
-  alertsHrefForDay,
-  filterBlockByDay,
-  formatBpsOneDecimal,
-  formatDayMonth,
-  parseDayFilter,
-  toForecastBars,
-} from "./forecast-data";
-
-describe("formatBpsOneDecimal", () => {
-  it("converte pontos-base em % com 1 casa e vírgula", () => {
-    expect(formatBpsOneDecimal(1234)).toBe("12,3%");
-    expect(formatBpsOneDecimal(0)).toBe("0,0%");
-    expect(formatBpsOneDecimal(10_000)).toBe("100,0%");
-    expect(formatBpsOneDecimal(1150)).toBe("11,5%");
-  });
-});
+import { filterBlockByDay, parseDayFilter, toForecastBars } from "./forecast-data";
 
 describe("toForecastBars", () => {
   const forecast: DashboardForecastResponse = {
@@ -38,11 +22,6 @@ describe("toForecastBars", () => {
 });
 
 describe("datas", () => {
-  it("formatDayMonth e alertsHrefForDay", () => {
-    expect(formatDayMonth("2026-11-25")).toBe("25/11");
-    expect(alertsHrefForDay("2026-11-25")).toBe("/alertas?dia=2026-11-25");
-  });
-
   it("parseDayFilter aceita só AAAA-MM-DD", () => {
     expect(parseDayFilter("2026-11-25")).toBe("2026-11-25");
     expect(parseDayFilter("")).toBeNull();

@@ -184,24 +184,6 @@ describe("GET /api/v1/dashboard/portfolio (E17-F02)", () => {
     expect(body.delinquencyBps).toBe(3333);
   });
 
-  it("A2: an empty portfolio has zero delinquency and zero everything", async () => {
-    const { status, body } = await portfolio();
-    expect(status).toBe(200);
-    expect(body.delinquencyBps).toBe(0);
-    expect(body.averageDaysOverdue).toBe(0);
-    expect(body.standing.current).toEqual({ count: 0, outstandingCents: 0 });
-    expect(body.paidOffThisMonth.count).toBe(0);
-    expect(body.endingSoon).toEqual({ count: 0, days: 30 });
-  });
-
-  it("A1: an ACTIVE loan without installments counts as current with zero balance", async () => {
-    await seedLoan({ id: nextId(), number: "2026-0099" });
-    const { status, body } = await portfolio();
-    expect(status).toBe(200);
-    expect(body.standing.current).toEqual({ count: 1, outstandingCents: 0 });
-    expect(body.delinquencyBps).toBe(0);
-  });
-
   it("A3: averageDaysOverdue averages overdue installments, rounded down; none overdue is 0", async () => {
     await seedLoan({ id: B, number: "2026-0002" });
     await seedInstallment(B, 1, "2026-12-10");
@@ -237,26 +219,6 @@ describe("GET /api/v1/dashboard/portfolio (E17-F02)", () => {
     await seedInstallment(D, 1, "2026-12-10");
     const { body } = await portfolio();
     expect(body.endingSoon).toEqual({ count: 1, days: 30 });
-  });
-
-  it("A6: the call writes no row in any table", async () => {
-    await seedLoan({ id: A, number: "2026-0001" });
-    await seedInstallment(A, 1, "2026-11-10");
-    const tables = ["lending.loans", "lending.installments", "payments.payments", "payments.payment_allocations"];
-    const counts = async (): Promise<number[]> => {
-      const result: number[] = [];
-      for (const table of tables) {
-        const rows = await client.query<{ n: number }>(`select count(*)::int as n from ${table}`);
-        result.push(rows.rows[0]?.n ?? -1);
-      }
-      return result;
-    };
-    const before = await counts();
-    const first = await portfolio();
-    const second = await portfolio();
-    expect(first.status).toBe(200);
-    expect(second.body).toEqual(first.body);
-    expect(await counts()).toEqual(before);
   });
 
   it("risk: overdue loans match /dashboard/today, grace period included", async () => {

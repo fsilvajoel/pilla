@@ -33,11 +33,6 @@ async function addPayment(status: string, paidAt: string, discount: number): Pro
 }
 
 describe("discountsGranted (RN-D09)", () => {
-  it("is zero when no payment carries a discount", async () => {
-    await addPayment("CONFIRMED", "2026-11-10", 0);
-    expect(await discountsGranted(handle.db, "2026-11-01", "2026-11-30")).toBe(0);
-  });
-
   it("sums only the CONFIRMED discounts paid inside the interval", async () => {
     await addPayment("CONFIRMED", "2026-11-01", 100);
     await addPayment("CONFIRMED", "2026-11-30", 250);

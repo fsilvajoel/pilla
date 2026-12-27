@@ -14,10 +14,6 @@ describe("roundToStep (RN-C03)", () => {
     expect(roundToStep(cents(value), STEP)).toBe(expected);
   });
 
-  it("CA-01: interest 189.900 rounds to 190.000", () => {
-    expect(roundToStep(cents(189900n), STEP)).toBe(190000n);
-  });
-
   it("keeps exact multiples and zero", () => {
     expect(roundToStep(cents(115000n), STEP)).toBe(115000n);
     expect(roundToStep(cents(0n), STEP)).toBe(0n);

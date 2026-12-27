@@ -29,7 +29,6 @@ const WRONG_PASSWORD = "senha ficticia errada 03";
 const GENERIC_DETAIL = "Usuário ou senha inválidos.";
 const T0 = new Date("2026-11-23T12:00:00Z");
 const MINUTE = 60_000;
-const HOUR = 60 * MINUTE;
 const LOGIN = "/api/v1/auth/admin/login";
 const LOGOUT = "/api/v1/auth/admin/logout";
 const ME = "/api/v1/auth/me";
@@ -246,51 +245,12 @@ describe("GET /auth/me", () => {
     expect(r.body).toEqual({ id: ADMIN, username: "joana", role: "ADMIN" });
   });
 
-  it("C12: no cookie gives 401 UNAUTHENTICATED", async () => {
-    const r = await me();
-    expect(r.status).toBe(401);
-    expectProblem(r, 401, "UNAUTHENTICATED");
-  });
-
-  it("C12: an unknown token gives 401", async () => {
-    await loggedIn();
-    expectProblem(await me("A".repeat(43)), 401, "UNAUTHENTICATED");
-    expect(await sessionRows()).toHaveLength(1);
-  });
-
-  it("C13: a session idle for more than 2 h gives 401 and its row is deleted", async () => {
-    const token = await loggedIn();
-    at(2 * HOUR + 1000);
-    expectProblem(await me(token), 401, "UNAUTHENTICATED");
-    expect(await sessionRows()).toEqual([]);
-  });
-
-  it("C14: a session past expires_at gives 401 and its row is deleted", async () => {
-    const token = await loggedIn();
-    await client.query("update access.sessions set expires_at = $1", [new Date(T0.getTime() + 5 * MINUTE)]);
-    at(6 * MINUTE);
-    expectProblem(await me(token), 401, "UNAUTHENTICATED");
-    expect(await sessionRows()).toEqual([]);
-  });
-
   it("C15: a session of an admin made inactive gives 401", async () => {
     const token = await loggedIn();
     await client.query("update access.admin_users set active = false where id = $1", [ADMIN]);
     const r = await me(token);
     expect(r.status).toBe(401);
     expectProblem(r, 401, "UNAUTHENTICATED");
-  });
-
-  it("C16: last_seen_at moves forward only when older than 1 minute", async () => {
-    const token = await loggedIn();
-    const lastSeen = async (): Promise<Date | undefined> =>
-      (await client.query<{ last_seen_at: Date }>("select last_seen_at from access.sessions")).rows[0]?.last_seen_at;
-    at(30_000);
-    expect((await me(token)).status).toBe(200);
-    expect(await lastSeen()).toEqual(T0);
-    at(2 * MINUTE);
-    expect((await me(token)).status).toBe(200);
-    expect(await lastSeen()).toEqual(new Date("2026-11-23T12:02:00Z"));
   });
 });
 

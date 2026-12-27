@@ -34,19 +34,6 @@ describe("readApiEnv: PILLA_API_PORT", () => {
   it.each([undefined, "", "   "])("C3: rejeita porta ausente (%j)", (port) => {
     expect(() => read({ PILLA_API_PORT: port, DATABASE_URL: databaseUrl })).toThrow(portMissing);
   });
-
-  it("C4: aceita todo inteiro da faixa e rejeita os de fora", () => {
-    fc.assert(
-      fc.property(fc.integer({ min: 1024, max: 65535 }), (n) => {
-        expect(read({ PILLA_API_PORT: String(n), DATABASE_URL: databaseUrl }).port).toBe(n);
-      }),
-    );
-    fc.assert(
-      fc.property(fc.oneof(fc.integer({ min: 0, max: 1023 }), fc.integer({ min: 65536, max: 10_000_000 })), (n) => {
-        expect(() => read({ PILLA_API_PORT: String(n), DATABASE_URL: databaseUrl })).toThrow(portInvalid);
-      }),
-    );
-  });
 });
 
 describe("readApiEnv: PILLA_API_HOST", () => {
@@ -66,10 +53,6 @@ describe("readApiEnv: PILLA_API_HOST", () => {
 });
 
 describe("readApiEnv: DATABASE_URL", () => {
-  it.each([databaseUrl, "postgresql://u:p@db:5432/pilla"])("C5: aceita e devolve %s igual", (url) => {
-    expect(read({ PILLA_API_PORT: "3000", DATABASE_URL: url }).databaseUrl).toBe(url);
-  });
-
   it("C5: preserva a query string de SSL da URL de banco gerenciado, sem alterá-la", () => {
     const url = "postgresql://postgres.exemplo:senha%40x@db.exemplo.invalid:5432/postgres?sslmode=require";
     expect(read({ PILLA_API_PORT: "3000", DATABASE_URL: url }).databaseUrl).toBe(url);

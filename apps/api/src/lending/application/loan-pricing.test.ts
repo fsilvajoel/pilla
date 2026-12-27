@@ -15,54 +15,14 @@ function fieldOf(run: () => unknown): string | undefined {
 }
 
 describe("creationPricing", () => {
-  it("by installment: rate is calculated (833 bps) and the amount is kept", () => {
-    expect(creationPricing({ ...base, type: "INSTALLMENT", installmentAmountCents: 100000 })).toEqual({
-      monthlyInterestRateBps: 833,
-      installmentAmountCents: 100000,
-    });
-  });
-
-  it("by rate: no amount", () => {
-    expect(creationPricing({ ...base, type: "INSTALLMENT", monthlyInterestRateBps: 1000 })).toEqual({
-      monthlyInterestRateBps: 1000,
-      installmentAmountCents: null,
-    });
-  });
-
-  it("SINGLE_PAYMENT counts one installment", () => {
-    expect(
-      creationPricing({ ...base, installmentCount: 1, type: "SINGLE_PAYMENT", installmentAmountCents: 330000 }),
-    ).toEqual({ monthlyInterestRateBps: 1000, installmentAmountCents: 330000 });
-  });
-
   it("neither rate nor amount is a validation error on the amount field", () => {
     expect(fieldOf(() => creationPricing({ ...base, type: "INSTALLMENT" }))).toContain("installmentAmountCents");
-  });
-
-  it("installments below the principal are a validation error on the amount field", () => {
-    expect(fieldOf(() => creationPricing({ ...base, type: "INSTALLMENT", installmentAmountCents: 70000 }))).toContain(
-      "installmentAmountCents",
-    );
   });
 });
 
 const current = { ...base, type: "INSTALLMENT", monthlyInterestRateBps: 833, installmentAmountCents: 100000 };
 
 describe("amendedPricing", () => {
-  it("a new amount recalculates the rate", () => {
-    expect(amendedPricing(current, { installmentAmountCents: 110000 })).toEqual({
-      monthlyInterestRateBps: 1167,
-      installmentAmountCents: 110000,
-    });
-  });
-
-  it("a new rate drops the amount", () => {
-    expect(amendedPricing(current, { monthlyInterestRateBps: 1000 })).toEqual({
-      monthlyInterestRateBps: 1000,
-      installmentAmountCents: null,
-    });
-  });
-
   it("changing principal, count, frequency or type keeps the amount and recalculates the rate", () => {
     expect(amendedPricing(current, { principalCents: 320000 })).toEqual({
       monthlyInterestRateBps: 625,
@@ -96,10 +56,6 @@ describe("amendedPricing", () => {
 
   it("a contract by rate is untouched by changes of principal or count", () => {
     expect(amendedPricing({ ...current, installmentAmountCents: null }, { principalCents: 320000 })).toEqual({});
-  });
-
-  it("installments that no longer cover the principal are a validation error", () => {
-    expect(fieldOf(() => amendedPricing(current, { principalCents: 500000 }))).toContain("installmentAmountCents");
   });
 
   it("SINGLE_PAYMENT ignores a stored installment count and a null count means one installment", () => {

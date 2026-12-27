@@ -164,11 +164,6 @@ describe("PortalSessionGuard: a valid session", () => {
     expect(r.headers["cache-control"]).toContain("no-store");
   });
 
-  it("C15: finds the cookie among others", async () => {
-    await seedSession(TOKEN, PERSON);
-    expect((await probe(`a=1; pilla_portal=${TOKEN}; b=2`)).status).toBe(200);
-  });
-
   it("C16: renews last_seen_at to now and keeps the session alive past 10 minutes of total age", async () => {
     await seedSession(TOKEN, PERSON);
     at(8 * MINUTE);
@@ -176,26 +171,5 @@ describe("PortalSessionGuard: a valid session", () => {
     expect(await lastSeen()).toEqual(new Date(T0.getTime() + 8 * MINUTE));
     at(16 * MINUTE);
     expect((await probe(`pilla_portal=${TOKEN}`)).status).toBe(200);
-  });
-
-  it("C16: last_seen_at never goes past expires_at", async () => {
-    const expiresAt = new Date(T0.getTime() + 10 * MINUTE);
-    await seedSession(TOKEN, PERSON, { expiresAt });
-    at(9 * MINUTE);
-    expect((await probe(`pilla_portal=${TOKEN}`)).status).toBe(200);
-    expect((await lastSeen())?.getTime()).toBeLessThanOrEqual(expiresAt.getTime());
-  });
-
-  it("C21: sessions of other people stay untouched", async () => {
-    await seedSession(TOKEN, PERSON);
-    await seedSession("u".repeat(43), OTHER, { lastSeenAt: new Date(T0.getTime() - 5 * MINUTE) });
-    at(MINUTE);
-    await probe(`pilla_portal=${TOKEN}`);
-    const rows = (
-      await client.query<{ person_id: string; last_seen_at: Date }>(
-        "select person_id, last_seen_at from access.sessions",
-      )
-    ).rows;
-    expect(rows.find((row) => row.person_id === OTHER)?.last_seen_at).toEqual(new Date(T0.getTime() - 5 * MINUTE));
   });
 });

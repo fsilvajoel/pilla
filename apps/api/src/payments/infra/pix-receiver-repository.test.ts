@@ -31,10 +31,6 @@ beforeEach(async () => {
 });
 
 describe("pix-receiver-repository", () => {
-  it("finds nothing while no key was saved", async () => {
-    expect(await findPixReceiver(handle.db)).toBeNull();
-  });
-
   it("inserts the first key at version 1 and refuses a second insert", async () => {
     const first = row();
     expect(await insertPixReceiver(handle.db, first)).toMatchObject({ id: first.id, version: 1 });

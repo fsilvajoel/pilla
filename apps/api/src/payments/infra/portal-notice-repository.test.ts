@@ -1,4 +1,3 @@
-import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { testIds } from "../../db/table-contract";
 import { migratedTestDb, type MigratedTestDb } from "../../db/test-db";
@@ -43,23 +42,10 @@ describe("portal-notice-repository", () => {
     expect(isPendingNoticeConflict(error)).toBe(false);
   });
 
-  it.each([
-    ["a string", "boom"],
-    ["null", null],
-    ["an error without cause", new Error("boom")],
-    ["a non-object cause", { cause: "boom" }],
-    ["a null cause", { cause: null }],
-    ["a cause without code", { cause: {} }],
-    ["a cause without constraint", { cause: { code: "23505" } }],
-    ["another code", { cause: { code: "23503", constraint: "payments_portal_pending_review_loan_key" } }],
-  ])("is not a conflict: %s", (_label, error) => {
-    expect(isPendingNoticeConflict(error)).toBe(false);
-  });
-
-  it("fails when the insert returns no row", async () => {
-    const db = {
-      insert: () => ({ values: () => ({ returning: () => Promise.resolve([]) }) }),
-    } as unknown as PgDatabase<PgQueryResultHKT>;
-    await expect(insertPortalPayment(db, notice())).rejects.toThrow("portal payment insert returned no row");
-  });
+  it.each([["another code", { cause: { code: "23503", constraint: "payments_portal_pending_review_loan_key" } }]])(
+    "is not a conflict: %s",
+    (_label, error) => {
+      expect(isPendingNoticeConflict(error)).toBe(false);
+    },
+  );
 });

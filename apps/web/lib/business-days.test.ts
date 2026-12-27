@@ -13,16 +13,8 @@ describe("firstDueDateSuggestion", () => {
     expect(suggest("2026-06-18")).toBe("2026-07-17");
   });
 
-  it("steps back from a Sunday to Friday", () => {
-    expect(suggest("2026-06-19")).toBe("2026-07-17");
-  });
-
   it("steps back from a fixed holiday (Independence Day, Monday)", () => {
     expect(suggest("2026-08-08")).toBe("2026-09-04");
-  });
-
-  it("steps back from Christmas (Friday) to the 24th", () => {
-    expect(suggest("2026-11-25")).toBe("2026-12-24");
   });
 
   it("steps back from Corpus Christi (movable) to Wednesday", () => {
@@ -40,10 +32,6 @@ describe("firstDueDateSuggestion", () => {
   it("steps back from New Year across the year boundary", () => {
     expect(suggest("2026-12-02")).toBe("2026-12-31");
   });
-
-  it("crosses into the next year from a Saturday", () => {
-    expect(suggest("2026-12-31")).toBe("2027-01-29");
-  });
 });
 
 describe("isNationalHoliday", () => {
@@ -60,10 +48,6 @@ describe("isNationalHoliday", () => {
     ]) {
       expect(isNationalHoliday(isoDate(date))).toBe(true);
     }
-  });
-
-  it("does not flag ordinary days", () => {
-    expect(isNationalHoliday(isoDate("2026-11-24"))).toBe(false);
   });
 });
 

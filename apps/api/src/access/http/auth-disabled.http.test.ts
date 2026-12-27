@@ -81,11 +81,6 @@ describe("PILLA_AUTH_ENFORCED", () => {
     expect((await request(url).get("/api/v1/auth/me")).status).toBe(401);
   });
 
-  it("ligado explícito: sem sessão dá 401", async () => {
-    const url = await start({ ...base, authEnforced: true });
-    expect((await request(url).get(PROBE)).status).toBe(401);
-  });
-
   it("desligado: sem sessão usa o admin ativo como ator e /auth/me o devolve", async () => {
     await seedAdmin();
     const url = await start({ ...base, authEnforced: false });

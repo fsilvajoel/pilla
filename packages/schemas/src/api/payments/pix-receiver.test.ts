@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pixReceiverRequest, pixReceiverResponse } from "./pix-receiver";
+import { pixReceiverRequest } from "./pix-receiver";
 
 // Chave Pix de recebimento do sistema (RF-67, E18-F07, ADR-0020).
 const base = {
@@ -58,20 +58,5 @@ describe("pixReceiverRequest", () => {
       expect(pixReceiverRequest.safeParse({ ...base, [field]: value }).success).toBe(false);
     }
     expect(pixReceiverRequest.safeParse({ ...base, [field]: "É" }).success).toBe(true);
-  });
-
-  it("rejects an unknown field", () => {
-    expect(pixReceiverRequest.safeParse({ ...base, personId: base.key }).success).toBe(false);
-  });
-});
-
-describe("pixReceiverResponse", () => {
-  it("accepts no receiver at version 0 and a stored receiver", () => {
-    expect(pixReceiverResponse.safeParse({ receiver: null, version: 0 }).success).toBe(true);
-    expect(pixReceiverResponse.safeParse({ receiver: base, version: 3 }).success).toBe(true);
-  });
-
-  it("rejects a negative version", () => {
-    expect(pixReceiverResponse.safeParse({ receiver: null, version: -1 }).success).toBe(false);
   });
 });

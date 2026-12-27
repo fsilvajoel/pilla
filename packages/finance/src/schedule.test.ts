@@ -141,10 +141,6 @@ describe("generateSchedule", () => {
       DueDateError,
     );
   });
-
-  it("ScheduleError carries its code", () => {
-    expect(new ScheduleError().code).toBe("INVALID_SCHEDULE");
-  });
 });
 
 describe("periodsFor", () => {

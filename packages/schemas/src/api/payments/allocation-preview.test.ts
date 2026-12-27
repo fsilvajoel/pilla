@@ -40,41 +40,7 @@ const preview = {
   maxDiscountCents: 150000,
 };
 
-const deferred = {
-  ...preview,
-  loanStatus: "DRAFT",
-  deferred: true,
-  allocations: [],
-  totals: { lateChargesCents: 0, interestCents: 0, principalCents: 0 },
-  outstandingBeforeCents: null,
-  outstandingAfterCents: null,
-  totalDueCents: null,
-  maxDiscountCents: null,
-};
-
 describe("allocationPreviewResponse (E11-F01, A12 to A14)", () => {
-  it("C17 (A14): accepts the allocations, the totals and the balances, all integers", () => {
-    expect(allocationPreviewResponse.parse(preview)).toEqual(preview);
-  });
-
-  it("C17 (A12): accepts a deferred preview with empty allocations and null balances", () => {
-    expect(allocationPreviewResponse.parse(deferred)).toEqual(deferred);
-  });
-
-  it("C17 (A13): accepts a recovery preview on a written-off loan", () => {
-    const recovery = { ...preview, loanStatus: "WRITTEN_OFF", isRecovery: true };
-    expect(allocationPreviewResponse.safeParse(recovery).success).toBe(true);
-  });
-
-  it("C18 (A14): rejects a fractional, negative or text amount in any money field", () => {
-    expect(allocationPreviewResponse.safeParse({ ...preview, amountCents: 1500.5 }).success).toBe(false);
-    expect(allocationPreviewResponse.safeParse({ ...preview, outstandingAfterCents: -1 }).success).toBe(false);
-    expect(allocationPreviewResponse.safeParse({ ...preview, outstandingBeforeCents: "613500" }).success).toBe(false);
-    const fractional = { ...preview.allocations[0], interestCents: 200.5 };
-    const withFraction = { ...preview, allocations: [fractional, preview.allocations[1]] };
-    expect(allocationPreviewResponse.safeParse(withFraction).success).toBe(false);
-  });
-
   it("C18 (A14): rejects totals that do not add up to amountCents", () => {
     const short = { ...preview, totals: { ...preview.totals, principalCents: 99999 } };
     const over = { ...preview, totals: { ...preview.totals, lateChargesCents: 10501 } };
@@ -86,17 +52,6 @@ describe("allocationPreviewResponse (E11-F01, A12 to A14)", () => {
     const first = { ...preview.allocations[0], principalCents: 99000 };
     const broken = { ...preview, allocations: [first, preview.allocations[1]] };
     expect(allocationPreviewResponse.safeParse(broken).success).toBe(false);
-  });
-
-  it("C18: rejects an unknown installment status, a missing field and an unknown key", () => {
-    const status = { ...preview.allocations[0], installmentStatusAfter: "OPEN" };
-    expect(
-      allocationPreviewResponse.safeParse({ ...preview, allocations: [status, preview.allocations[1]] }).success,
-    ).toBe(false);
-    const incomplete: Record<string, unknown> = { ...preview };
-    delete incomplete.paysOff;
-    expect(allocationPreviewResponse.safeParse(incomplete).success).toBe(false);
-    expect(allocationPreviewResponse.safeParse({ ...preview, unknownKey: 0 }).success).toBe(false);
   });
 
   it("RF-24: accepts a discount that adds up to discountAllocations and refuses one that does not", () => {

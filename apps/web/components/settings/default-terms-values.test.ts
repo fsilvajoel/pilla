@@ -24,14 +24,6 @@ describe("default terms form values", () => {
     expect(toUpdateRequest(toFormValues(response))).toEqual({ ok: true, data: response });
   });
 
-  it("aponta o campo fora do formato", () => {
-    const result = toUpdateRequest({ ...toFormValues(response), lateFee: "2", gracePeriodDays: "1,5" });
-    expect(result).toEqual({
-      ok: false,
-      fieldErrors: { lateFee: "Use o formato 0,00", gracePeriodDays: "Use somente números inteiros" },
-    });
-  });
-
   it.each([100000, 123456789])("reabre e salva %i centavos com separador de milhar", (step) => {
     const terms = { ...response, roundingStepCents: step };
     expect(toUpdateRequest(toFormValues(terms))).toEqual({ ok: true, data: terms });

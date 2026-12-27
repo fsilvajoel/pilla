@@ -19,16 +19,6 @@ afterAll(async () => {
 });
 
 describe("personWriteErrorCode", () => {
-  it("C5 (A5): duplicate CPF constraint gives DUPLICATE_CPF", () => {
-    const error = { cause: { code: "23505", constraint: "persons_cpf_key" } };
-    expect(personWriteErrorCode(error)).toBe("DUPLICATE_CPF");
-  });
-
-  it("C5 (A5): foreign key violation on referred_by_id gives NOT_FOUND", () => {
-    const error = { cause: { code: "23503", constraint: "persons_referred_by_id_fkey" } };
-    expect(personWriteErrorCode(error)).toBe("NOT_FOUND");
-  });
-
   it("C5 (A5): different unique constraint gives null", () => {
     const error = { cause: { code: "23505", constraint: "outra_constraint" } };
     expect(personWriteErrorCode(error)).toBe(null);

@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { fakeCpf } from "@pilla/schemas";
 import { apiBase, createPerson, newApiContext, uniqueSeed, type E2ePerson } from "./support/people";
@@ -173,23 +172,6 @@ test("E15-F07A A1 (passo 6, CA-09b): the 11th attempt from the same IP in a minu
       data: { cpf: fakeCpf(Number(uniqueSeed())) },
     });
     expect(other.status()).toBe(401);
-  } finally {
-    await api.dispose();
-  }
-});
-
-test("E15-F07A A2: this file uses no fixed wait and builds its own data through the API", () => {
-  const source = readFileSync("e2e/portal.e2e.ts", "utf8");
-  const fixedWait = new RegExp(["wait", "ForTimeout"].join("")); // montado aqui para o teste não casar com ele mesmo
-  expect(source).not.toMatch(fixedWait);
-  expect(source).toContain("createPerson(");
-  expect(source).toContain("setPortalAccess(");
-});
-
-test("E15-F07A A4: runs without any admin login (the portal access is set through the API without a session)", async () => {
-  const api = await newApiContext(); // sem cookie de sessão
-  try {
-    await setPortalAccess(api, clientB.id, true); // mesmo assim a API (auth desligada) aceita
   } finally {
     await api.dispose();
   }

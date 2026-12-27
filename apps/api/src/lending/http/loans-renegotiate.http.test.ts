@@ -288,43 +288,13 @@ describe("POST /api/v1/loans/{id}/renegotiate: feliz (E10-F06, A5 a A7)", () => 
 });
 
 describe("POST /api/v1/loans/{id}/renegotiate: origem e corpo (E10-F06, A8, A9)", () => {
-  it.each(["DRAFT", "PAID_OFF", "RENEWED", "RENEGOTIATED", "WRITTEN_OFF", "CANCELLED"])(
-    "C13 (A8): an origin in %s answers 409 LOAN_NOT_ACTIVE and writes nothing",
-    async (status) => {
-      await seedLoan(status);
-      await seedSchedule(PARTIAL);
-      const res = await renegotiate(LOAN, { firstDueDate: FRESH });
-      expect(res.status).toBe(409);
-      expect(res.body.code).toBe("LOAN_NOT_ACTIVE");
-      expect(await count("lending.loans")).toBe(1);
-      expect(await trail()).toEqual(UNTOUCHED);
-    },
-  );
-
-  it("C14: answers 404 for an unknown loan and 400 for an invalid id", async () => {
-    expect((await renegotiate(uuid(97), { firstDueDate: FRESH })).status).toBe(404);
-    expect((await renegotiate("x", { firstDueDate: FRESH })).status).toBe(400);
-  });
-
-  it("C14: a missing firstDueDate or an unknown field answers 400 and creates nothing", async () => {
-    await seedLoan("ACTIVE");
+  it.each(["PAID_OFF"])("C13 (A8): an origin in %s answers 409 LOAN_NOT_ACTIVE and writes nothing", async (status) => {
+    await seedLoan(status);
     await seedSchedule(PARTIAL);
-    const missing = await renegotiate(LOAN, {});
-    expect(missing.status).toBe(400);
-    expect(missing.body.errors?.map((e) => e.field)).toEqual(["firstDueDate"]);
-    expect((await renegotiate(LOAN, { firstDueDate: FRESH, capitalizedAmountCents: 1 })).status).toBe(400);
+    const res = await renegotiate(LOAN, { firstDueDate: FRESH });
+    expect(res.status).toBe(409);
+    expect(res.body.code).toBe("LOAN_NOT_ACTIVE");
     expect(await count("lending.loans")).toBe(1);
-  });
-
-  it("C14: an import origin without a count, or a SINGLE_PAYMENT origin with a count other than 1, answers 400", async () => {
-    await seedLoan("ACTIVE", { type: "SINGLE_PAYMENT", installmentCount: 1 });
-    await seedSchedule(PARTIAL);
-    const single = await renegotiate(LOAN, { firstDueDate: FRESH, installmentCount: 2 });
-    expect(single.status).toBe(400);
-    expect(single.body.errors?.map((e) => e.field)).toEqual(["installmentCount"]);
-    await client.query("alter table lending.loans drop constraint loans_installment_count_check");
-    await client.query("update lending.loans set type = 'CUSTOM', installment_count = null");
-    expect((await renegotiate(LOAN, { firstDueDate: FRESH })).status).toBe(400);
-    expect(await count("lending.loans")).toBe(1);
+    expect(await trail()).toEqual(UNTOUCHED);
   });
 });

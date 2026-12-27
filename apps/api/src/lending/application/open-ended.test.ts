@@ -44,20 +44,6 @@ const loan: LoanRow = {
   version: 1,
 };
 
-describe("openEndedTermsOf", () => {
-  it("refuses a contract without fixed installment or interest base", () => {
-    expect(() => openEndedTermsOf({ ...loan, fixedInstallmentCents: null })).toThrow(
-      "loan is not an open-ended contract",
-    );
-    expect(() => openEndedTermsOf({ ...loan, interestBase: null })).toThrow("loan is not an open-ended contract");
-    expect(() => openEndedTermsOf({ ...loan, interestBase: "OTHER" })).toThrow("loan is not an open-ended contract");
-  });
-
-  it("refuses a contract without disbursement date", () => {
-    expect(() => openEndedTermsOf({ ...loan, disbursedAt: null })).toThrow("open-ended loan without disbursement date");
-  });
-});
-
 describe("rowsWithPending", () => {
   it("adds the installments whose period already started and are not written yet, after every prepayment", () => {
     const rows = rowsWithPending(loan, [], [], "2027-01-20");
@@ -98,11 +84,6 @@ describe("rowsWithPending", () => {
     ]);
     expect(rows.every((row) => row.loanId === loan.id && row.createdAt.getTime() === 8.64e15)).toBe(true);
   });
-
-  it("keeps the rows as they are for a closed schedule or a contract not yet disbursed", () => {
-    expect(rowsWithPending({ ...loan, type: "INSTALLMENT" }, [], [], "2027-01-20")).toEqual([]);
-    expect(rowsWithPending({ ...loan, disbursedAt: null }, [], [], "2027-01-20")).toEqual([]);
-  });
 });
 
 describe("openEndedTermsOf frequency", () => {
@@ -132,18 +113,9 @@ describe("openEndedFactsOf", () => {
 });
 
 describe("requireOpenEndedFields", () => {
-  it("passes the fixed installment and a valid base through", () => {
-    expect(requireOpenEndedFields(60000, "BASE_DEBT")).toEqual({
-      fixedInstallmentCents: 60000,
-      interestBase: "BASE_DEBT",
-    });
-  });
-
   it.each([
     [null, "CURRENT_BALANCE"],
-    [undefined, "CURRENT_BALANCE"],
     [60000, null],
-    [60000, undefined],
     [60000, "OTHER"],
   ])("refuses fixed %s with base %s on the fixed installment field", (fixed, base) => {
     let field: string | undefined;

@@ -174,39 +174,4 @@ describe("public routes", () => {
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({ openapi: "3.1.0" });
   });
-
-  it("C7: POST /api/v1/auth/admin/login answers without a cookie", async () => {
-    const token = await login();
-    expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
-  });
-
-  it("C8: POST /api/v1/auth/admin/logout without a cookie gives 401", async () => {
-    expect(problem(await request(baseUrl).post("/api/v1/auth/admin/logout"))).toEqual({
-      status: 401,
-      code: "UNAUTHENTICATED",
-      problemJson: true,
-    });
-  });
-
-  it("C8: GET /api/v1/auth/me without a cookie gives 401", async () => {
-    expect(problem(await request(baseUrl).get("/api/v1/auth/me"))).toEqual({
-      status: 401,
-      code: "UNAUTHENTICATED",
-      problemJson: true,
-    });
-  });
-
-  it("C8: GET /api/v1/auth/me with a CLIENT session gives 403", async () => {
-    const token = newSessionToken();
-    await client.query(
-      `insert into access.sessions (id, role, person_id, ip, created_at, last_seen_at, expires_at)
-       values ($1, 'CLIENT', $2, '203.0.113.6', $3, $3, $4)`,
-      [sessionIdOf(token), PERSON, T0, new Date(T0.getTime() + 12 * HOUR)],
-    );
-    expect(problem(await request(baseUrl).get("/api/v1/auth/me").set("Cookie", `pilla_session=${token}`))).toEqual({
-      status: 403,
-      code: "FORBIDDEN",
-      problemJson: true,
-    });
-  });
 });

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { createPerson, newApiContext, type E2ePerson } from "./support/people";
+import { toBrDate } from "./support/dates";
 
 // E10-T18: ciclo de vida do contrato contra a API e o Postgres reais (pessoa criada pela API e conta base).
 test.setTimeout(90_000); // o `next dev` compila cada rota na primeira visita
@@ -29,12 +30,15 @@ function watchConsole(page: Page): string[] {
 async function createDraft(page: Page, personName: string, firstDueDate = "2099-12-14"): Promise<string> {
   await page.goto("/emprestimos/novo");
   await expect(page.getByRole("heading", { level: 1, name: "Novo contrato" })).toBeVisible();
-  await page.getByLabel("Cliente").selectOption({ label: personName });
+  const clientInput = page.getByRole("combobox", { name: "Cliente" });
+  await clientInput.click();
+  await clientInput.fill(personName);
+  await page.getByRole("option", { name: personName }).click();
   await page.getByLabel("Valor emprestado").fill("5.000,00");
   await page.getByLabel("Taxa ao mês (%)").fill("6,33");
   await page.getByLabel("Nº de parcelas").fill("6");
   await page.getByLabel("Periodicidade").selectOption("MONTHLY");
-  await page.getByLabel("1º vencimento").fill(firstDueDate);
+  await page.getByLabel("1º vencimento").fill(toBrDate(firstDueDate));
   await page.getByRole("button", { name: "Criar contrato" }).click();
   await expect(page).toHaveURL(/\/emprestimos\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("heading", { level: 1, name: /^Contrato \d{4}-\d+/ })).toBeVisible();
@@ -43,7 +47,7 @@ async function createDraft(page: Page, personName: string, firstDueDate = "2099-
 }
 
 async function activate(page: Page, disbursedAt?: string): Promise<void> {
-  if (disbursedAt !== undefined) await page.getByLabel("Data do desembolso").fill(disbursedAt);
+  if (disbursedAt !== undefined) await page.getByLabel("Data do desembolso").fill(toBrDate(disbursedAt));
   await page.getByLabel("Conta de desembolso").selectOption({ label: "Conta principal" });
   await page.getByRole("button", { name: "Ativar", exact: true }).click();
   await expect(page.getByText(/· Ativo/)).toBeVisible();
@@ -68,7 +72,8 @@ test("C1 (A1, A2): creates a DRAFT, edits it, activates it with the base account
   await expect(page.getByText("R$ 6.000,00").first()).toBeVisible();
 
   await activate(page);
-  await expect(page.getByRole("link", { name: "Editar" })).toHaveCount(0);
+  // contrato ativo continua editável (ADR-0022)
+  await expect(page.getByRole("link", { name: "Editar" })).toBeVisible();
   // cabeçalho + 6 parcelas
   await expect(page.getByRole("table").getByRole("row")).toHaveCount(7);
   expect(errors).toEqual([]);
@@ -123,7 +128,7 @@ test("C4 (A1, A2): quotes the payoff and refuses to renew an ACTIVE loan with ov
   await page.getByRole("link", { name: "Renovar" }).click();
   await expect(page).toHaveURL(`${detail}/renovar`);
   await expect(page.getByText("Novo principal")).toBeVisible();
-  await page.getByLabel("1º vencimento").fill("2099-12-14");
+  await page.getByLabel("1º vencimento").fill("14/12/2099");
   await page.getByRole("button", { name: "Renovar", exact: true }).click();
   await expect(page.locator("form").getByRole("alert")).toHaveText(
     "Há juros ou encargos vencidos em aberto. Pague-os antes de renovar ou use a renegociação.",

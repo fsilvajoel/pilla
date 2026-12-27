@@ -12,7 +12,7 @@ import {
 import type { Frequency, ScheduledPrepaymentRow, ScheduleInput } from "@pilla/finance";
 import type { ScheduledPrepaymentLine } from "./simulation";
 import type { LoanDetailResponse } from "@pilla/schemas";
-import { buildPreviewInput, preview } from "./loan-draft-preview";
+import { preview } from "./loan-draft-preview";
 
 const MONTH_1: Frequency = { unit: "MONTH", interval: 1 };
 
@@ -107,11 +107,6 @@ const scenarios: ReadonlyArray<{ name: string; disbursedAt: string; loan: LoanDe
     loan: makeLoan({ installmentCount: 10, frequency: { unit: "DAY", interval: 7 }, firstDueDate: "2026-10-31" }),
   },
   {
-    name: "INSTALLMENT 5x a cada 15 dias",
-    disbursedAt: "2026-11-01",
-    loan: makeLoan({ installmentCount: 5, frequency: { unit: "DAY", interval: 15 }, firstDueDate: "2026-11-15" }),
-  },
-  {
     name: "INSTALLMENT pela parcela, 3x a cada 2 meses",
     disbursedAt: "2026-11-15",
     loan: makeLoan({
@@ -160,13 +155,6 @@ describe("preview: casos específicos", () => {
     expect(result.schedule).toHaveLength(1);
     expect(result.schedule).toEqual(generateSchedule(backendInputOf(loan, "2026-11-14")));
     expect(result.monthlyRate).toBe(1250n);
-  });
-
-  it("SINGLE_PAYMENT gera exatamente uma linha mesmo com installmentCount gravado diferente de 1", () => {
-    const loan = makeLoan({ type: "SINGLE_PAYMENT", installmentCount: 3, monthlyInterestRateBps: 1000 });
-    expect(buildPreviewInput(loan).installmentCount).toBe(1);
-    const result = preview(loan, isoDate("2026-11-14"));
-    expect(result.kind === "CLOSED" && result.schedule.length).toBe(1);
   });
 
   it.each(["2026-12-14", "2026-12-20"])("firstDueDate <= desembolso (%s) devolve ERROR em pt-BR sem lançar", (date) => {

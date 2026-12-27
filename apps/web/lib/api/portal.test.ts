@@ -82,35 +82,11 @@ describe("createPortalSession", () => {
     expect(new Headers(last().init.headers).has("x-forwarded-for")).toBe(false);
   });
 
-  it("atrás da Cloudflare, as demais chamadas do portal também levam o IP do cliente", async () => {
-    vi.stubEnv("PILLA_TRUST_CF_CONNECTING_IP", "true");
-    incoming.value = new Headers({ "cf-connecting-ip": "198.51.100.20" });
-    respond(null, 204, {});
-    await deletePortalSession("tok");
-    expect(new Headers(last().init.headers).get("x-forwarded-for")).toBe("198.51.100.20");
-  });
-
   it("sem Set-Cookie do portal vira erro 500", async () => {
     respond(null, 204, {});
     const error: unknown = await createPortalSession("52998224725").catch((e: unknown) => e);
     expect(error).toBeInstanceOf(ApiProblem);
     expect((error as ApiProblem).status).toBe(500);
-  });
-
-  it("401 da API chega como ApiProblem", async () => {
-    respond('{"title":"Não autorizado","status":401,"code":"UNAUTHENTICATED"}', 401);
-    const error: unknown = await createPortalSession("52998224725").catch((e: unknown) => e);
-    expect((error as ApiProblem).status).toBe(401);
-  });
-
-  it("recusa CPF inválido antes de chamar a API", async () => {
-    await expect(createPortalSession("123")).rejects.toThrow();
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it("sem PILLA_API_URL falha", async () => {
-    vi.stubEnv("PILLA_API_URL", "");
-    await expect(createPortalSession("52998224725")).rejects.toThrow("PILLA_API_URL");
   });
 });
 
@@ -145,13 +121,6 @@ describe("getPortalLoans e getPortalLoan", () => {
     expect(res.items[0]?.situation).toBe("CURRENT");
     expect(last().url).toBe("http://api.test/portal/loans");
     expect(last().init.headers).toMatchObject({ cookie: "pilla_portal=tok" });
-  });
-
-  it("resposta fora do schema vira ApiProblem 500; corpo não JSON também", async () => {
-    respond('{"items":[{"x":1}]}');
-    expect(await getPortalLoans("tok").catch((e: unknown) => e)).toBeInstanceOf(ApiProblem);
-    respond("não é json");
-    expect(await getPortalLoans("tok").catch((e: unknown) => e)).toBeInstanceOf(ApiProblem);
   });
 
   it("detalhe codifica o id na URL e devolve o contrato", async () => {

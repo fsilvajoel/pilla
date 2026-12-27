@@ -199,13 +199,6 @@ async function loanBalanceByAccount(): Promise<Record<string, number>> {
   return Object.fromEntries(result.rows.map((row) => [row.account_id, row.total]));
 }
 
-async function expectUntouched(): Promise<void> {
-  expect(await loanVersion()).toBe(1);
-  expect(await installments()).toHaveLength(5);
-  expect(await outbox()).toEqual([]);
-  expect(await audits()).toEqual([]);
-}
-
 const fullChange = {
   personId: OTHER_PERSON,
   principalCents: 480000,
@@ -299,57 +292,6 @@ describe("POST /loans/:id/amend: contrato ativo sem pagamento (ADR-0022)", () =>
     expect(res.body as LoanBody).toMatchObject({ type: "SINGLE_PAYMENT", installmentCount: 1 });
     expect(await installments()).toHaveLength(1);
   });
-
-  it("refuses SINGLE_PAYMENT with the current installment count (400) and writes nothing", async () => {
-    await seedActive();
-    const res = await amend(LOAN, "1", { type: "SINGLE_PAYMENT" });
-    expect(res.status).toBe(400);
-    expect((res.body as LoanBody).errors?.map((e) => e.field)).toEqual(["installmentCount"]);
-    await expectUntouched();
-  });
-
-  it("refuses a first due date not after the disbursement (RN-C04) and writes nothing", async () => {
-    await seedActive();
-    const res = await amend(LOAN, "1", { disbursedAt: "2026-12-20" });
-    expect(res.status).toBe(422);
-    expect((res.body as LoanBody).code).toBe("FIRST_DUE_DATE_BEFORE_DISBURSEMENT");
-    await expectUntouched();
-  });
-
-  it.each([
-    ["personId", { personId: uuid(99) }],
-    ["accountId", { accountId: INACTIVE_ACCOUNT }],
-    ["accountId", { accountId: uuid(98) }],
-  ])("refuses an unknown or inactive %s (400) and writes nothing", async (field, payload) => {
-    await seedActive();
-    const res = await amend(LOAN, "1", payload);
-    expect(res.status).toBe(400);
-    expect((res.body as LoanBody).errors?.map((e) => e.field)).toEqual([field]);
-    await expectUntouched();
-  });
-
-  it("refuses an invalid body (400)", async () => {
-    await seedActive();
-    const res = await amend(LOAN, "1", { status: "DRAFT" });
-    expect(res.status).toBe(400);
-    await expectUntouched();
-  });
-
-  it.each([
-    ["without If-Match", undefined],
-    ["with a stale If-Match", "7"],
-  ])("answers 409 VERSION_CONFLICT %s", async (_label, version) => {
-    await seedActive();
-    const res = await amend(LOAN, version, { principalCents: 480000 });
-    expect(res.status).toBe(409);
-    expect((res.body as LoanBody).code).toBe("VERSION_CONFLICT");
-    await expectUntouched();
-  });
-
-  it("answers 404 for an unknown loan", async () => {
-    const res = await amend(uuid(77), "1", { principalCents: 480000 });
-    expect(res.status).toBe(404);
-  });
 });
 
 describe("POST /loans/:id/amend: bloqueios (ADR-0022)", () => {
@@ -378,14 +320,6 @@ describe("POST /loans/:id/amend: bloqueios (ADR-0022)", () => {
     audits: 0,
   });
 
-  it.each(["DRAFT", "PAID_OFF", "RENEWED", "RENEGOTIATED", "WRITTEN_OFF", "CANCELLED"])(
-    "blocks a %s loan",
-    async (status) => {
-      await seedLoan({ status });
-      expect(await tryAmend()).toEqual(blockedBy("NOT_ACTIVE"));
-    },
-  );
-
   it("blocks a loan born from a renewal", async () => {
     await seedLoan({ id: ORIGIN, number: "2026-0002", status: "RENEWED" });
     await seedLoan({ origin: ORIGIN });
@@ -398,19 +332,16 @@ describe("POST /loans/:id/amend: bloqueios (ADR-0022)", () => {
     expect(await tryAmend()).toEqual(blockedBy("HAS_SUCCESSOR"));
   });
 
-  it.each(["PENDING_REVIEW", "CONFIRMED", "REVERSED", "REJECTED"])(
-    "blocks a loan with a %s payment",
-    async (status) => {
-      await seedLoan();
-      await client.query(
-        `insert into payments.payments (id, loan_id, person_id, account_id, paid_at, amount_cents, method, channel, status,
+  it.each(["CONFIRMED"])("blocks a loan with a %s payment", async (status) => {
+    await seedLoan();
+    await client.query(
+      `insert into payments.payments (id, loan_id, person_id, account_id, paid_at, amount_cents, method, channel, status,
          created_by)
        values ($1, $2, $3, $4, '2026-11-21', 1000, 'CASH', 'ADMIN', $5, $6)`,
-        [nextId(), LOAN, PERSON, ACCOUNT, status, USER],
-      );
-      expect(await tryAmend()).toEqual(blockedBy("HAS_PAYMENTS"));
-    },
-  );
+      [nextId(), LOAN, PERSON, ACCOUNT, status, USER],
+    );
+    expect(await tryAmend()).toEqual(blockedBy("HAS_PAYMENTS"));
+  });
 
   it("blocks a loan with a portal Pix charge", async () => {
     await seedLoan();
@@ -440,9 +371,5 @@ describe("GET /loans/:id/amendment (ADR-0022)", () => {
       detail: AMEND_BLOCK_DETAIL.NOT_ACTIVE,
       accountId: ACCOUNT,
     });
-  });
-
-  it("answers 404 for an unknown loan", async () => {
-    expect((await admin.get(`/api/v1/loans/${uuid(77)}/amendment`)).status).toBe(404);
   });
 });

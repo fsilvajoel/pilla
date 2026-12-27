@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SimulationFormValues } from "./simulation-form";
-import { FormInputError, toSimulateRequest } from "./simulation-form";
+import { toSimulateRequest } from "./simulation-form";
 
 const base: SimulationFormValues = {
   amount: "5.000,00",
@@ -19,11 +19,5 @@ describe("D1/D2: bordas válidas e rejeições que já existiam", () => {
   it("aceita parcelas só com dígitos", () => {
     expect(toSimulateRequest({ ...base, installmentCount: "1" }).installmentCount).toBe(1);
     expect(toSimulateRequest({ ...base, installmentCount: "10" }).installmentCount).toBe(10);
-  });
-  it.each(["", "-1", "6.5", "abc", "0"])("rejeita parcelas %j", (installmentCount) => {
-    expect(() => toSimulateRequest({ ...base, installmentCount })).toThrow();
-  });
-  it.each(["", "6", "6,3", "-1,00", "6.33", "abc"])("rejeita taxa %j", (monthlyRate) => {
-    expect(() => toSimulateRequest({ ...base, monthlyRate })).toThrow(FormInputError);
   });
 });

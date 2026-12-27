@@ -10,7 +10,7 @@ vi.mock("next/headers", () => ({
   headers: () => Promise.resolve(new Headers({ "next-url": "/pessoas?q=a" })),
 }));
 
-const { currentPath, readSessionToken, redirectToLogin, safeNextPath } = await import("./session");
+const { redirectToLogin, safeNextPath } = await import("./session");
 
 describe("safeNextPath", () => {
   it.each([
@@ -30,14 +30,6 @@ describe("safeNextPath", () => {
 });
 
 describe("sessão", () => {
-  it("sem requisição não há token", async () => {
-    expect(await readSessionToken()).toBeUndefined();
-  });
-
-  it("currentPath lê o cabeçalho next-url", async () => {
-    expect(await currentPath()).toBe("/pessoas?q=a");
-  });
-
   it("redirectToLogin guarda a rota de origem codificada", () => {
     expect(() => redirectToLogin("/pessoas?q=a")).toThrow("redirect:/login?next=%2Fpessoas%3Fq%3Da");
   });

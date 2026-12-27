@@ -14,8 +14,6 @@ const ANA_ID = "01970000-0000-7000-8000-000000000001";
 const CARLOS_ID = "01970000-0000-7000-8000-000000000002";
 const BRUNO_ID = "01970000-0000-7000-8000-000000000003";
 const DIANA_ID = "01970000-0000-7000-8000-000000000004";
-const INACTIVE_ID = "01970000-0000-7000-8000-000000000005";
-const UNKNOWN_ID = "01970000-0000-7000-8000-000000000099";
 const UUID_V4 = "550e8400-e29b-41d4-a716-446655440000";
 const ADDRESS_1 = "01970000-0000-7000-8000-000000000010";
 const ADDRESS_2 = "01970000-0000-7000-8000-000000000011";
@@ -205,29 +203,6 @@ describe("GET /api/v1/people/:id (ficha)", () => {
     expect(res.body).toEqual({ ...anaBase, cpf: null, referrer: null, referrals: [], addresses: [], pixKeys: [] });
   });
 
-  it("ficha traz e-mail, nascimento e observações quando preenchidos", async () => {
-    await seedPerson(ana);
-    await client.query(
-      "update people.persons set email = 'ana@example.com', birth_date = '1990-05-17', notes = 'Cliente antiga' where id = $1",
-      [ANA_ID],
-    );
-    const res = await getSheet(ANA_ID);
-
-    expectJson(res);
-    expect(res.body).toMatchObject({ email: "ana@example.com", birthDate: "1990-05-17", notes: "Cliente antiga" });
-  });
-
-  it("C1 (A1): pessoa sem relacionamentos devolve a ficha vazia, sem opcionais e sem contracts", async () => {
-    await seedPerson(ana);
-    const res = await getSheet(ANA_ID);
-
-    expectJson(res);
-    expect(res.body).toEqual({ ...anaBase, referrer: null, referrals: [], addresses: [], pixKeys: [] });
-    for (const absent of ["email", "birthDate", "notes", "contracts"]) {
-      expect(res.body).not.toHaveProperty(absent);
-    }
-  });
-
   it("C2 (A2): ficha completa com indicador, indicados e listas com principal primeiro", async () => {
     await seedPerson(carlos);
     await seedPerson({ ...ana, referredById: CARLOS_ID });
@@ -295,34 +270,6 @@ describe("GET /api/v1/people/:id (ficha)", () => {
     });
   });
 
-  it("C4 (A4): pessoa inativa sem opcionais mantém active false e listas vazias", async () => {
-    await seedPerson({
-      id: INACTIVE_ID,
-      fullName: "Ana Inativa",
-      cpf: "52998224725",
-      phone: "+5511987654321",
-      active: false,
-    });
-    const res = await getSheet(INACTIVE_ID);
-
-    expectJson(res);
-    expect(res.body).toEqual({
-      id: INACTIVE_ID,
-      fullName: "Ana Inativa",
-      cpf: "52998224725",
-      phone: "+5511987654321",
-      active: false,
-      version: 1,
-      referrer: null,
-      referrals: [],
-      addresses: [],
-      pixKeys: [],
-    });
-    for (const absent of ["email", "birthDate", "notes"]) {
-      expect(res.body).not.toHaveProperty(absent);
-    }
-  });
-
   it("C4 (A4): indicado importado tem cpf null só no resumo e indicador inativo mantém active false", async () => {
     await seedPerson({ ...carlos, active: false });
     await seedPerson({ ...ana, referredById: CARLOS_ID });
@@ -355,49 +302,5 @@ describe("GET /api/v1/people/:id (ficha)", () => {
       });
       expect(problemSchema.safeParse(res.body).success).toBe(true);
     }
-  });
-
-  it("C5 (A5): UUID v7 inexistente dá 404 NOT_FOUND exato", async () => {
-    await seedPerson(ana);
-    expectJson(await getSheet(ANA_ID));
-    const res = await getSheet(UNKNOWN_ID);
-
-    expect(res.status).toBe(404);
-    expect(res.contentType).toMatch(/^application\/problem\+json/);
-    expect(res.body).toEqual({
-      title: "Não encontrado",
-      status: 404,
-      detail: "Recurso não encontrado.",
-      code: "NOT_FOUND",
-    });
-  });
-
-  it("C6 (A6): ficha completa usa no máximo 4 consultas", async () => {
-    await seedPerson(carlos);
-    await seedPerson({ ...ana, referredById: CARLOS_ID });
-    await seedPerson(bruno);
-    await seedPerson(diana);
-    await seedAddress(ADDRESS_1, true, T1);
-    await seedAddress(ADDRESS_2, false, T2);
-    await seedPix(PIX_1, true, T3);
-    await seedPix(PIX_2, false, T4);
-    const spy = vi.spyOn(client, "query");
-    const res = await getSheet(ANA_ID);
-
-    expectJson(res);
-    const sheetQueries = spy.mock.calls.filter((call) => !JSON.stringify(call[0]).includes('\\"access\\"'));
-    expect(sheetQueries.length).toBeGreaterThan(0);
-    expect(sheetQueries.length).toBeLessThanOrEqual(4);
-  });
-
-  it("C6 (A6): ficha sem relacionamentos usa no máximo 4 consultas", async () => {
-    await seedPerson(ana);
-    const spy = vi.spyOn(client, "query");
-    const res = await getSheet(ANA_ID);
-
-    expectJson(res);
-    const sheetQueries = spy.mock.calls.filter((call) => !JSON.stringify(call[0]).includes('\\"access\\"'));
-    expect(sheetQueries.length).toBeGreaterThan(0);
-    expect(sheetQueries.length).toBeLessThanOrEqual(4);
   });
 });

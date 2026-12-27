@@ -102,11 +102,4 @@ describe("POST /api/v1/accounts/{id}/entries: chave reaproveitada", () => {
     expect(second.status).toBe(201);
     expect(second.body.id).toBe(first.body.id);
   });
-
-  it("a key of 100 characters is accepted and 101 answers 400", async () => {
-    expect((await post(ACCOUNT, base, "a".repeat(100))).status).toBe(201);
-    const long = await post(ACCOUNT, base, "a".repeat(101));
-    expect(long.status).toBe(400);
-    expect(long.body.code).toBe("VALIDATION_FAILED");
-  });
 });

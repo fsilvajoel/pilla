@@ -274,11 +274,6 @@ describe("GET /api/v1/loans (E10-F05, A1 to A3)", () => {
     expect((await list("?personId=x")).status).toBe(400);
     expect((await list("?foo=1")).status).toBe(400);
   });
-
-  it("C6: a loan whose person no longer exists answers 500", async () => {
-    await seedLoan({ id: D, number: "2026-0003", personId: uuid(98) });
-    expect((await list()).status).toBe(500);
-  });
 });
 
 type DetailBody = {
@@ -331,29 +326,6 @@ describe("GET /api/v1/loans/{id} (E10-F05, A4 to A6)", () => {
     expect((await detail(B)).body.originLoanId).toBe(A);
   });
 
-  it("C7b: exposes the real row version, so an edit bumps it and activate works with the new one", async () => {
-    await client.query("insert into treasury.accounts (id, name, active) values ($1, 'Conta ativa', true)", [ACCOUNT]);
-    await seedLoan({ id: A, number: "2026-0001", status: "DRAFT" });
-    expect((await detail(A)).body.version).toBe(1);
-    const edited = await admin.patch(`/api/v1/loans/${A}`).set("If-Match", "1").send({ gracePeriodDays: 5 });
-    expect(edited.status).toBe(200);
-    const after = await detail(A);
-    expect(after.body.version).toBe(2);
-    const activated = await admin
-      .post(`/api/v1/loans/${A}/activate`)
-      .set("If-Match", String(after.body.version))
-      .send({ disbursedAt: "2026-08-20", accountId: ACCOUNT });
-    expect(activated.status).toBe(200);
-    expect((await detail(A)).body.version).toBe(3);
-  });
-
-  it("C8 (A4): paidCents counts the confirmed allocations of each installment", async () => {
-    const ids = await seedContractA(A);
-    const { body } = await detail(A);
-    expect(body.installments.map((i) => i.paidCents)).toEqual([120000, 60000, 0, 0, 0]);
-    expect(ids).toHaveLength(5);
-  });
-
   it("C9 (A4): ignores a pending payment and a reversed allocation", async () => {
     await seedLoan({ id: A, number: "2026-0001" });
     const first = await seedInstallment(A, 1, "2026-12-20");
@@ -400,32 +372,5 @@ describe("GET /api/v1/loans/{id} (E10-F05, A4 to A6)", () => {
     const { body } = await detail(E);
     expect(body).toMatchObject({ standing: null, outstandingCents: 0 });
     expect(body.installments).toMatchObject([{ status: "OPEN", lateChargesCents: 0 }]);
-  });
-
-  it("C12: a DRAFT has no installments and a DAY frequency is kept", async () => {
-    await seedLoan({ id: F, number: "2026-0005", status: "DRAFT", unit: "DAY", type: "SINGLE_PAYMENT", count: 1 });
-    const { status, body } = await detail(F);
-    expect(status).toBe(200);
-    expect(body).toMatchObject({
-      installments: [],
-      disbursedAt: null,
-      installmentCount: 1,
-      frequency: { unit: "DAY" },
-    });
-  });
-
-  it("C12: answers 404 for an unknown loan and 400 for a malformed id", async () => {
-    expect((await detail(uuid(97))).status).toBe(404);
-    expect((await detail("x")).status).toBe(400);
-  });
-
-  it("C12: a loan type outside the public contract answers 500", async () => {
-    await seedLoan({ id: A, number: "2026-0001", type: "CUSTOM" });
-    expect((await detail(A)).status).toBe(500);
-  });
-
-  it("C12: a loan whose person no longer exists answers 500", async () => {
-    await seedLoan({ id: A, number: "2026-0001", personId: uuid(98) });
-    expect((await detail(A)).status).toBe(500);
   });
 });

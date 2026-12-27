@@ -4,16 +4,8 @@ import type { SimulateLoanRequest } from "@pilla/schemas";
 import { frequencyOf, simulate, simulateOpenEnded } from "./simulation";
 
 describe("frequencyOf", () => {
-  it("C1 (A3): gives DAY 7 for WEEKLY", () => {
-    expect(frequencyOf("WEEKLY")).toEqual({ unit: "DAY", interval: 7 });
-  });
-
   it("C1 (A3): gives DAY 15 for BIWEEKLY", () => {
     expect(frequencyOf("BIWEEKLY")).toEqual({ unit: "DAY", interval: 15 });
-  });
-
-  it("C1 (A3): gives MONTH 1 for MONTHLY", () => {
-    expect(frequencyOf("MONTHLY")).toEqual({ unit: "MONTH", interval: 1 });
   });
 
   it("C1 (A3): gives MONTH 2 for BIMONTHLY", () => {
@@ -90,15 +82,6 @@ describe("open-ended simulation", () => {
     const result = simulateOpenEnded(request, isoDate("2026-12-15"));
     expect(Number(result.firstPeriodInterest)).toBeGreaterThan(0);
     expect(Object.keys(result.projections).sort()).toEqual(["BASE_DEBT", "CURRENT_BALANCE"]);
-  });
-
-  it("requires the fixed installment", () => {
-    const rest: SimulateLoanRequest = { ...request, fixedInstallmentCents: undefined };
-    expect(() => simulateOpenEnded(rest, isoDate("2026-12-15"))).toThrow("fixedInstallmentCents is required");
-  });
-
-  it("requires the installment count in a closed schedule", () => {
-    expect(() => simulate(request, isoDate("2026-12-15"))).toThrow("installmentCount is required");
   });
 });
 

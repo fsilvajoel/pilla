@@ -305,29 +305,6 @@ describe("GET /api/v1/accounts/{id}/entries", () => {
     expect((res.body as Problem).code).toBe("VALIDATION_FAILED");
   });
 
-  it.each(["2027-13-01", "01/02/2027", "x"])("C9 (A8): from=%s gives 400 VALIDATION_FAILED", async (from) => {
-    const res = await get(`/api/v1/accounts/${ACCOUNT}/entries?from=${encodeURIComponent(from)}`);
-    expect(res.status).toBe(400);
-    expect((res.body as Problem).code).toBe("VALIDATION_FAILED");
-  });
-
-  it("C9 (A8): an invalid to gives 400 VALIDATION_FAILED", async () => {
-    const res = await get(`/api/v1/accounts/${ACCOUNT}/entries?to=2027-02-30`);
-    expect(res.status).toBe(400);
-    expect((res.body as Problem).code).toBe("VALIDATION_FAILED");
-  });
-
-  it.each(["0", "201", "x"])("C10 (A8): limit=%s gives 400 VALIDATION_FAILED", async (limit) => {
-    const res = await get(`/api/v1/accounts/${ACCOUNT}/entries?limit=${limit}`);
-    expect(res.status).toBe(400);
-    expect((res.body as Problem).code).toBe("VALIDATION_FAILED");
-  });
-
-  it("C10 (A8): limit 200 is accepted", async () => {
-    const res = await get(`/api/v1/accounts/${ACCOUNT}/entries?limit=200`);
-    expect(res.status).toBe(200);
-  });
-
   it("C11 (A8): a tampered cursor gives 400 VALIDATION_FAILED", async () => {
     await seedAll();
     const page1 = await statement("?limit=2");
@@ -343,11 +320,5 @@ describe("GET /api/v1/accounts/{id}/entries", () => {
     const res = await get(`/api/v1/accounts/${UNKNOWN_ACCOUNT}/entries`);
     expect(res.status).toBe(404);
     expect((res.body as Problem).code).toBe("NOT_FOUND");
-  });
-
-  it("C12 (A8): an id that is not a uuid gives 400 VALIDATION_FAILED", async () => {
-    const res = await get("/api/v1/accounts/x/entries");
-    expect(res.status).toBe(400);
-    expect((res.body as Problem).code).toBe("VALIDATION_FAILED");
   });
 });

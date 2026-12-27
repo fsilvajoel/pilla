@@ -1,7 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// Testes e2e do web (gate e2e do harness, harness.project.yaml gates.e2e). Só Chromium. As telas de pessoas e de
-// contratos falam com a API real (Postgres do .env já migrado e semeado: db:migrate, db:seed); as demais usam mock.
+// Testes e2e do web (gate e2e do harness, harness.project.yaml gates.e2e). Só Chromium. Todos os specs falam com a
+// API real (Postgres do .env já migrado e semeado: db:migrate, db:seed); não há mock.
 const port = 3100;
 const baseURL = `http://127.0.0.1:${String(port)}`;
 // Uma API só para todo o e2e, em porta própria (3101), para não depender da PILLA_API_PORT do .env.

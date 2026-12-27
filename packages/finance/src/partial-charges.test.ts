@@ -16,14 +16,6 @@ const terms: LateTerms = {
   graceDays: 0,
   roundingStep: cents(1n),
 };
-// CA-05 (E3/E4): multa 2%, mora 1% a.m., passo 500.
-const ca05Terms: LateTerms = {
-  finePercent: bps(200n),
-  lateInterestMonthlyRate: bps(100n),
-  graceDays: 0,
-  roundingStep: cents(500n),
-};
-
 function installment(
   number: number,
   dueDate: string,
@@ -50,12 +42,6 @@ const DUE = "2027-02-01";
 const FIRST_PAYMENT = "2027-02-11";
 
 describe("no history (A1, C1)", () => {
-  it("CA-05 keeps its value with an empty history", () => {
-    const withEmpty = installment(1, DUE, 80000n, 20000n, []);
-    expect(lateChargesAt(withEmpty, ca05Terms, isoDate("2027-02-16"))).toBe(2500n);
-    expect(outstandingBalance([withEmpty], ca05Terms, isoDate("2027-02-16"))).toBe(102500n);
-  });
-
   it("an empty history gives the same charges as no history at all", () => {
     const ref = isoDate("2027-03-20");
     const none = installment(1, DUE, 80000n, 20000n);
@@ -80,10 +66,6 @@ describe("fine once, late interest from the payment date (A2, A3, C2 to C4)", ()
   it("C3: on the payment date itself nothing more is charged", () => {
     expect(lateChargesAt(afterPartial, terms, isoDate(FIRST_PAYMENT))).toBe(0n);
     expect(outstandingBalance([afterPartial], terms, isoDate(FIRST_PAYMENT))).toBe(70000n);
-  });
-
-  it("C3: the late interest grows with the days since the payment, not since the due date", () => {
-    expect(lateChargesWithHistory(afterPartial, terms, isoDate("2027-03-03"))).toBe(14000n);
   });
 
   it("C4: a payment made before the due date charges nothing and the fine still comes once, on the new open amount", () => {

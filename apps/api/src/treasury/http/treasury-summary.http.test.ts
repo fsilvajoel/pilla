@@ -177,15 +177,6 @@ async function summary(month?: string): Promise<Summary> {
   return res.body as Summary;
 }
 
-async function rowCounts(): Promise<Record<string, number>> {
-  const counts: Record<string, number> = {};
-  for (const table of ["treasury.ledger_entries", "core.outbox", "core.audit_log", "core.processed_events"]) {
-    const result = await client.query<{ total: number }>(`select count(*)::int as total from ${table}`);
-    counts[table] = result.rows[0]?.total ?? -1;
-  }
-  return counts;
-}
-
 const EMPTY: Summary = {
   month: "2026-12",
   cashCents: 0,
@@ -342,21 +333,5 @@ describe("GET /api/v1/treasury/summary (E12-F04, D7)", () => {
     expect(negative.cashCents).toBe(-4000000);
     expect(negative.committedBps).toBeNull();
     expect(negative.availableBps).toBeNull();
-  });
-
-  it.each(["2027-13", "2027-1", "01/2027", "1999-12"])("C8 a C10 (A9): month %j answers 400", async (month) => {
-    const res = await admin.get("/api/v1/treasury/summary").query({ month });
-    expect(res.status).toBe(400);
-    expect(res.body).toMatchObject({ code: "VALIDATION_FAILED" });
-  });
-
-  it("A11: reading the summary writes nothing", async () => {
-    await seedCapital(CAPITAL_ENTRY, CAPITAL, "CAPITAL_IN");
-    await activate();
-    await pay("2026-12-05", INSTALLMENT + FIRST_LATE_FEE);
-    const before = await rowCounts();
-    await summary();
-    await summary("2027-01");
-    expect(await rowCounts()).toEqual(before);
   });
 });

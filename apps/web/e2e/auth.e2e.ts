@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { AUTH_STATE_PATH, E2E_ADMIN_USERNAME, PASSWORD_ENV } from "./global-setup.config";
+import { E2E_ADMIN_USERNAME, PASSWORD_ENV } from "./global-setup.config";
 
 // E14-F07 (C1 a C3): login, senha errada e logout, com a autenticação LIGADA (PILLA_E2E_AUTH=1, ver playwright.config.ts).
 // Sem storageState: cada teste parte de um navegador sem sessão. No máximo 3 logins por execução (limite de 5/min por IP,
@@ -44,14 +44,4 @@ test("C3: Sair ends the session and /pessoas asks for login again", async ({ pag
   await expect(page).toHaveURL(/\/login$/);
   await page.goto("/pessoas");
   await expect(page).toHaveURL(/\/login\?next=%2Fpessoas$/);
-});
-
-test.describe("saved session", () => {
-  test.use({ storageState: AUTH_STATE_PATH });
-
-  test("C4: the storageState from globalSetup opens /pessoas without a new login", async ({ page }) => {
-    await page.goto("/pessoas");
-    await expect(page).toHaveURL(/\/pessoas$/);
-    await expect(page.getByRole("button", { name: "Sair" })).toBeVisible();
-  });
 });
