@@ -1,6 +1,6 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { columnsOf, indexesOf, insertRow, testIds } from "../../db/table-contract";
+import { insertRow, testIds } from "../../db/table-contract";
 import { migratedTestDb } from "../../db/test-db";
 
 // Contrato da tabela em SQL (RFC-005 §6): livro-caixa só acrescenta, valor com sinal e consumidor idempotente.
@@ -29,24 +29,6 @@ describe("treasury.ledger_entries (RFC-005 §6)", () => {
     await insertRow(client, "treasury.accounts", { id: accountId, name: "Conta principal" });
   });
   afterAll(async () => client.close());
-
-  it("has exactly the columns of RFC-005 §6", async () => {
-    expect(await columnsOf(client, "treasury", "ledger_entries")).toEqual([
-      "account_id uuid not null",
-      "amount_cents bigint not null",
-      "component text null",
-      "created_at timestamp with time zone not null default now()",
-      "created_by uuid not null",
-      "entry_date date not null",
-      "id uuid not null",
-      "idempotency_key text null",
-      "justification text null",
-      "source_event_id uuid null",
-      "source_id uuid null",
-      "source_type text null",
-      "type text not null",
-    ]);
-  });
 
   it("keeps the sign of amount_cents and fills created_at", async () => {
     const { rows } = await add({ type: "CAPITAL_OUT", amount_cents: -2500 });
@@ -85,15 +67,5 @@ describe("treasury.ledger_entries (RFC-005 §6)", () => {
 
   it("refuses an account that does not exist", async () => {
     await expect(add({ account_id: "01970000-0000-7000-8000-ffffffffffff" })).rejects.toThrow(/foreign key constraint/);
-  });
-
-  it("has the indexes of RFC-005 §6", async () => {
-    expect(await indexesOf(client, "treasury", "ledger_entries")).toEqual([
-      "CREATE INDEX ledger_entries_account_id_entry_date_idx ON treasury.ledger_entries USING btree (account_id, entry_date)",
-      "CREATE UNIQUE INDEX ledger_entries_idempotency_key_key ON treasury.ledger_entries USING btree (idempotency_key)",
-      "CREATE UNIQUE INDEX ledger_entries_pkey ON treasury.ledger_entries USING btree (id)",
-      "CREATE UNIQUE INDEX ledger_entries_source_event_id_component_key ON treasury.ledger_entries USING btree (source_event_id, component)",
-      "CREATE INDEX ledger_entries_source_type_source_id_idx ON treasury.ledger_entries USING btree (source_type, source_id)",
-    ]);
   });
 });

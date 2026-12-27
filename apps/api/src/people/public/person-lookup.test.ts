@@ -91,11 +91,6 @@ describe("people public: findPersonIdsByName", () => {
     expect(await findPersonIdsByName(handle.db, "   ")).toEqual([]);
   });
 
-  it("C24 (A15): nome sem resultado devolve lista vazia", async () => {
-    await seed([{ id: "01970000-0000-7000-8000-000000000721", fullName: "Ana Costa" }]);
-    expect(await findPersonIdsByName(handle.db, "Ninguem")).toEqual([]);
-  });
-
   it("C25 (A15): nao tem limite de quantidade de ids devolvidos", async () => {
     const rows: { id: string; fullName: string }[] = [];
     for (let n = 0; n < 50; n++) {

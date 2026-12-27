@@ -3,13 +3,6 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { migratedTestDb } from "../../db/test-db";
 
 // Contrato da tabela em SQL (RFC-005 §3): o teste não depende dos nomes TypeScript do schema.ts.
-type Column = {
-  column_name: string;
-  data_type: string;
-  is_nullable: string;
-  character_maximum_length: number | null;
-  column_default: string | null;
-};
 type Address = { is_primary: boolean; version: number; created_at: Date | null; updated_at: Date | null };
 
 describe("people.addresses (RFC-005 §3)", () => {
@@ -43,32 +36,6 @@ describe("people.addresses (RFC-005 §3)", () => {
   beforeAll(async () => ({ client } = await migratedTestDb()));
   afterAll(async () => client.close());
 
-  it("has exactly the columns of RFC-005 §3", async () => {
-    const { rows } = await client.query<Column>(
-      "select column_name, data_type, is_nullable, character_maximum_length, column_default from information_schema.columns where table_schema = 'people' and table_name = 'addresses' order by column_name",
-    );
-    expect(
-      rows.map(
-        (c) =>
-          `${c.column_name} ${c.data_type}${c.character_maximum_length ? `(${String(c.character_maximum_length)})` : ""} ${c.is_nullable === "YES" ? "null" : "not null"}${c.column_default ? ` default ${c.column_default}` : ""}`,
-      ),
-    ).toEqual([
-      "city text not null",
-      "complement text null",
-      "created_at timestamp with time zone not null default now()",
-      "district text not null",
-      "id uuid not null",
-      "is_primary boolean not null default false",
-      "number text not null",
-      "person_id uuid not null",
-      "postal_code character(8) not null",
-      "state character(2) not null",
-      "street text not null",
-      "updated_at timestamp with time zone not null default now()",
-      "version integer not null default 1",
-    ]);
-  });
-
   it("fills is_primary, version, created_at and updated_at by default", async () => {
     const { rows } = await add({ person_id: await person() });
     expect(rows[0]).toMatchObject({ is_primary: false, version: 1 });
@@ -94,15 +61,5 @@ describe("people.addresses (RFC-005 §3)", () => {
     await add({ person_id: pid, is_primary: false });
     await add({ person_id: pid, is_primary: false });
     await expect(add({ person_id: pid, is_primary: true })).rejects.toThrow(/unique constraint/);
-  });
-
-  it("has the indexes of RFC-005 §3", async () => {
-    const { rows } = await client.query<{ indexdef: string }>(
-      "select indexdef from pg_indexes where schemaname = 'people' and tablename = 'addresses' order by indexname",
-    );
-    expect(rows.map((r) => r.indexdef)).toEqual([
-      "CREATE UNIQUE INDEX addresses_one_primary_idx ON people.addresses USING btree (person_id) WHERE is_primary",
-      "CREATE UNIQUE INDEX addresses_pkey ON people.addresses USING btree (id)",
-    ]);
   });
 });

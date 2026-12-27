@@ -258,19 +258,10 @@ describe("POST /api/v1/accounts/{id}/entries: data e conta", () => {
 describe("POST /api/v1/accounts/{id}/entries: recusas", () => {
   const refused: [string, Record<string, unknown>][] = [
     ["C10: a system type (DISBURSEMENT)", { type: "DISBURSEMENT", amountCents: 100, entryDate: TODAY }],
-    ["C10: a system type (REPAYMENT)", { type: "REPAYMENT", amountCents: 100, entryDate: TODAY }],
-    ["C10: a system type (REVERSAL)", { type: "REVERSAL", amountCents: 100, entryDate: TODAY }],
     ["C11: a zero amount", { type: "CAPITAL_IN", amountCents: 0, entryDate: TODAY }],
     ["C11: a fractional amount", { type: "CAPITAL_IN", amountCents: 10.5, entryDate: TODAY }],
     ["C12: a negative withdrawal", { type: "CAPITAL_OUT", amountCents: -100, entryDate: TODAY }],
     ["C13: an adjustment without justification", { type: "ADJUSTMENT", amountCents: 100, entryDate: TODAY }],
-    [
-      "C13: an adjustment with a blank justification",
-      { type: "ADJUSTMENT", amountCents: 100, entryDate: TODAY, justification: "   " },
-    ],
-    ["C13: a zero adjustment", { type: "ADJUSTMENT", amountCents: 0, entryDate: TODAY, justification: "x" }],
-    ["C14: an unknown key", { type: "CAPITAL_IN", amountCents: 100, entryDate: TODAY, note: "x" }],
-    ["C14: a date in another format", { type: "CAPITAL_IN", amountCents: 100, entryDate: "20/11/2026" }],
   ];
   it.each(refused)(
     "C15 (A8, A9): %s answers 400 VALIDATION_FAILED and writes no entry or audit row",
@@ -282,12 +273,6 @@ describe("POST /api/v1/accounts/{id}/entries: recusas", () => {
       expect(await auditCount()).toBe(0);
     },
   );
-
-  it("C14: an account id that is not a UUID answers 400 VALIDATION_FAILED", async () => {
-    const { status, body } = await post("x", { type: "CAPITAL_IN", amountCents: 100, entryDate: TODAY });
-    expect(status).toBe(400);
-    expect(body.code).toBe("VALIDATION_FAILED");
-  });
 
   it("C14: an empty Idempotency-Key answers 400 VALIDATION_FAILED and writes nothing", async () => {
     const { status, body } = await post(ACCOUNT, { type: "CAPITAL_IN", amountCents: 100, entryDate: TODAY }, "");

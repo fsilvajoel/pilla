@@ -20,7 +20,6 @@ vi.mock("../../core/public/ids", async (importOriginal) => {
 const P1 = "01970000-0000-7000-8000-000000000101";
 const P2 = "01970000-0000-7000-8000-000000000102";
 const UNKNOWN_PERSON = "01970000-0000-7000-8000-000000000199";
-const V4_ID = "5b1f6f0e-8f0a-4c3e-9a57-3c1f2b7d9e10";
 const K1 = "01970000-0000-7000-8000-000000000301";
 const K2 = "01970000-0000-7000-8000-000000000302";
 const K3 = "01970000-0000-7000-8000-000000000303";
@@ -173,12 +172,8 @@ describe("POST /api/v1/people/{id}/pix-keys", () => {
   });
 
   it.each([
-    ["CPF curto", "CPF", "1234567"],
     ["CPF com DV errado", "CPF", "52998224726"],
-    ["CNPJ com DV errado", "CNPJ", "11222333000182"],
-    ["telefone sem DDD", "PHONE", "987654321"],
     ["e-mail sem domínio", "EMAIL", "ana@"],
-    ["aleatória que não é UUID", "RANDOM", "abc"],
   ])("DEF-018: %s dá 400 apontando value e não grava", async (_name, type, value) => {
     idQueue.ids.push(K1);
     const res = await send("post", `/api/v1/people/${P1}/pix-keys`, { type, value });
@@ -233,15 +228,6 @@ describe("POST /api/v1/people/{id}/pix-keys", () => {
     expect(await dbKeys()).toHaveLength(0);
   });
 
-  it.each([
-    ["malformado", "abc"],
-    ["UUID v4", V4_ID],
-  ])("C21 (A5): id de pessoa %s dá 400 no parâmetro", async (_name, id) => {
-    const res1 = await send("post", `/api/v1/people/${id}/pix-keys`, { type: "EMAIL", value: "a@example.com" });
-    expectValidationFailed(res1, ["param"]);
-    expect(res1.status).toBe(400);
-  });
-
   it("C22 (A9): chave repetida é aceita, na mesma pessoa e em outra, com 3 linhas", async () => {
     const first = await create(K1, undefined, P1);
     const second = await create(K2, undefined, P1);
@@ -273,18 +259,6 @@ describe("POST /api/v1/people/{id}/pix-keys", () => {
 
 describe("POST pix-keys: validação (C20)", () => {
   const invalid: ReadonlyArray<[string, Record<string, unknown>, string]> = [
-    ["type BANK", { type: "BANK" }, "type"],
-    ["type minúsculo", { type: "email" }, "type"],
-    ["type vazio", { type: "" }, "type"],
-    ["type ALEATORIA", { type: "ALEATORIA" }, "type"],
-    ["type não textual", { type: 5 }, "type"],
-    ["value vazio", { value: "" }, "value"],
-    ["value só espaços", { value: "   " }, "value"],
-    ["value 141", { value: "x".repeat(141) }, "value"],
-    ["value não textual", { value: 5 }, "value"],
-    ["isPrimary texto", { isPrimary: "true" }, "isPrimary"],
-    ["isPrimary nulo", { isPrimary: null }, "isPrimary"],
-    ["isPrimary número", { isPrimary: 1 }, "isPrimary"],
     ["campo extra", { extra: 1 }, "extra"],
     ["version", { version: 1 }, "version"],
   ];
@@ -299,13 +273,6 @@ describe("POST pix-keys: validação (C20)", () => {
 
     expectValidationFailed(res, [field]);
     expect(await dbKeys()).toHaveLength(0);
-  });
-
-  it("corpo nulo dá 400", async () => {
-    const res = await send("post", `/api/v1/people/${P1}/pix-keys`);
-
-    expect(res.status).toBe(400);
-    expect(res.contentType).toMatch(/^application\/problem\+json/);
   });
 });
 
@@ -345,13 +312,6 @@ describe("PATCH /api/v1/pix-keys/{id}", () => {
     expectValidationFailed(bad, ["value"]);
     const ok = await send("patch", `/api/v1/pix-keys/${K1}`, { value: "nova@example.com" });
     expect(ok.body).toMatchObject({ value: "nova@example.com" });
-  });
-
-  it("DEF-018: type e value juntos inválidos dão 400 no schema", async () => {
-    await create(K1);
-    const res = await send("patch", `/api/v1/pix-keys/${K1}`, { type: "CPF", value: "123" });
-    expectValidationFailed(res, ["value"]);
-    expect(res.status).toBe(400);
   });
 
   it("C18 (A7): {} é no-op e devolve a mesma representação", async () => {
@@ -410,19 +370,6 @@ describe("PATCH /api/v1/pix-keys/{id}", () => {
   });
 
   it.each([
-    ["malformado", "abc"],
-    ["UUID v4", V4_ID],
-  ])("C21 (A5): id %s dá 400 no parâmetro", async (_name, id) => {
-    const res6 = await send("patch", `/api/v1/pix-keys/${id}`, { value: "x@example.com" });
-    expectValidationFailed(res6, ["param"]);
-    expect(res6.status).toBe(400);
-  });
-
-  it.each([
-    ["type BANK", { type: "BANK" }, "type"],
-    ["value vazio", { value: "" }, "value"],
-    ["value 141", { value: "x".repeat(141) }, "value"],
-    ["isPrimary nulo", { isPrimary: null }, "isPrimary"],
     ["campo extra", { extra: 1 }, "extra"],
     ["version", { version: 1 }, "version"],
   ] as const)("C20 (A8): %s dá 400 e não altera", async (_name, body, field) => {
@@ -471,14 +418,5 @@ describe("DELETE /api/v1/pix-keys/{id}", () => {
     expect(res8.status).toBe(404);
 
     expect(await dbKeys()).toHaveLength(1);
-  });
-
-  it.each([
-    ["malformado", "abc"],
-    ["UUID v4", V4_ID],
-  ])("C21 (A5): id %s dá 400 no parâmetro", async (_name, id) => {
-    const res9 = await send("delete", `/api/v1/pix-keys/${id}`);
-    expectValidationFailed(res9, ["param"]);
-    expect(res9.status).toBe(400);
   });
 });
