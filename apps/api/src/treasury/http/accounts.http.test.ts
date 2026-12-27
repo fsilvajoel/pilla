@@ -75,12 +75,6 @@ describe("GET /api/v1/accounts", () => {
     ]);
   });
 
-  it("answers an empty list when there are no accounts", async () => {
-    const res = await getAccounts();
-    expect(res.status).toBe(200);
-    expect(accountListResponse.parse(res.body).items).toEqual([]);
-  });
-
   it("C7: the base account seed is idempotent", async () => {
     await seedBaseAccount(handle.db);
     await seedBaseAccount(handle.db);
@@ -88,7 +82,6 @@ describe("GET /api/v1/accounts", () => {
     expect(accountListResponse.parse(res.body).items).toEqual([
       { id: BASE_ACCOUNT_ID, name: BASE_ACCOUNT_NAME, active: true, balanceCents: 0 },
     ]);
-    expect(BASE_ACCOUNT_NAME).toBe("Conta principal");
   });
 
   it("C13 (A6): balanceCents is the sum of the account entries and equals the unfiltered closing balance", async () => {

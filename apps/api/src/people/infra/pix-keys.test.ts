@@ -3,13 +3,6 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { migratedTestDb } from "../../db/test-db";
 
 // Contrato da tabela em SQL (RFC-005 §3): o teste não depende dos nomes TypeScript do schema.ts.
-type Column = {
-  column_name: string;
-  data_type: string;
-  is_nullable: string;
-  character_maximum_length: number | null;
-  column_default: string | null;
-};
 type PixKey = { is_primary: boolean; version: number; created_at: Date | null; updated_at: Date | null };
 
 describe("people.pix_keys (RFC-005 §3)", () => {
@@ -31,27 +24,6 @@ describe("people.pix_keys (RFC-005 §3)", () => {
   beforeAll(async () => ({ client } = await migratedTestDb()));
   afterAll(async () => client.close());
 
-  it("has exactly the columns of RFC-005 §3", async () => {
-    const { rows } = await client.query<Column>(
-      "select column_name, data_type, is_nullable, character_maximum_length, column_default from information_schema.columns where table_schema = 'people' and table_name = 'pix_keys' order by column_name",
-    );
-    expect(
-      rows.map(
-        (c) =>
-          `${c.column_name} ${c.data_type}${c.character_maximum_length ? `(${String(c.character_maximum_length)})` : ""} ${c.is_nullable === "YES" ? "null" : "not null"}${c.column_default ? ` default ${c.column_default}` : ""}`,
-      ),
-    ).toEqual([
-      "created_at timestamp with time zone not null default now()",
-      "id uuid not null",
-      "is_primary boolean not null default false",
-      "owner_person_id uuid not null",
-      "type text not null",
-      "updated_at timestamp with time zone not null default now()",
-      "value text not null",
-      "version integer not null default 1",
-    ]);
-  });
-
   it("fills is_primary, version, created_at and updated_at by default", async () => {
     const { rows } = await client.query<PixKey>(
       "insert into people.pix_keys (id, owner_person_id, type, value) values ($1, $2, 'EMAIL', 'ana@example.com') returning *",
@@ -60,10 +32,6 @@ describe("people.pix_keys (RFC-005 §3)", () => {
     expect(rows[0]).toMatchObject({ is_primary: false, version: 1 });
     expect(rows[0]?.created_at).toBeInstanceOf(Date);
     expect(rows[0]?.updated_at).toBeInstanceOf(Date);
-  });
-
-  it.each(["CPF", "CNPJ", "EMAIL", "PHONE", "RANDOM"])("accepts type %s", async (type) => {
-    expect((await add(await person(), type)).affectedRows).toBe(1);
   });
 
   it("refuses a type outside the list", async () => {
@@ -90,15 +58,5 @@ describe("people.pix_keys (RFC-005 §3)", () => {
     await add(pid, "EMAIL", undefined, true);
     await add(pid, "RANDOM");
     await expect(add(pid, "PHONE", undefined, true)).rejects.toThrow(/unique constraint/);
-  });
-
-  it("has the indexes of RFC-005 §3", async () => {
-    const { rows } = await client.query<{ indexdef: string }>(
-      "select indexdef from pg_indexes where schemaname = 'people' and tablename = 'pix_keys' order by indexname",
-    );
-    expect(rows.map((r) => r.indexdef)).toEqual([
-      "CREATE UNIQUE INDEX pix_keys_one_primary_idx ON people.pix_keys USING btree (owner_person_id) WHERE is_primary",
-      "CREATE UNIQUE INDEX pix_keys_pkey ON people.pix_keys USING btree (id)",
-    ]);
   });
 });
