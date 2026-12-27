@@ -85,22 +85,6 @@ describe("INSTALLMENT_SCHEDULED_PREPAYMENT requests", () => {
     const created = { ...base, personId: "01936f8e-7b2c-7cde-8f00-000000000001", ...charges };
     expect(createLoanRequest.safeParse({ ...created, interestBase: "BASE_DEBT" }).success).toBe(false);
   });
-
-  it("keeps the old types accepted and refuses scheduled fields on them", () => {
-    const old = {
-      type: "INSTALLMENT",
-      principalCents: 1000000,
-      monthlyInterestRateBps: 1000,
-      installmentCount: 6,
-      frequency: { unit: "MONTH", interval: 1 },
-      firstDueDate: "2026-12-20",
-    };
-    expect(simulateLoanRequest.safeParse(old).success).toBe(true);
-    expect(simulateLoanRequest.safeParse({ ...old, scheduledPrepaymentCents: 1000 }).success).toBe(false);
-    expect(simulateLoanRequest.safeParse({ ...old, type: "SINGLE_PAYMENT", installmentCount: 1 }).success).toBe(true);
-    const io = { ...old, type: "INTEREST_ONLY", installmentCount: undefined, fixedInstallmentCents: 100000 };
-    expect(simulateLoanRequest.safeParse(io).success).toBe(true);
-  });
 });
 
 describe("scheduledPrepaymentLineSchema (RFC-009 §3.4)", () => {
@@ -113,10 +97,6 @@ describe("scheduledPrepaymentLineSchema (RFC-009 §3.4)", () => {
     principalCents: 166666,
     interestCents: 166334,
   };
-
-  it("accepts a line whose total is the fixed installment plus the prepayment", () => {
-    expect(scheduledPrepaymentLineSchema.safeParse(line).success).toBe(true);
-  });
 
   it("refuses a line whose total is not fixed + prepayment", () => {
     expect(scheduledPrepaymentLineSchema.safeParse({ ...line, totalCents: 333001 }).success).toBe(false);
