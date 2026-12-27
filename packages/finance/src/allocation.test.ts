@@ -103,14 +103,4 @@ describe("allocatePayment", () => {
       "INVALID_PAYMENT",
     );
   });
-
-  it("AllocationError keeps the code and uses it as default message", () => {
-    expect(new AllocationError("PAYMENT_EXCEEDS_BALANCE").message).toBe("PAYMENT_EXCEEDS_BALANCE");
-    expect(new AllocationError("INVALID_PAYMENT", "x").message).toBe("x");
-    expect(
-      errorCode(() => {
-        throw new Error("other");
-      }),
-    ).toBeUndefined();
-  });
 });

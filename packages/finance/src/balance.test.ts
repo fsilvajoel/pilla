@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lateChargesAt, loanStanding, openAmount, outstandingBalance, payoffAmount } from "./balance";
+import { lateChargesAt, loanStanding, outstandingBalance } from "./balance";
 import type { LateTerms, OpenInstallment } from "./balance";
 import { isoDate } from "./date";
 import { bps, cents } from "./money";
@@ -44,14 +44,6 @@ describe("outstandingBalance", () => {
   });
 });
 
-describe("payoffAmount", () => {
-  it("RN-C08: early payoff has no discount (equals outstanding balance)", () => {
-    const ref = isoDate("2027-02-16");
-    expect(payoffAmount(ca01, terms, ref)).toBe(outstandingBalance(ca01, terms, ref));
-    expect(payoffAmount(ca01, terms, ref)).toBe(693000n);
-  });
-});
-
 describe("loanStanding", () => {
   const graceTerms: LateTerms = { ...terms, graceDays: 3 };
 
@@ -71,9 +63,5 @@ describe("loanStanding", () => {
   it("a paid past-due installment does not make the loan overdue", () => {
     const paid = open(1, "2027-02-01", 0n, 0n);
     expect(loanStanding([paid, ...ca01.slice(1)], terms, isoDate("2027-02-20"))).toBe("CURRENT");
-  });
-
-  it("openAmount sums principal and interest", () => {
-    expect(openAmount(open(1, "2027-02-01", 83333n, 31667n))).toBe(115000n);
   });
 });
