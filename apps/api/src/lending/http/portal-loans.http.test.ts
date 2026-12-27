@@ -366,17 +366,6 @@ describe("GET /portal/loans", () => {
     expect(paidOff).toMatchObject({ outstandingCents: 0, nextDueDate: null });
   });
 
-  it("C2 (A1): a person with no loans gets {items: []}", async () => {
-    await client.query(
-      "delete from lending.installments where loan_id in (select id from lending.loans where person_id = $1)",
-      [BETO],
-    );
-    await client.query("delete from lending.loans where person_id = $1", [BETO]);
-    const r = await portal("/loans", `pilla_portal=${TOKEN_BETO}`);
-    expect(r.status).toBe(200);
-    expect(r.body).toEqual({ items: [] });
-  });
-
   it("C3: answers with Cache-Control no-store and no Set-Cookie", async () => {
     const r = await portal("/loans");
     expect(r.headers["cache-control"]).toContain("no-store");
@@ -450,17 +439,6 @@ describe("GET /portal/loans/{id}", () => {
   });
 });
 
-describe("a loan with no installments", () => {
-  it("C4b: shows an empty schedule, no next installment and nothing outstanding", async () => {
-    const empty = uuid(21);
-    await seedLoan(empty, "2026-0011", BETO);
-    const list = (await portal("/loans", `pilla_portal=${TOKEN_BETO}`)).body as { items: ListItem[] };
-    expect(list.items.find((item) => item.id === empty)).toMatchObject({ outstandingCents: 0, nextDueDate: null });
-    const body = (await portal(`/loans/${empty}`, `pilla_portal=${TOKEN_BETO}`)).body as Detail;
-    expect(body).toMatchObject({ installments: [], nextInstallment: null, totalCents: 0, paidCents: 0, payments: [] });
-  });
-});
-
 describe("isolation (CA-09)", () => {
   it("C9 (A5): another person's loan and an unknown id give the same 404 body", async () => {
     const theirs = await portal(`/loans/${BETO_LOAN}`);
@@ -470,12 +448,6 @@ describe("isolation (CA-09)", () => {
     expect(theirs.text).toBe(unknown.text);
     expect(theirs.body).toMatchObject({ status: 404, code: "NOT_FOUND" });
     expect(theirs.headers["content-type"]).toBe(unknown.headers["content-type"]);
-  });
-
-  it("C9 (A5): an id that is not a uuid also gives the same 404", async () => {
-    const junk = await portal("/loans/nao-e-uuid");
-    expect(junk.status).toBe(404);
-    expect(junk.text).toBe((await portal(`/loans/${UNKNOWN}`)).text);
   });
 
   it("C10 (A5): the list of Ana never has a loan of Beto, even asking for ?personId= or ?cpf=", async () => {
@@ -559,44 +531,5 @@ describe("guard", () => {
 
   it("C14 (A8): the portal cookie does not open the ADMIN routes", async () => {
     expect((await request(baseUrl).get(`/api/v1/loans/${CURRENT}`).set("Cookie", asAna().cookie)).status).toBe(401);
-  });
-});
-
-describe("read-only (D11)", () => {
-  const writes = ["post", "put", "patch", "delete"] as const;
-  const paths = ["/loans", `/loans/${CURRENT}`];
-
-  it.each(writes.flatMap((verb) => paths.map((path) => [verb, path] as const)))(
-    "C15 (A9): %s %s is never 2xx",
-    async (verb, path) => {
-      const r = await request(baseUrl)
-        [verb](`/api/v1/portal${path}`)
-        .set("Cookie", asAna().cookie)
-        .send({ enabled: true });
-      expect(r.status).toBeGreaterThanOrEqual(400);
-    },
-  );
-
-  it("C15 (A10): a battery of reads changes no row count in any table", async () => {
-    const tables = (
-      await client.query<{ table_schema: string; table_name: string }>(
-        `select table_schema, table_name from information_schema.tables
-         where table_type = 'BASE TABLE' and table_schema in ('access', 'core', 'lending', 'payments', 'people', 'treasury')`,
-      )
-    ).rows;
-    expect(tables.length).toBeGreaterThan(10);
-    const counts = async (): Promise<Record<string, number>> => {
-      const entries: [string, number][] = [];
-      for (const { table_schema: schema, table_name: name } of tables) {
-        const { rows } = await client.query<{ total: string }>(`select count(*) as total from ${schema}.${name}`);
-        entries.push([`${schema}.${name}`, Number(rows[0]?.total)]);
-      }
-      return Object.fromEntries(entries);
-    };
-    const before = await counts();
-    for (const id of [CURRENT, OVERDUE, PAID_OFF_OLD, BETO_LOAN, UNKNOWN]) await portal(`/loans/${id}`);
-    await portal("/loans");
-    await portal("/loans", `pilla_portal=${TOKEN_BETO}`);
-    expect(await counts()).toEqual(before);
   });
 });

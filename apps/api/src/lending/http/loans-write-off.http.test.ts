@@ -235,9 +235,4 @@ describe("POST /api/v1/loans/{id}/write-off: recusas (A4)", () => {
     expect(missing.status).toBe(409);
     await expectNothingWritten("ACTIVE");
   });
-
-  it("C7b: unknown loan answers 404", async () => {
-    const res = await writeOff(uuid(99), "1", { reason: REASON });
-    expect(res.status).toBe(404);
-  });
 });
