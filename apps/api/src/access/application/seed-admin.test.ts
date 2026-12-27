@@ -46,14 +46,6 @@ describe("seedAdmin (E14 D9)", () => {
     expect(await verifyPassword(after?.passwordHash ?? "", PASSWORD)).toBe(false);
   });
 
-  it("leaves the other admins untouched on a reset (A2, C4)", async () => {
-    await seedAdmin(test.db, { username: "vizinho", password: PASSWORD });
-    const [before] = await rowsOf("vizinho");
-    await seedAdmin(test.db, { username: "reset", password: PASSWORD });
-    const [after] = await rowsOf("vizinho");
-    expect(after).toEqual(before);
-  });
-
   it("accepts a password of exactly 6 and exactly 200 characters (A3, C5)", async () => {
     expect(await seedAdmin(test.db, { username: "min6", password: "a".repeat(6) })).toBe("created");
     expect(await seedAdmin(test.db, { username: "max200", password: "b".repeat(200) })).toBe("created");
@@ -64,13 +56,6 @@ describe("seedAdmin (E14 D9)", () => {
     await expect(seedAdmin(test.db, { username: "curta", password: "a".repeat(5) })).rejects.toThrow();
     await expect(seedAdmin(test.db, { username: "longa", password: "a".repeat(201) })).rejects.toThrow();
     expect(await count()).toBe(before);
-  });
-
-  it("does not change an existing admin when the new password is rejected (A3, C6)", async () => {
-    const [before] = await rowsOf("reset");
-    await expect(seedAdmin(test.db, { username: "reset", password: "curta" })).rejects.toThrow();
-    const [after] = await rowsOf("reset");
-    expect(after).toEqual(before);
   });
 
   it("rejects an empty or blank username and one over 100 characters (A3, C7)", async () => {

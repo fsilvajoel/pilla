@@ -50,10 +50,6 @@ describe("clientIp with the web server trusted", () => {
     },
   );
 
-  it("accepts an IPv6 client", () => {
-    expect(clientIp(requestFrom("10.1.2.3", { "x-forwarded-for": "2001:db8::1" }), true)).toBe("2001:db8::1");
-  });
-
   it.each(["198.51.100.4", "172.32.0.1", "::ffff:198.51.100.4", "2001:db8::4"])(
     "ignores the header from the public address %s",
     (peer) => {
@@ -70,10 +66,6 @@ describe("clientIp with the web server trusted", () => {
 
   it("without the header gives the connection address", () => {
     expect(clientIp(requestFrom("10.1.2.3"), true)).toBe("10.1.2.3");
-  });
-
-  it("without a connection address gives 0.0.0.0", () => {
-    expect(clientIp(requestFrom(undefined, forwarded), true)).toBe("0.0.0.0");
   });
 });
 

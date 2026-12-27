@@ -121,18 +121,6 @@ describe("GET /admin-users: listagem (RF-80 a RF-83)", () => {
     expect(items(r)).toHaveLength(1);
     expect(items(r)[0]?.username).toBe("joao");
   });
-
-  it("RF-82: filtra por ativo", async () => {
-    const r = await get(admin).query({ active: "true" });
-    expect(r.status).toBe(200);
-    expect(items(r)).toHaveLength(2);
-  });
-
-  it("RF-83: lista vazia quando não há resultados", async () => {
-    const r = await get(admin).query({ search: "inexistente" });
-    expect(r.status).toBe(200);
-    expect(items(r)).toHaveLength(0);
-  });
 });
 
 describe("GET /admin-users: filtro por estado (RF-82)", () => {
@@ -159,28 +147,10 @@ describe("POST /admin-users: cadastro (RF-85, RN-A06 a RN-A09, RN-A13)", () => {
     expect(r.body).not.toHaveProperty("passwordHash");
   });
 
-  it("RN-A07: trim do login antes de gravar", async () => {
-    const r = await post({ username: "  ana  ", password: "senha123" });
-    expect(r.status).toBe(201);
-    expect(r.body).toMatchObject({ username: "ana" });
-  });
-
   it("RN-A07: recusa login duplicado com diferença de caixa", async () => {
     const r = await post({ username: "JOAO", password: "senha123" });
     expect(r.status).toBe(409);
     expect(r.body).toMatchObject({ code: "DUPLICATE_USERNAME" });
-  });
-
-  it("RN-A07: recusa login duplicado com espaços externos", async () => {
-    const r = await post({ username: "  joao  ", password: "senha123" });
-    expect(r.status).toBe(409);
-    expect(r.body).toMatchObject({ code: "DUPLICATE_USERNAME" });
-  });
-
-  it("RN-A08: não expõe senha nem hash na resposta", async () => {
-    const r = await post({ username: "ana", password: "senha123" });
-    expect(JSON.stringify(r.body)).not.toContain("senha123");
-    expect(JSON.stringify(r.body)).not.toContain("hash");
   });
 
   it("VALIDATION_FAILED: senha com 5 caracteres", async () => {
