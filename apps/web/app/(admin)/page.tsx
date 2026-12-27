@@ -1,4 +1,3 @@
-import type { AccountStatementEntry } from "@pilla/schemas";
 import type { ReactElement } from "react";
 import { BlockError } from "@/components/home/block-error";
 import { CollectFirst } from "@/components/home/collect-first";
@@ -8,43 +7,16 @@ import { KpiRow } from "@/components/home/kpi-row";
 import { ForecastChart } from "@/components/home/forecast-chart";
 import { FORECAST_WINDOW_DAYS, toForecastBars } from "@/components/home/forecast-data";
 import { PortfolioHealth } from "@/components/home/portfolio-health";
-import { RecentEntries, latestEntries } from "@/components/home/recent-entries";
+import { RecentEntries } from "@/components/home/recent-entries";
 import { ReviewList } from "@/components/home/review-list";
 import { TodayStrip } from "@/components/home/today-strip";
 import { getMe } from "@/lib/api/auth";
 import { getDashboardForecast, getDashboardPortfolio, getDashboardToday } from "@/lib/api/dashboard";
-import { getAccountStatement, getTreasurySummary, listAccounts } from "@/lib/api/treasury";
-import { todayInBrt } from "@/lib/today";
+import { getTreasurySummary } from "@/lib/api/treasury";
+import { loadRecentEntries } from "@/lib/recent-entries";
 
 /** Dados do dia: nunca pré-renderizar no build. */
 export const dynamic = "force-dynamic";
-
-const RECENT_COUNT = 5;
-/** O extrato vem do mais antigo ao mais novo: lê os últimos 30 dias e fica com o fim. */
-const RECENT_WINDOW_DAYS = 30;
-const MAX_PAGES = 5;
-const DAY_MS = 86_400_000;
-
-/** Últimos lançamentos da conta base ativa (RF-31). */
-async function loadRecentEntries(now: Date): Promise<readonly AccountStatementEntry[]> {
-  const accounts = await listAccounts();
-  const account = accounts.items.find((item) => item.active);
-  if (account === undefined) return [];
-  const from = todayInBrt(new Date(now.getTime() - RECENT_WINDOW_DAYS * DAY_MS));
-  const entries: AccountStatementEntry[] = [];
-  let cursor: string | undefined;
-  for (let page = 0; page < MAX_PAGES; page += 1) {
-    const statement = await getAccountStatement(account.id, {
-      from,
-      limit: 200,
-      ...(cursor === undefined ? {} : { cursor }),
-    });
-    entries.push(...statement.items);
-    if (statement.nextCursor === null) break;
-    cursor = statement.nextCursor;
-  }
-  return latestEntries(entries, RECENT_COUNT);
-}
 
 /** Painel inicial do administrador (E17-F04, RF-32, RF-50): uma consulta por bloco, em paralelo (D6). */
 export default async function HomePage(): Promise<ReactElement> {
@@ -53,7 +25,7 @@ export default async function HomePage(): Promise<ReactElement> {
     settle(getMe()),
     settle(getDashboardToday()),
     settle(getTreasurySummary()),
-    settle(loadRecentEntries(now)),
+    settle(loadRecentEntries()),
     settle(getDashboardForecast(FORECAST_WINDOW_DAYS)),
     settle(getDashboardPortfolio()),
   ]);
