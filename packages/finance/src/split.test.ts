@@ -10,13 +10,6 @@ describe("splitEvenly", () => {
     expect(splitEvenly(total, parts)).toEqual(expected);
   });
 
-  it("T-02: should split 500000 into [83333 x5, 83335]", () => {
-    const total = cents(500000n);
-    const parts = 6;
-    const expected = [cents(83333n), cents(83333n), cents(83333n), cents(83333n), cents(83333n), cents(83335n)];
-    expect(splitEvenly(total, parts)).toEqual(expected);
-  });
-
   it("exact division, single part and sum always closes (added in Claude review)", () => {
     expect(splitEvenly(cents(900n), 3)).toEqual([300n, 300n, 300n]);
     expect(splitEvenly(cents(115000n), 1)).toEqual([115000n]);

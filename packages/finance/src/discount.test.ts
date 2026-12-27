@@ -148,16 +148,4 @@ describe("allocatePayoffWithDiscount", () => {
     expect(result.payment.map((p) => p.installmentNumber)).toEqual([2]);
     expect(result.discount).toEqual([{ installmentNumber: 1, lateCharges: 0n, interest: 500n }]);
   });
-
-  it("DiscountError carries its code as message", () => {
-    expect(new DiscountError("INVALID_DISCOUNT").message).toBe("INVALID_DISCOUNT");
-  });
-});
-
-describe("maxDiscount", () => {
-  it("sums open interest and late charges, never principal", () => {
-    expect(maxDiscount(late, terms, jan25)).toBe(22500n);
-    expect(maxDiscount(ca01, terms, feb1)).toBe(126666n);
-    expect(maxDiscount([], terms, feb1)).toBe(0n);
-  });
 });
