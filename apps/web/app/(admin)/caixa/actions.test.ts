@@ -66,6 +66,7 @@ describe("caixa/actions loadMoreStatementAction", () => {
     sourceId: null,
     createdAt: "2026-11-20T10:00:00-03:00",
     balanceAfterCents: 1000,
+    voided: false,
   };
 
   function statementResponse(items: (typeof statementItem)[], nextCursor: string | null) {

@@ -29,6 +29,7 @@ function entry(id: string, amountCents: number): AccountStatementEntry {
     sourceId: null,
     createdAt: "2026-11-20T10:00:00Z",
     balanceAfterCents: 1000,
+    voided: false,
   };
 }
 

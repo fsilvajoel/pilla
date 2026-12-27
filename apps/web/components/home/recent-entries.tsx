@@ -42,10 +42,13 @@ export function RecentEntries({ entries }: { readonly entries: readonly AccountS
         ) : (
           <ul className="flex flex-col divide-y">
             {entries.map((entry) => (
-              <li key={entry.id} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+              <li
+                key={entry.id}
+                className={cn("flex items-center gap-3 py-3 first:pt-0 last:pb-0", entry.voided && "opacity-60")}
+              >
                 <EntryIcon entry={entry} />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium">
+                  <p className={cn("truncate font-medium", entry.voided && "line-through")}>
                     {entry.sourceType === "LOAN" && entry.sourceId !== null ? (
                       <Link href={`/emprestimos/${entry.sourceId}`} className="hover:underline">
                         {ledgerEntryTypeLabel[entry.type]}
@@ -58,12 +61,14 @@ export function RecentEntries({ entries }: { readonly entries: readonly AccountS
                     {formatDateBr(entry.entryDate)}
                     {entry.component === null ? "" : ` · ${ledgerComponentLabel[entry.component]}`}
                     {entry.justification === null ? "" : ` · ${entry.justification}`}
+                    {entry.voided ? " · Estornado" : ""}
                   </p>
                 </div>
                 <span
                   className={cn(
                     "font-semibold tabular-nums",
                     entry.amountCents < 0 ? "text-destructive" : "text-foreground",
+                    entry.voided && "line-through",
                   )}
                 >
                   {entry.amountCents > 0 ? "+" : ""}
