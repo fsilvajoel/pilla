@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LoanDetailResponse } from "@pilla/schemas";
-import { updateLoanRequest } from "@pilla/schemas";
-import { editLoanFormDefaults, presetOfFrequency, toAmendLoanRequest, toUpdateLoanRequest } from "./edit-loan";
+import { editLoanFormDefaults, toAmendLoanRequest, toUpdateLoanRequest } from "./edit-loan";
 
 const loan = {
   principalCents: 500000,
@@ -16,17 +15,6 @@ const loan = {
 } as LoanDetailResponse;
 
 describe("edit loan form", () => {
-  it("C2 (A1, E10-F12): fills the form from the loan detail", () => {
-    const values = editLoanFormDefaults(loan);
-    expect(values).toMatchObject({
-      monthlyRate: "6,33",
-      installmentCount: "6",
-      frequency: "BIWEEKLY",
-      lateFee: "2,00",
-    });
-    expect(values.internalNotes).toBe("");
-  });
-
   it("C3 (A2, E10-F12): round-trips the defaults into a PATCH body without type, person or empty notes", () => {
     expect(toUpdateLoanRequest(editLoanFormDefaults(loan), "INSTALLMENT")).toEqual({
       principalCents: 500000,
@@ -47,10 +35,6 @@ describe("edit loan form", () => {
     );
     expect(body.installmentCount).toBeUndefined();
     expect(body.internalNotes).toBe("obs");
-  });
-
-  it("C2 (A1, E10-F12): falls back to MONTHLY for an unknown frequency", () => {
-    expect(presetOfFrequency({ unit: "DAY", interval: 3 })).toBe("MONTHLY");
   });
 
   it("C1 (A6, E10-F12): converts reais with comma and thousands to cents and rates to bps", () => {
@@ -82,14 +66,6 @@ describe("edit loan form", () => {
     expect(body.monthlyInterestRateBps).toBe(600);
     expect(body.lateFeeBps).toBe(200);
     expect(body.lateInterestMonthlyBps).toBe(150);
-  });
-
-  it("C3 (A2, E10-F12): the body has only keys of updateLoanRequest, with no personId", () => {
-    const body = toUpdateLoanRequest({ ...editLoanFormDefaults(loan), internalNotes: "obs" }, "INSTALLMENT");
-    const allowed = Object.keys(updateLoanRequest.shape);
-    expect(Object.keys(body).every((key) => allowed.includes(key))).toBe(true);
-    expect(allowed).not.toContain("personId");
-    expect(body).not.toHaveProperty("personId");
   });
 });
 

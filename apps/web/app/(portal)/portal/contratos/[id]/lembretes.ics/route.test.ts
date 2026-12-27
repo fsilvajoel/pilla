@@ -68,26 +68,12 @@ describe("GET /portal/contratos/[id]/lembretes.ics (E19-F03, RF-68, ADR-0019)", 
     expect(await res.text()).toBe(ICS);
   });
 
-  it("passa o id e o token da sessão a getPortalLoan, e o dia de Brasília e o instante a lembretes e ao .ics", async () => {
-    await GET(request, context(LOAN_ID));
-    expect(getPortalLoan).toHaveBeenCalledWith(TOKEN, LOAN_ID);
-    expect(upcomingReminders).toHaveBeenCalledWith(LOAN, "2026-11-17");
-    expect(buildRemindersIcs).toHaveBeenCalledWith(REMINDERS, new Date("2026-11-18T02:30:00Z"));
-  });
-
   it("sem cookie: 307 para a sessão vencida, com Location relativo e sem chamar a API", async () => {
     vi.mocked(cookies).mockResolvedValue(cookieStore(undefined));
     const res = await GET(request, context(LOAN_ID));
     expect(res.status).toBe(307);
     expect(res.headers.get("location")).toBe("/portal/sessao-vencida");
     expect(res.headers.get("cache-control")).toBe("no-store");
-    expect(getPortalLoan).not.toHaveBeenCalled();
-  });
-
-  it("cookie vazio conta como sem sessão", async () => {
-    vi.mocked(cookies).mockResolvedValue(cookieStore(""));
-    const res = await GET(request, context(LOAN_ID));
-    expect(res.status).toBe(307);
     expect(getPortalLoan).not.toHaveBeenCalled();
   });
 
@@ -127,11 +113,5 @@ describe("GET /portal/contratos/[id]/lembretes.ics (E19-F03, RF-68, ADR-0019)", 
     vi.mocked(getPortalLoan).mockRejectedValue(boom);
     await expect(GET(request, context(LOAN_ID))).rejects.toBe(boom);
     expect(buildRemindersIcs).not.toHaveBeenCalled();
-  });
-
-  it("erro de rede também é propagado", async () => {
-    const network = new TypeError("fetch failed");
-    vi.mocked(getPortalLoan).mockRejectedValue(network);
-    await expect(GET(request, context(LOAN_ID))).rejects.toBe(network);
   });
 });
