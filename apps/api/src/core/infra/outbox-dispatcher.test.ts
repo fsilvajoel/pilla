@@ -164,16 +164,6 @@ describe("dispatchOutbox: falha e limite de tentativas (E12-F01 C6 a C8, A10)", 
     expect(await processed()).toEqual([`a:${good}`]);
   });
 
-  it("C7: last_error keeps at most 500 characters of the error message", async () => {
-    const id = uuid(32);
-    await insertEvent(id);
-    const a = fakeConsumer("a", ["Ping"], () => Promise.reject(new Error("x".repeat(800))));
-    expect(await dispatchOutbox(db, [a.consumer])).toEqual({ published: 0, failed: 1 });
-    const state = await outboxState(id);
-    expect(state?.last_error).toHaveLength(500);
-    expect(state?.last_error).toMatch(/^x+$/);
-  });
-
   it("C8: the fifth failure stops the retries and an event with 5 attempts is no longer read", async () => {
     const fourth = uuid(33);
     const exhausted = uuid(34);

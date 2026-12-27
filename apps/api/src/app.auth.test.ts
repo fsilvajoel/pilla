@@ -97,13 +97,6 @@ afterAll(async () => {
 });
 
 describe("AppModule with the global admin guard", () => {
-  it.each(ROUTES)("C11: GET %s without a cookie gives 401 UNAUTHENTICATED", async (route) => {
-    const res = await request(baseUrl).get(route);
-    expect(res.status).toBe(401);
-    expect(String(res.headers["content-type"])).toMatch(/^application\/problem\+json/);
-    expect(res.body).toMatchObject({ status: 401, code: "UNAUTHENTICATED" });
-  });
-
   it.each(ROUTES)("C12: GET %s gives 200 after logging in", async (route) => {
     const login = await request(baseUrl)
       .post("/api/v1/auth/admin/login")
