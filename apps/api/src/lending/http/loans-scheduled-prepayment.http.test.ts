@@ -1,7 +1,7 @@
 import type { PGlite } from "@electric-sql/pglite";
 import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { type AdminAgent, loginAsAdmin } from "../../core/http/test-admin-agent";
 import { AppModule } from "../../app.module";
 import { configureApp } from "../../core/http/configure-app";
@@ -103,6 +103,9 @@ let app: INestApplication;
 let baseUrl: string;
 
 beforeAll(async () => {
+  // Relógio fixo: a 1ª parcela vence em 20/12/2026 e o teste não pode virar "vencida" quando o calendário passar disso.
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-01T15:00:00Z"));
   const migrated = await migratedTestDb();
   client = migrated.client;
   const moduleRef = await Test.createTestingModule({ imports: [AppModule.forRoot(env, { outboxPoller: false })] })
@@ -119,6 +122,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await app.close();
   await client.close();
+  vi.useRealTimers();
 });
 beforeEach(async () => {
   for (const table of [
