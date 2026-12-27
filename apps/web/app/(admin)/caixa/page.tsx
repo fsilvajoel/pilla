@@ -73,12 +73,12 @@ export default async function CaixaPage({ searchParams }: PageProps): Promise<Re
           {formatMoney(statement.closingBalanceCents)}.
         </p>
         <StatementList
-          key={`${from}|${to}|${statement.items[0]?.id ?? ""}|${statement.nextCursor ?? ""}|${String(statement.closingBalanceCents)}`}
+          key={`${rangeError === undefined ? from : ""}|${rangeError === undefined ? to : ""}|${statement.items[0]?.id ?? ""}|${statement.nextCursor ?? ""}|${String(statement.closingBalanceCents)}`}
           initialEntries={statement.items}
           initialCursor={statement.nextCursor}
           accountId={account.id}
-          from={from}
-          to={to}
+          from={rangeError === undefined ? from : ""}
+          to={rangeError === undefined ? to : ""}
           loadMore={loadMoreStatementAction}
         />
       </section>
