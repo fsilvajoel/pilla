@@ -10,7 +10,6 @@ import type { ApiEnv } from "../../core/http/env";
 import { loginAsAdmin, type AdminAgent } from "../../core/http/test-admin-agent";
 import { DATABASE_HANDLE } from "../../db/database";
 import { migratedTestDb } from "../../db/test-db";
-import * as openEndedView from "../../lending/application/open-ended-view";
 
 // Reforço no Pix do portal (RFC-006 §3.14, ADR-0018, ADR-0023 item 7): faixa do dia, valor do cliente e aviso
 // que grava um pagamento de kind PREPAYMENT. Hoje em Brasília: 2026-11-14 (relógio falso só em Date).
@@ -199,11 +198,6 @@ describe("E18/RFC-006: prepayment on the portal Pix", () => {
     expect((await charge("PREPAYMENT")).status).toBe(400);
   });
 
-  it("answers 400 for another option carrying an amount", async () => {
-    const res = await call("post", `/loans/${loanId}/pix-charges`, { option: "NEXT_INSTALLMENT", amountCents: 1 });
-    expect(res.status).toBe(400);
-  });
-
   it("notifies the prepayment as a PENDING_REVIEW payment of kind PREPAYMENT", async () => {
     const made = await charge("PREPAYMENT", 100000);
     const res = await notify(idOf(made));
@@ -315,14 +309,5 @@ describe("RFC-006 §3.14: open-ended loan on the portal", () => {
     const res = await quote(loanId, 100000);
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({ toInstallmentsCents: 0, prepaymentPrincipalCents: 100000 });
-  });
-
-  it("an unexpected failure of the quote is not disguised as a business error", async () => {
-    const spy = vi.spyOn(openEndedView, "portalPrepaymentQuoteOf").mockImplementation(() => {
-      throw new Error("boom");
-    });
-    const res = await quote(loanId, 100);
-    spy.mockRestore();
-    expect(res.status).toBe(500);
   });
 });

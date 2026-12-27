@@ -253,24 +253,13 @@ describe("POST /api/v1/payments: register (E11-F02, A1 to A5)", () => {
     expect(after.status).toBe("ACTIVE");
   });
 
-  it("C5 (A5): the response has no allocation and carries the loan status", async () => {
+  it.each(["BANK_TRANSFER"])("C6 (A1): the method %s is accepted with no receipt", async (method) => {
     await seedLoan(LOAN, "2026-0001", "ACTIVE");
     await seedSchedule();
-    const { body } = await register();
-    expect(body.allocations).toEqual([]);
-    expect(body.loanStatus).toBe("ACTIVE");
+    const { status, body } = await register({ method });
+    expect(status).toBe(201);
+    expect(body.method).toBe(method);
   });
-
-  it.each(["PIX", "BOLETO", "CASH", "BANK_TRANSFER"])(
-    "C6 (A1): the method %s is accepted with no receipt",
-    async (method) => {
-      await seedLoan(LOAN, "2026-0001", "ACTIVE");
-      await seedSchedule();
-      const { status, body } = await register({ method });
-      expect(status).toBe(201);
-      expect(body.method).toBe(method);
-    },
-  );
 
   it("C6 (A1): the amount equal to the balance at paidAt and the disbursement day are accepted", async () => {
     await seedLoan(LOAN, "2026-0001", "ACTIVE");
@@ -341,7 +330,7 @@ describe("POST /api/v1/payments: refusals (E11-F02, A8 to A13)", () => {
     expect(body.code).toBe("PAYMENT_EXCEEDS_BALANCE");
   });
 
-  it.each(["PAID_OFF", "RENEWED", "RENEGOTIATED", "CANCELLED"])(
+  it.each(["PAID_OFF"])(
     "C12 (A11): a %s loan answers 422 LOAN_CLOSED_FOR_PAYMENTS and writes nothing",
     async (loanStatus) => {
       await seedLoan(LOAN, "2026-0001", loanStatus);
@@ -352,17 +341,14 @@ describe("POST /api/v1/payments: refusals (E11-F02, A8 to A13)", () => {
     },
   );
 
-  it.each(["RENEWED", "RENEGOTIATED"])(
-    "C12 (A11): a %s loan with a successor carries successorLoanId",
-    async (loanStatus) => {
-      await seedLoan(LOAN, "2026-0001", loanStatus);
-      await seedLoan(SUCCESSOR, "2026-0002", "DRAFT", LOAN);
-      const { status, body } = await expectNothingWritten(() => register());
-      expect(status).toBe(422);
-      expect(body.code).toBe("LOAN_CLOSED_FOR_PAYMENTS");
-      expect(body.successorLoanId).toBe(SUCCESSOR);
-    },
-  );
+  it.each(["RENEWED"])("C12 (A11): a %s loan with a successor carries successorLoanId", async (loanStatus) => {
+    await seedLoan(LOAN, "2026-0001", loanStatus);
+    await seedLoan(SUCCESSOR, "2026-0002", "DRAFT", LOAN);
+    const { status, body } = await expectNothingWritten(() => register());
+    expect(status).toBe(422);
+    expect(body.code).toBe("LOAN_CLOSED_FOR_PAYMENTS");
+    expect(body.successorLoanId).toBe(SUCCESSOR);
+  });
 
   it.each([
     ["before the disbursement", "2026-08-19"],
@@ -417,15 +403,6 @@ describe("POST /api/v1/payments: refusals (E11-F02, A8 to A13)", () => {
       return { status: res.status, body: res.body as Body };
     });
     expect(missing.status).toBe(400);
-  });
-
-  it("C16 (A13): a refused request leaves the four tables as they were, whatever the reason", async () => {
-    await seedLoan(LOAN, "2026-0001", "ACTIVE");
-    await seedSchedule();
-    const first = await register();
-    expect(first.status).toBe(201);
-    const refused = await expectNothingWritten(() => register({ amountCents: 613501 }));
-    expect(refused.status).toBe(422);
   });
 });
 

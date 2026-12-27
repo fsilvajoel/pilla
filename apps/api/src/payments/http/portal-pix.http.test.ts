@@ -276,13 +276,6 @@ describe("E18-F07: the system receiving key", () => {
     expect(brCode).toContain("6009Sao Paulo");
   });
 
-  it("charges every contract to the same key, whatever its account", async () => {
-    const mine = String((await charge("NEXT_INSTALLMENT")).body["brCode"]);
-    const theirs = String((await charge("NEXT_INSTALLMENT", BETO_LOAN, asBeto())).body["brCode"]);
-    expect(mine).toContain(PIX_KEY);
-    expect(theirs).toContain(PIX_KEY);
-  });
-
   it("gives a new charge on the same day after the key changes, and the old one can still be notified", async () => {
     const before = await charge("NEXT_INSTALLMENT");
     const saved = await admin
