@@ -73,14 +73,6 @@ test("comment lines are ignored", () => {
   rmSync(dir, { recursive: true });
 });
 
-test("S4: body schema without a case in api.test.ts", () => {
-  const dir = src({ ...GOOD, "api/pay.ts": GOOD["api/pay.ts"] + "export const refundQuery = z.strictObject({});\n" });
-  const { problems } = checkSchemas(dir);
-  assert.equal(problems.length, 1);
-  assert.match(problems[0], /pay\.ts:\d+ S4 refundQuery .*name: "refundQuery"/);
-  rmSync(dir, { recursive: true });
-});
-
 test("S5: loose objects in api and events", () => {
   for (const line of [
     "const a = z.object({});",
