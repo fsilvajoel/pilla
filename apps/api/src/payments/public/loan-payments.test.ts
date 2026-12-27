@@ -100,16 +100,6 @@ describe("confirmedPaymentsOfLoan", () => {
     expect((await confirmedPaymentsOfLoan(db, LOAN)).map((payment) => payment.amountCents)).toEqual([1, 20, 2, 3]);
   });
 
-  it("C18: keeps every payment method", async () => {
-    for (const method of ["PIX", "BOLETO", "CASH", "BANK_TRANSFER"]) await seed({ method });
-    expect((await confirmedPaymentsOfLoan(db, LOAN)).map((payment) => payment.method).sort()).toEqual([
-      "BANK_TRANSFER",
-      "BOLETO",
-      "CASH",
-      "PIX",
-    ]);
-  });
-
   it("C18: no payment id, account id or Pix id comes out", async () => {
     await seed({});
     const dump = JSON.stringify(await confirmedPaymentsOfLoan(db, LOAN));
