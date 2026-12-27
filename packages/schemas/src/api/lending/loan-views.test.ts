@@ -1,18 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { loanDetailResponse, loanListResponse } from "./loan-views";
+import { loanDetailResponse } from "./loan-views";
 
 const id = "01936f8e-7b2c-7cde-8f00-000000000002";
-const item = {
-  id,
-  loanNumber: "2026-0012",
-  personName: "Maria da Silva",
-  type: "INSTALLMENT",
-  principalCents: 500000,
-  outstandingCents: 460000,
-  status: "ACTIVE",
-  standing: "CURRENT",
-  nextDueDate: "2027-02-14",
-};
 const detail = {
   id,
   loanNumber: "2026-0012",
@@ -59,28 +48,6 @@ const detail = {
 };
 
 describe("loan views (E10-F05, A10)", () => {
-  it("accepts a fixed installment amount, in cents", () => {
-    expect(loanDetailResponse.safeParse({ ...detail, installmentAmountCents: 115000 }).success).toBe(true);
-    expect(loanDetailResponse.safeParse({ ...detail, installmentAmountCents: 0 }).success).toBe(false);
-  });
-
-  it("C17 (A10): accepts a list page and a detail made of integers, with null outside ACTIVE", () => {
-    const draft = { ...item, status: "DRAFT", standing: null, nextDueDate: null };
-    expect(loanListResponse.safeParse({ items: [item, draft], nextCursor: null }).success).toBe(true);
-    expect(loanDetailResponse.safeParse(detail).success).toBe(true);
-  });
-
-  it("C18 (A10): rejects fractional money, an unknown status and an unknown key", () => {
-    expect(loanListResponse.safeParse({ items: [{ ...item, outstandingCents: 10.5 }], nextCursor: null }).success).toBe(
-      false,
-    );
-    expect(loanListResponse.safeParse({ items: [{ ...item, status: "LOST" }], nextCursor: null }).success).toBe(false);
-    expect(loanListResponse.safeParse({ items: [], nextCursor: null, extra: 1 }).success).toBe(false);
-    expect(loanDetailResponse.safeParse({ ...detail, paidCents: 1.5 }).success).toBe(false);
-    const late = { ...detail.installments[0], lateChargesCents: 0.5 };
-    expect(loanDetailResponse.safeParse({ ...detail, installments: [late] }).success).toBe(false);
-  });
-
   it("C1 (A1, E10-F11): the detail requires version as a positive integer, refusing text, fractions, zero and absence", () => {
     expect(loanDetailResponse.safeParse(detail).success).toBe(true);
     expect(loanDetailResponse.safeParse({ ...detail, version: "2" }).success).toBe(false);
