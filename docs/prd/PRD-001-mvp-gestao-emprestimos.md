@@ -314,7 +314,7 @@ Modalidade `INTEREST_ONLY`, na tela **"Juros mensais (com reforço)"**. Caso de 
 - **RN-R09** Contratos QUITADO, RENOVADO, RENEGOCIADO e CANCELADO **não aceitam pagamento**. A mensagem indica o contrato sucessor, quando houver. Exceção: BAIXADO_PERDA (RN-C20).
 
 ### Estorno depois de mudança de status
-- **RN-R10** Estorno que faz um contrato QUITADO voltar a ter saldo → contrato volta para ATIVO (evento `ContratoReaberto`).
+- **RN-R10** Estorno que faz um contrato QUITADO voltar a ter saldo, ou que desfaz o pagamento de encargos (multa/mora), → contrato volta para ATIVO (evento `ContratoReaberto`). *Revisada em 27/12/2026 (decisão do Joel): antes, só principal/juros em aberto reabriam; agora o estorno devolve contrato e parcela ao estado de antes do pagamento, encargos incluídos (cenário A10 passa a reabrir).*
 - **RN-R11** Estorno de pagamento de contrato RENOVADO ou RENEGOCIADO é **bloqueado** (o contrato seguinte já depende dele). Correção = ajuste manual justificado no contrato sucessor.
 
 ### Operação

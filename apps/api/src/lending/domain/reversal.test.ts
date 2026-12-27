@@ -24,15 +24,19 @@ describe("isReversalBlocked", () => {
 });
 
 describe("reopensOnReversal", () => {
-  it("returns true for PAID_OFF with 1n", () => {
-    expect(reopensOnReversal("PAID_OFF", 1n)).toBe(true);
+  it("returns true for PAID_OFF with total outstanding 1n", () => {
+    expect(reopensOnReversal("PAID_OFF", 1n, 0n)).toBe(true);
   });
 
-  it("returns false for PAID_OFF with 0n", () => {
-    expect(reopensOnReversal("PAID_OFF", 0n)).toBe(false);
+  it("returns true for PAID_OFF with nothing outstanding but late charges the reversed payment had paid", () => {
+    expect(reopensOnReversal("PAID_OFF", 0n, 6000n)).toBe(true);
+  });
+
+  it("returns false for PAID_OFF with nothing outstanding and no late charges reversed", () => {
+    expect(reopensOnReversal("PAID_OFF", 0n, 0n)).toBe(false);
   });
 
   it("returns false for ACTIVE with 500n", () => {
-    expect(reopensOnReversal("ACTIVE", 500n)).toBe(false);
+    expect(reopensOnReversal("ACTIVE", 500n, 0n)).toBe(false);
   });
 });
