@@ -1,4 +1,4 @@
-import { and, eq, gte, inArray, lte } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import type { Database } from "../../db/database";
 import { sumCents } from "./account-balances";
 import { BASE_ACCOUNT_ID } from "./account-repository";
@@ -10,7 +10,20 @@ export type MonthLedgerTotals = {
   readonly recoveredCents: number;
 };
 
-/** REPAYMENT mais REVERSAL (ambos com sinal) por componente, com `entry_date` no mês, só das contas ativas. */
+/**
+ * Data que define o mês de cada lançamento. O REPAYMENT conta na própria `entry_date`. O REVERSAL de pagamento
+ * desfaz o mês do pagamento original: usa a `entry_date` do REPAYMENT de mesmo `source_id` e componente (o vínculo já
+ * existe). Sem REPAYMENT correspondente (ou de outra origem), cai na própria `entry_date`.
+ */
+const attributedDate = sql<string>`case
+  when ${ledgerEntries.type} = 'REVERSAL' and ${ledgerEntries.sourceType} = 'PAYMENT' then coalesce(
+    (select min(orig.entry_date) from treasury.ledger_entries orig
+      where orig.type = 'REPAYMENT' and orig.source_type = 'PAYMENT'
+        and orig.source_id = ${ledgerEntries.sourceId} and orig.component = ${ledgerEntries.component}),
+    ${ledgerEntries.entryDate})
+  else ${ledgerEntries.entryDate} end`;
+
+/** REPAYMENT mais REVERSAL (ambos com sinal) por componente no mês (ver `attributedDate`), só das contas ativas. */
 export async function monthLedgerTotals(
   db: Database,
   monthStart: string,
@@ -24,8 +37,8 @@ export async function monthLedgerTotals(
       and(
         eq(accounts.active, true),
         inArray(ledgerEntries.type, ["REPAYMENT", "REVERSAL"]),
-        gte(ledgerEntries.entryDate, monthStart),
-        lte(ledgerEntries.entryDate, monthEnd),
+        sql`${attributedDate} >= ${monthStart}::date`,
+        sql`${attributedDate} <= ${monthEnd}::date`,
       ),
     )
     .groupBy(ledgerEntries.component);
