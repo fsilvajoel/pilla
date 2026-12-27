@@ -17,6 +17,8 @@ export const accountStatementEntry = z.strictObject({
   sourceId: idSchema.nullable(),
   createdAt: instantSchema,
   balanceAfterCents: balanceCentsSchema,
+  /** Lançamento anulado (ele ou o estorno dele): continua no extrato, mas não pesa em saldo nenhum. */
+  voided: z.boolean(),
 });
 export type AccountStatementEntry = z.infer<typeof accountStatementEntry>;
 

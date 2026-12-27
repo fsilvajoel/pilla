@@ -1,10 +1,12 @@
 import { and, desc, eq, gte, lt, lte, or, sql, type SQL } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { sumCents } from "./account-balances";
+import { effectiveAmountCents, isVoided } from "./effective-ledger";
 import { accounts, ledgerEntries, type LedgerEntryRow } from "./schema";
 
 export type StatementEntryRow = Omit<LedgerEntryRow, "sourceEventId" | "createdBy" | "idempotencyKey"> & {
   readonly balanceAfterCents: number;
+  readonly voided: boolean;
 };
 
 export type StatementPageParams = {
@@ -84,9 +86,10 @@ export async function selectStatementPage(
         entryDate: ledgerEntries.entryDate,
         justification: ledgerEntries.justification,
         createdAt: ledgerEntries.createdAt,
-        balanceAfterCents: sql<number>`(sum(${ledgerEntries.amountCents}) over (order by ${order}))::bigint`
+        balanceAfterCents: sql<number>`(sum(${effectiveAmountCents}) over (order by ${order}))::bigint`
           .mapWith(Number)
           .as("balance_after_cents"),
+        voided: isVoided.mapWith(Boolean).as("voided"),
       })
       .from(ledgerEntries)
       .where(
