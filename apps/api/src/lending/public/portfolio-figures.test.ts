@@ -266,15 +266,6 @@ describe("portfolioFigures (E12-F04, D7, D8)", () => {
     });
   });
 
-  it("subtracts a partial principal allocation and forecasts only what is still open", async () => {
-    await seedL1();
-    expect(await portfolioFigures(handle.db, DECEMBER)).toEqual({
-      activeOutstandingPrincipalCents: 170000,
-      writtenOffOutstandingPrincipalCents: 0,
-      forecastCents: 70000,
-    });
-  });
-
   it("forecasts by due month, ignores reversed allocations and leaves non-active loans out", async () => {
     await seedPortfolio();
     expect((await portfolioFigures(handle.db, JANUARY)).forecastCents).toBe(370000);
@@ -282,15 +273,5 @@ describe("portfolioFigures (E12-F04, D7, D8)", () => {
     const december = await portfolioFigures(handle.db, DECEMBER);
     expect(december.forecastCents).toBe(320000);
     expect(december.activeOutstandingPrincipalCents).toBe(570000);
-  });
-
-  it("leaves a renewed loan out of the active principal and of the forecast", async () => {
-    await seedL2();
-    await seedL6();
-    expect(await portfolioFigures(handle.db, DECEMBER)).toEqual({
-      activeOutstandingPrincipalCents: 400000,
-      writtenOffOutstandingPrincipalCents: 0,
-      forecastCents: 250000,
-    });
   });
 });

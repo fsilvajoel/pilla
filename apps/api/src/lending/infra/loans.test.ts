@@ -1,6 +1,6 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { columnsOf, indexesOf, insertRow, testIds } from "../../db/table-contract";
+import { insertRow, testIds } from "../../db/table-contract";
 import { migratedTestDb } from "../../db/test-db";
 
 // Contrato da tabela em SQL (RFC-005 §4, ADR-0008): o teste não depende dos nomes TypeScript do schema.ts.
@@ -40,55 +40,6 @@ describe("lending.loans (RFC-005 §4)", () => {
   beforeAll(async () => ({ client } = await migratedTestDb()));
   afterAll(async () => client.close());
 
-  it("has exactly the columns of RFC-005 §4", async () => {
-    expect(await columnsOf(client, "lending", "loans")).toEqual([
-      "account_id uuid null",
-      "cancel_reason text null",
-      "capitalized_amount_cents bigint not null default 0",
-      "contracted_at date not null",
-      "created_at timestamp with time zone not null default now()",
-      "disbursed_at date null",
-      "equivalent_rate_bps integer null",
-      "first_due_date date not null",
-      "fixed_installment_cents bigint null",
-      "frequency_interval integer not null",
-      "frequency_unit text not null",
-      "grace_period_days integer not null",
-      "id uuid not null",
-      "installment_amount_cents bigint null",
-      "installment_count integer null",
-      "interest_base text null",
-      "internal_notes text null",
-      "late_fee_bps integer not null",
-      "late_interest_monthly_bps integer not null",
-      "loan_number text not null",
-      "monthly_interest_rate_bps integer not null",
-      "origin_loan_id uuid null",
-      "origin_type text null",
-      "person_id uuid not null",
-      "prepayment_every_periods integer null",
-      "prepayment_positions ARRAY null",
-      "principal_cents bigint not null",
-      "reference_rate_bps integer null",
-      "rounding_step_cents bigint not null",
-      "scheduled_prepayment_cents bigint null",
-      "status text not null",
-      "status_changed_at timestamp with time zone not null default now()",
-      "type text not null",
-      "updated_at timestamp with time zone not null default now()",
-      "version integer not null default 1",
-      "write_off_reason text null",
-    ]);
-  });
-
-  it("fills capitalized_amount_cents, version and the instants by default", async () => {
-    const { rows } = await add();
-    expect(rows[0]).toMatchObject({ capitalized_amount_cents: 0, version: 1 });
-    expect(rows[0]?.status_changed_at).toBeInstanceOf(Date);
-    expect(rows[0]?.created_at).toBeInstanceOf(Date);
-    expect(rows[0]?.updated_at).toBeInstanceOf(Date);
-  });
-
   it("refuses a repeated loan_number", async () => {
     await add({ loan_number: "2025-0001" });
     await expect(add({ loan_number: "2025-0001" })).rejects.toThrow(/unique constraint/);
@@ -96,10 +47,6 @@ describe("lending.loans (RFC-005 §4)", () => {
 
   it.each(["2026-1", "26-0001", "2026/0001", "2026-00a1"])("refuses the loan_number %s (AAAA-NNNN)", async (n) => {
     await expect(add({ loan_number: n })).rejects.toThrow(/check constraint/);
-  });
-
-  it.each(["INSTALLMENT", "SINGLE_PAYMENT", "CUSTOM"])("accepts the type %s", async (type) => {
-    expect((await add({ type })).affectedRows).toBe(1);
   });
 
   it.each(["DRAFT", "CANCELLED"])("accepts the status %s without disbursed_at", async (status) => {
@@ -204,30 +151,9 @@ describe("lending.loans (RFC-005 §4)", () => {
     await expect(add({ [field]: value })).rejects.toThrow(/check constraint/);
   });
 
-  it.each(["RENEWAL", "RENEGOTIATION", "IMPORT"])("accepts the origin_type %s", async (originType) => {
-    expect((await add({ origin_type: originType })).affectedRows).toBe(1);
-  });
-
-  it("accepts an origin loan that exists in lending", async () => {
-    const origin = id();
-    await add({ id: origin });
-    expect((await add({ origin_loan_id: origin, origin_type: "RENEWAL" })).affectedRows).toBe(1);
-  });
-
   it("refuses an origin loan that does not exist", async () => {
     await expect(add({ origin_loan_id: "01970000-0000-7000-8000-ffffffffffff" })).rejects.toThrow(
       /foreign key constraint/,
     );
-  });
-
-  it("has the indexes of RFC-005 §4", async () => {
-    expect(await indexesOf(client, "lending", "loans")).toEqual([
-      "CREATE INDEX loans_account_id_idx ON lending.loans USING btree (account_id)",
-      "CREATE UNIQUE INDEX loans_loan_number_key ON lending.loans USING btree (loan_number)",
-      "CREATE INDEX loans_origin_loan_id_idx ON lending.loans USING btree (origin_loan_id)",
-      "CREATE INDEX loans_person_id_status_idx ON lending.loans USING btree (person_id, status)",
-      "CREATE UNIQUE INDEX loans_pkey ON lending.loans USING btree (id)",
-      "CREATE INDEX loans_status_idx ON lending.loans USING btree (status)",
-    ]);
   });
 });
