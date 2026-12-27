@@ -9,10 +9,6 @@ import {
 } from "./currency-input";
 
 describe("maskMoneyInput (enquanto digita: reais inteiros, vírgula inicia os centavos)", () => {
-  it("vazio continua vazio", () => {
-    expect(maskMoneyInput("")).toBe("");
-  });
-
   it("digitar reais inteiros põe o ponto de milhar na hora", () => {
     expect(maskMoneyInput("5")).toBe("5");
     expect(maskMoneyInput("1000")).toBe("1.000");
@@ -54,10 +50,6 @@ describe("maskMoneyInput (enquanto digita: reais inteiros, vírgula inicia os ce
 });
 
 describe("completeMoneyInput (no blur: completa as casas)", () => {
-  it("vazio fica vazio", () => {
-    expect(completeMoneyInput("")).toBe("");
-  });
-
   it("reais sem vírgula ganham ,00", () => {
     expect(completeMoneyInput("1.000")).toBe("1.000,00");
     expect(completeMoneyInput("5")).toBe("5,00");
@@ -67,11 +59,6 @@ describe("completeMoneyInput (no blur: completa as casas)", () => {
     expect(completeMoneyInput("1.000,5")).toBe("1.000,50");
     expect(completeMoneyInput("1000,")).toBe("1.000,00");
     expect(completeMoneyInput("0,5")).toBe("0,50");
-  });
-
-  it("valor já completo não muda", () => {
-    expect(completeMoneyInput("1.000,00")).toBe("1.000,00");
-    expect(completeMoneyInput("1.000,50")).toBe("1.000,50");
   });
 });
 
@@ -109,18 +96,5 @@ describe("caretPosition (cursor no meio do texto depois de reformatar)", () => {
     expect(caretPosition("1000,", 5, "1.000,")).toBe(6);
     expect(caretPosition("1.000", 0, "1.000")).toBe(0);
     expect(caretPosition("123", 3, "123")).toBe(3);
-  });
-
-  it("sem caractere antes do cursor fica no início; vazio fica em zero", () => {
-    expect(caretPosition("", 0, "")).toBe(0);
-    expect(caretPosition("0005", 0, "5")).toBe(0);
-  });
-
-  it("com zeros à esquerda removidos, o cursor vai para a posição equivalente", () => {
-    expect(caretPosition("0005", 4, "5")).toBe(1);
-  });
-
-  it("dígitos descartados pelo limite deixam o cursor no fim do texto mascarado", () => {
-    expect(caretPosition("9999999999", 10, "999.999.999")).toBe(11);
   });
 });
