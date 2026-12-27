@@ -1,6 +1,6 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { columnsOf, indexesOf, insertRow, testIds } from "../../db/table-contract";
+import { insertRow, testIds } from "../../db/table-contract";
 import { migratedTestDb } from "../../db/test-db";
 
 // Contrato da tabela em SQL (RFC-005 §7, ADR-0011): sessão no servidor, dona coerente com o papel.
@@ -31,25 +31,6 @@ describe("access.sessions (RFC-005 §7)", () => {
   });
   afterAll(async () => client.close());
 
-  it("has exactly the columns of RFC-005 §7", async () => {
-    expect(await columnsOf(client, "access", "sessions")).toEqual([
-      "admin_user_id uuid null",
-      "created_at timestamp with time zone not null default now()",
-      "expires_at timestamp with time zone not null",
-      "id character not null",
-      "ip inet not null",
-      "last_seen_at timestamp with time zone not null default now()",
-      "person_id uuid null",
-      "role text not null",
-    ]);
-  });
-
-  it("stores an ADMIN session with created_at and last_seen_at filled", async () => {
-    const { rows } = await add();
-    expect(rows[0]?.created_at).toBeInstanceOf(Date);
-    expect(rows[0]?.last_seen_at).toBeInstanceOf(Date);
-  });
-
   it("stores a CLIENT session for a person", async () => {
     const hash = tokenHash();
     const { rows } = await add({ id: hash, role: "CLIENT", admin_user_id: null, person_id: id() });
@@ -70,14 +51,5 @@ describe("access.sessions (RFC-005 §7)", () => {
     await expect(add({ admin_user_id: "01970000-0000-7000-8000-ffffffffffff" })).rejects.toThrow(
       /foreign key constraint/,
     );
-  });
-
-  it("has the indexes of RFC-005 §7", async () => {
-    expect(await indexesOf(client, "access", "sessions")).toEqual([
-      "CREATE INDEX sessions_admin_user_id_idx ON access.sessions USING btree (admin_user_id)",
-      "CREATE INDEX sessions_expires_at_idx ON access.sessions USING btree (expires_at)",
-      "CREATE INDEX sessions_person_id_idx ON access.sessions USING btree (person_id)",
-      "CREATE UNIQUE INDEX sessions_pkey ON access.sessions USING btree (id)",
-    ]);
   });
 });

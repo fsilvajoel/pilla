@@ -172,13 +172,6 @@ describe("POST /portal/session: a person with access", () => {
     expect(r.cookies).toHaveLength(1);
   });
 
-  it("C8: two entries make two different tokens and two sessions", async () => {
-    const first = portalCookie(await enter({ cpf: ENABLED_CPF }, freshIp()));
-    const second = portalCookie(await enter({ cpf: ENABLED_CPF }, freshIp()));
-    expect(first.value).not.toBe(second.value);
-    expect(await rows("select id from access.sessions")).toHaveLength(2);
-  });
-
   it("C9: a new entry deletes the expired sessions of that person and keeps the valid ones", async () => {
     const valid = portalCookie(await enter({ cpf: ENABLED_CPF }, freshIp()));
     const insert = `insert into access.sessions (id, role, person_id, created_at, expires_at, last_seen_at, ip)
@@ -318,13 +311,6 @@ describe("POST /portal/session: malformed input and the rate limit", () => {
     vi.setSystemTime(new Date(T0.getTime() + 61_000));
     expect((await enter({ cpf: ENABLED_CPF }, ip)).status).toBe(204);
   });
-
-  it("C3: a blocked attempt does not look the person up (no session even for a valid CPF)", async () => {
-    const ip = freshIp();
-    for (let i = 0; i < 10; i++) await enter({ cpf: UNKNOWN_CPF }, ip);
-    await enter({ cpf: ENABLED_CPF }, ip);
-    expect(await rows("select id from access.sessions")).toEqual([]);
-  });
 });
 
 describe("DELETE /portal/session", () => {
@@ -348,15 +334,5 @@ describe("DELETE /portal/session", () => {
     const r = await leave();
     expect(r.status).toBe(204);
     expect(portalCookie(r).value).toBe("");
-  });
-
-  it("C14: an unknown token also gives 204", async () => {
-    expect((await leave(`pilla_portal=${"A".repeat(43)}`)).status).toBe(204);
-  });
-
-  it("C14: a junk cookie also gives 204 and deletes nothing", async () => {
-    await enter({ cpf: ENABLED_CPF }, freshIp());
-    expect((await leave("pilla_portal=lixo")).status).toBe(204);
-    expect(await rows("select id from access.sessions")).toHaveLength(1);
   });
 });

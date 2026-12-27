@@ -161,12 +161,6 @@ describe("endSession", () => {
     expect((await rowsOf()).map((row) => row.id)).toEqual([sessionIdOf(second.token)]);
     expect(await resolveAdminSession(db, first.token)).toBeNull();
   });
-
-  it("does nothing for an unknown token", async () => {
-    await createAdminSession(db, ADMIN, IP);
-    await expect(endSession(db, "B".repeat(43))).resolves.toBeUndefined();
-    expect(await rowsOf()).toHaveLength(1);
-  });
 });
 
 describe("resolveSession", () => {

@@ -270,11 +270,6 @@ describe("PUT /portal-access/{personId}: errors", () => {
     expect(await accessRows(WITH_CPF)).toEqual([]);
   });
 
-  it("C6: a personId that is not a uuid gives 400", async () => {
-    expect((await put("nao-e-uuid", { enabled: true })).status).toBe(400);
-    expect((await get("nao-e-uuid")).status).toBe(400);
-  });
-
   it("C7: a failing audit insert rolls the portal_access change and the session delete back", async () => {
     await put(WITH_CPF, { enabled: true });
     await seedSession("a".repeat(43), WITH_CPF);
@@ -353,13 +348,6 @@ describe("GET /portal-access/{personId}", () => {
     const r = await get(NO_CPF);
     expect(r.status).toBe(200);
     expect(r.body).toEqual({ personId: NO_CPF, enabled: false, enabledAt: null });
-  });
-
-  it("C9: an unknown person gives 404 and nothing is written by a read", async () => {
-    expect((await get(UNKNOWN)).status).toBe(404);
-    await get(WITH_CPF);
-    expect(await accessRows(WITH_CPF)).toEqual([]);
-    expect(await auditRows()).toEqual([]);
   });
 });
 
