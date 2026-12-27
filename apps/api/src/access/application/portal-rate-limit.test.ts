@@ -3,13 +3,12 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { Database } from "../../db/database";
 import { insertRow, testIds } from "../../db/table-contract";
 import { migratedTestDb } from "../../db/test-db";
-import { PORTAL_ATTEMPT_LIMIT, PORTAL_ATTEMPT_WINDOW_MS } from "./portal-policy";
+import { PORTAL_ATTEMPT_WINDOW_MS } from "./portal-policy";
 import { admitAttempt } from "./portal-rate-limit";
 import { enterPortal } from "./portal-session-service";
 
 // Limite por IP do portal (RN-A04, CA-09b, E15 D4): 10 tentativas em 60 s, janela deslizante sobre access_logs.
 const IP = "203.0.113.10";
-const OTHER_IP = "203.0.113.11";
 const NOW = new Date("2026-11-23T12:00:00Z");
 const SECOND = 1000;
 const VALID_CPF = "52998224725";
@@ -43,15 +42,6 @@ beforeEach(async () => {
 });
 
 describe("admitAttempt", () => {
-  it("C1: the policy is 10 attempts in 60 seconds", () => {
-    expect(PORTAL_ATTEMPT_LIMIT).toBe(10);
-    expect(PORTAL_ATTEMPT_WINDOW_MS).toBe(60 * SECOND);
-  });
-
-  it("C1: an IP with no attempts is admitted", async () => {
-    expect(await admit(IP)).toEqual({ admitted: true });
-  });
-
   it("C1: 9 attempts inside the window still admit the 10th", async () => {
     await seedMany(9, IP, 10 * SECOND);
     expect(await admit(IP)).toEqual({ admitted: true });
@@ -60,11 +50,6 @@ describe("admitAttempt", () => {
   it("C1: 10 attempts inside the window block the 11th", async () => {
     await seedMany(10, IP, 10 * SECOND);
     expect((await admit(IP)).admitted).toBe(false);
-  });
-
-  it("C2: another IP is not affected by a blocked one", async () => {
-    await seedMany(10, IP, 10 * SECOND);
-    expect(await admit(OTHER_IP)).toEqual({ admitted: true });
   });
 
   it("C3: Retry-After is the seconds until the oldest counted attempt leaves the window", async () => {

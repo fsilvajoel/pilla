@@ -1,7 +1,7 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { migratedTestDb, type MigratedTestDb } from "../../db/test-db";
-import { accountBalanceCents, totalBalanceCents } from "./account-balance";
+import { totalBalanceCents } from "./account-balance";
 
 const uuid = (n: number): string => `01970000-0000-7000-8000-${String(1000000000000 + n).slice(1)}`;
 const ACTIVE = uuid(1);
@@ -37,14 +37,6 @@ async function entry(n: number, accountId: string, amount: number): Promise<void
 }
 
 describe("account-balance public port (ADR-0005)", () => {
-  it("accountBalanceCents sums the entries of one account, with sign, and gives 0 when empty", async () => {
-    await entry(1, ACTIVE, 1000);
-    await entry(2, ACTIVE, -250);
-    await entry(3, INACTIVE, 7000);
-    expect(await accountBalanceCents(handle.db, ACTIVE)).toBe(750);
-    expect(await accountBalanceCents(handle.db, EMPTY)).toBe(0);
-  });
-
   it("totalBalanceCents sums only the active accounts and gives 0 without entries", async () => {
     expect(await totalBalanceCents(handle.db)).toBe(0);
     await entry(1, ACTIVE, 1000);

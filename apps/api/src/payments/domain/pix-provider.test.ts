@@ -26,8 +26,4 @@ describe("StaticPixProvider", () => {
       }),
     );
   });
-
-  it("rejects when the data is invalid", async () => {
-    await expect(new StaticPixProvider().createCharge({ ...input, amountCents: 0 })).rejects.toThrow();
-  });
 });

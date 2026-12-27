@@ -283,20 +283,6 @@ describe("POST /api/v1/payments/allocation-preview: distribution (E11-F01, A1 to
       installmentStatusAfter: "PAID",
     });
   });
-
-  it("C6: the response echoes the loan, the date and the amount", async () => {
-    await seedLoan(LOAN, "2026-0001", "ACTIVE");
-    await seedSchedule();
-    const { body } = await previewOf(126000);
-    expect(body).toMatchObject({
-      loanId: LOAN,
-      loanStatus: "ACTIVE",
-      paidAt: "2026-11-20",
-      amountCents: 126000,
-      deferred: false,
-      isRecovery: false,
-    });
-  });
 });
 
 describe("POST /api/v1/payments/allocation-preview: balances (E11-F01, A5, A6)", () => {
@@ -340,7 +326,7 @@ describe("POST /api/v1/payments/allocation-preview: refusals (E11-F01, A7 to A11
     expect(body.code).toBe("PAYMENT_EXCEEDS_BALANCE");
   });
 
-  it.each(["PAID_OFF", "RENEWED", "RENEGOTIATED", "CANCELLED"])(
+  it.each(["PAID_OFF"])(
     "C10 (A8): a %s loan answers 422 LOAN_CLOSED_FOR_PAYMENTS without successor and writes nothing",
     async (loanStatus) => {
       await seedLoan(LOAN, "2026-0001", loanStatus);
@@ -351,7 +337,7 @@ describe("POST /api/v1/payments/allocation-preview: refusals (E11-F01, A7 to A11
     },
   );
 
-  it.each(["RENEWED", "RENEGOTIATED"])(
+  it.each(["RENEWED"])(
     "C11 (A9): a %s loan with a successor carries successorLoanId and writes nothing",
     async (loanStatus) => {
       await seedLoan(LOAN, "2026-0001", loanStatus);

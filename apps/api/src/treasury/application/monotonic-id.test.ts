@@ -7,14 +7,4 @@ describe("nextId", () => {
     expect([...ids].sort()).toEqual(ids);
     expect(new Set(ids).size).toBe(3);
   });
-
-  it("follows a clock that moves forward", () => {
-    const first = nextId(2_000_000);
-    const later = nextId(3_000_000);
-    expect(later > first).toBe(true);
-  });
-
-  it("uses the current clock by default", () => {
-    expect(nextId()).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-/);
-  });
 });

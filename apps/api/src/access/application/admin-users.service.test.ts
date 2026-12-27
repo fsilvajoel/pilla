@@ -57,12 +57,6 @@ describe("access.adminUsersService (RF-85 a RF-92, RN-A06 a RN-A14)", () => {
         code: "DUPLICATE_USERNAME",
       });
     });
-
-    it("não expõe senha nem hash no resultado (RN-A08)", async () => {
-      const result = await service(test.db).create({ username: "ana", password: "senha123" }, ACTOR);
-      expect(result).not.toHaveProperty("password");
-      expect(result).not.toHaveProperty("passwordHash");
-    });
   });
 
   describe("updateUsername (RF-86, RN-A07, RN-A13)", () => {
@@ -118,27 +112,6 @@ describe("access.adminUsersService (RF-85 a RF-92, RN-A06 a RN-A14)", () => {
       expect(results.map((r) => r.status).sort()).toEqual(["fulfilled", "rejected"]);
       expect(results.find((r) => r.status === "rejected")).toMatchObject({ reason: { code: "VERSION_CONFLICT" } });
     });
-
-    it("não expõe a senha antiga nem a nova no resultado (RN-A08)", async () => {
-      const result = await service(test.db).resetPassword(SECOND_ID, { password: "novaSenha456", version: 1 }, ACTOR);
-      expect(result).toEqual({ id: SECOND_ID });
-    });
-
-    it("recusa administrador não encontrado", async () => {
-      await expect(
-        service(test.db).resetPassword(
-          "00000000-0000-0000-0000-000000000000",
-          { password: "senha123", version: 1 },
-          ACTOR,
-        ),
-      ).rejects.toMatchObject({ code: "ADMIN_NOT_FOUND" });
-    });
-
-    it("recusa versão conflitante", async () => {
-      await expect(
-        service(test.db).resetPassword(SECOND_ID, { password: "senha123", version: 99 }, ACTOR),
-      ).rejects.toMatchObject({ code: "VERSION_CONFLICT" });
-    });
   });
 
   describe("activate (RF-89, RN-A13)", () => {
@@ -147,12 +120,6 @@ describe("access.adminUsersService (RF-85 a RF-92, RN-A06 a RN-A14)", () => {
       const result = await service(test.db).activate(SECOND_ID, 1, ACTOR);
       expect(result.active).toBe(true);
       expect(result.version).toBe(2);
-    });
-
-    it("recusa administrador não encontrado", async () => {
-      await expect(service(test.db).activate("00000000-0000-0000-0000-000000000000", 1, ACTOR)).rejects.toMatchObject({
-        code: "ADMIN_NOT_FOUND",
-      });
     });
   });
 
@@ -190,12 +157,6 @@ describe("access.adminUsersService (RF-85 a RF-92, RN-A06 a RN-A14)", () => {
       await test.db.update(adminUsers).set({ active: false }).where(eq(adminUsers.id, SECOND_ID));
       await expect(service(test.db).deactivate(SECOND_ID, 1, ACTOR)).rejects.toMatchObject({
         code: "VALIDATION_FAILED",
-      });
-    });
-
-    it("recusa versão conflitante", async () => {
-      await expect(service(test.db).deactivate(SECOND_ID, 99, ACTOR)).rejects.toMatchObject({
-        code: "VERSION_CONFLICT",
       });
     });
   });

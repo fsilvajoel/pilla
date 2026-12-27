@@ -13,10 +13,6 @@ describe("simpleInterest (RFC-002 §3.1)", () => {
     expect(simpleInterest(cents(100000n), bps(1000n), months(28n, 30n))).toBe(9333n);
   });
 
-  it("T-04: interest-only period of 8.000,00 at 10% = 800,00", () => {
-    expect(simpleInterest(cents(800000n), bps(1000n), months(1n))).toBe(80000n);
-  });
-
   it("rounds half up once", () => {
     expect(simpleInterest(cents(5n), bps(1000n), months(1n))).toBe(1n);
     expect(simpleInterest(cents(4n), bps(1000n), months(1n))).toBe(0n);

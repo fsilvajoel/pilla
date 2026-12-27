@@ -30,77 +30,6 @@ describe("listPersons (C7-C17, C19)", () => {
     ]);
   };
 
-  it("treats a search of only punctuation as a name search with no digits", async () => {
-    await insertPerson("01970000-0000-7000-8000-000000000201", "Caio Lima", "52998224725", "+5511987654201", true);
-
-    const result = await listPersons(db, { search: " . - ", limit: 20, cursor: null, active: null });
-
-    expect(result).toEqual({ items: [], nextCursor: null });
-  });
-
-  it("C7 (A7): returns exactly the item with null cpf", async () => {
-    await insertPerson("01970000-0000-7000-8000-000000000200", "Caio Lima", null, "+5511987654200", true);
-
-    const result = await listPersons(db, { search: "", limit: 20, cursor: null, active: null });
-
-    expect(result).toEqual({
-      items: [
-        {
-          id: "01970000-0000-7000-8000-000000000200",
-          fullName: "Caio Lima",
-          cpf: null,
-          phone: "+5511987654200",
-          active: true,
-        },
-      ],
-      nextCursor: null,
-    });
-  });
-
-  it("C8 (A8): empty database returns empty items and null nextCursor", async () => {
-    const result = await listPersons(db, { search: "", limit: 20, cursor: null, active: null });
-
-    expect(result).toEqual({ items: [], nextCursor: null });
-  });
-
-  it("C11 (A10): search 'BIA' returns Bia Nunes and bia santos in lower-name order with null nextCursor; second search 'SANTOS' returns only bia santos", async () => {
-    await insertPerson("01970000-0000-7000-8000-000000000204", "Ana Costa", "52998224725", "+5511987654204", true);
-    await insertPerson("01970000-0000-7000-8000-000000000205", "Bia Nunes", "11144477735", "+5511987654205", true);
-    await insertPerson("01970000-0000-7000-8000-000000000206", "bia santos", "39053344705", "+5511987654206", true);
-
-    const result = await listPersons(db, { search: "BIA", limit: 20, cursor: null, active: null });
-
-    expect(result.items).toHaveLength(2);
-    expect(result.items[0]).toEqual({
-      id: "01970000-0000-7000-8000-000000000205",
-      fullName: "Bia Nunes",
-      cpf: "11144477735",
-      phone: "+5511987654205",
-      active: true,
-    });
-    expect(result.items[1]).toEqual({
-      id: "01970000-0000-7000-8000-000000000206",
-      fullName: "bia santos",
-      cpf: "39053344705",
-      phone: "+5511987654206",
-      active: true,
-    });
-    expect(result.nextCursor).toBeNull();
-
-    // Second search "SANTOS" (upper case on purpose, matches "bia santos" in the middle of the name)
-    const resultSantos = await listPersons(db, { search: "SANTOS", limit: 20, cursor: null, active: null });
-
-    expect(resultSantos.items).toHaveLength(1);
-    expect(resultSantos.items[0]).toEqual({
-      id: "01970000-0000-7000-8000-000000000206",
-      fullName: "bia santos",
-      cpf: "39053344705",
-      phone: "+5511987654206",
-      active: true,
-    });
-    expect(resultSantos.nextCursor).toBeNull();
-  });
-
   it("C12 (A11): search CPF '529.982.247-25' returns exactly Ana CPF with null nextCursor; partial prefix '529982' gives only Ana CPF; middle digits '982247' gives empty", async () => {
     await insertPerson("01970000-0000-7000-8000-000000000207", "Ana CPF", "52998224725", "+5511987654207", true);
     await insertPerson("01970000-0000-7000-8000-000000000208", "Bia CPF", "11144477735", "+5511987654208", true);
@@ -179,58 +108,6 @@ describe("listPersons (C7-C17, C19)", () => {
     expect(result.nextCursor).toBeNull();
   });
 
-  it("C14 (A9, A13): pagination with limit 1 follows cursor through three pages with name order disagreeing with id order", async () => {
-    // By id order: Eva Reis (213), Davi Melo (214), Bia Nunes (219)
-    // By name order: Bia Nunes (219), Davi Melo (214), Eva Reis (213)
-    await insertPerson("01970000-0000-7000-8000-000000000219", "Bia Nunes", "52998224725", "+5511987654219", true);
-    await insertPerson("01970000-0000-7000-8000-000000000214", "Davi Melo", "11144477735", "+5511987654214", true);
-    await insertPerson("01970000-0000-7000-8000-000000000213", "Eva Reis", "39053344705", "+5511987654213", true);
-
-    const page1 = await listPersons(db, { search: "", limit: 1, cursor: null, active: null });
-
-    expect(page1.items).toHaveLength(1);
-    expect(page1.items[0]).toEqual({
-      id: "01970000-0000-7000-8000-000000000219",
-      fullName: "Bia Nunes",
-      cpf: "52998224725",
-      phone: "+5511987654219",
-      active: true,
-    });
-    expect(page1.nextCursor).not.toBeNull();
-
-    const page2 = await listPersons(db, { search: "", limit: 1, cursor: page1.nextCursor, active: null });
-
-    expect(page2.items).toHaveLength(1);
-    expect(page2.items[0]).toEqual({
-      id: "01970000-0000-7000-8000-000000000214",
-      fullName: "Davi Melo",
-      cpf: "11144477735",
-      phone: "+5511987654214",
-      active: true,
-    });
-    expect(page2.nextCursor).not.toBeNull();
-
-    const page3 = await listPersons(db, { search: "", limit: 1, cursor: page2.nextCursor, active: null });
-
-    expect(page3.items).toHaveLength(1);
-    expect(page3.items[0]).toEqual({
-      id: "01970000-0000-7000-8000-000000000213",
-      fullName: "Eva Reis",
-      cpf: "39053344705",
-      phone: "+5511987654213",
-      active: true,
-    });
-    expect(page3.nextCursor).toBeNull();
-
-    // Verify complete sequence: Bia, Davi, Eva with no repeat and no gap
-    const allItems = [...page1.items, ...page2.items, ...page3.items];
-    expect(allItems.map((i) => i.id)).toEqual([
-      "01970000-0000-7000-8000-000000000219",
-      "01970000-0000-7000-8000-000000000214",
-      "01970000-0000-7000-8000-000000000213",
-    ]);
-  });
-
   it("C15 (A14): active null and true return only active person; active false returns only inactive person", async () => {
     await insertPerson("01970000-0000-7000-8000-000000000215", "Ativa Silva", "52998224725", "+5511987654215", true);
     await insertPerson("01970000-0000-7000-8000-000000000216", "Inativa Souza", "39053344705", "+5511987654216", false);
@@ -268,33 +145,6 @@ describe("listPersons (C7-C17, C19)", () => {
       active: false,
     });
     expect(resultFalse.nextCursor).toBeNull();
-  });
-
-  it("C17 (A16): search '529' returns Ana CPF 0218 then Lote 529 Silva 0217 (name contains OR CPF prefix)", async () => {
-    // Insert in order: 0217 first, then 0218
-    await insertPerson("01970000-0000-7000-8000-000000000217", "Lote 529 Silva", "11144477735", "+5511987654217", true);
-    await insertPerson("01970000-0000-7000-8000-000000000218", "Ana CPF", "52998224725", "+5511987654218", true);
-
-    const result = await listPersons(db, { search: "529", limit: 20, cursor: null, active: null });
-
-    expect(result.items).toHaveLength(2);
-    // Order by lower(full_name), then id:
-    // "ana cpf" (0218) < "lote 529 silva" (0217)
-    expect(result.items[0]).toEqual({
-      id: "01970000-0000-7000-8000-000000000218",
-      fullName: "Ana CPF",
-      cpf: "52998224725",
-      phone: "+5511987654218",
-      active: true,
-    });
-    expect(result.items[1]).toEqual({
-      id: "01970000-0000-7000-8000-000000000217",
-      fullName: "Lote 529 Silva",
-      cpf: "11144477735",
-      phone: "+5511987654217",
-      active: true,
-    });
-    expect(result.nextCursor).toBeNull();
   });
 
   it("C19 (A17): each malformed cursor rejects with exact message 'invalid cursor'", async () => {

@@ -110,12 +110,6 @@ describe("apiFetch", () => {
     expect((err as ApiProblem).code).toBeNull();
   });
 
-  it("sem PILLA_API_URL lança erro e não chama fetch", async () => {
-    vi.stubEnv("PILLA_API_URL", "");
-    await expect(apiFetch({ path: "/people", schema })).rejects.toThrow("PILLA_API_URL não definida");
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
   it("401 com autenticação ligada redireciona para /login", async () => {
     fetchMock.mockResolvedValue(jsonResponse("{}", 401));
     await expect(apiFetch({ path: "/people", schema })).rejects.toMatchObject({

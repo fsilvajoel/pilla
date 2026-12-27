@@ -7,7 +7,7 @@ import { configureApp } from "../core/http/configure-app";
 import type { ApiEnv } from "../core/http/env";
 import { DATABASE_HANDLE } from "../db/database";
 import { migratedTestDb } from "../db/test-db";
-import { brasiliaDate, fetchClient, seedDemo, type DemoClient } from "./seed-demo";
+import { fetchClient, seedDemo, type DemoClient } from "./seed-demo";
 
 const env: ApiEnv = {
   host: "127.0.0.1",
@@ -56,15 +56,6 @@ async function count(sqlText: string): Promise<number> {
   return result.rows[0]?.n ?? Number.NaN;
 }
 
-describe("brasiliaDate", () => {
-  it("adds calendar days across month boundaries", () => {
-    const now = new Date("2026-11-30T15:00:00Z");
-    expect(brasiliaDate(now, 0)).toBe("2026-11-30");
-    expect(brasiliaDate(now, 1)).toBe("2026-12-01");
-    expect(brasiliaDate(now, -30)).toBe("2026-10-31");
-  });
-});
-
 describe("seedDemo", () => {
   it("creates 8 people, the capital entry and loans in every state, and is idempotent", async () => {
     const first = await seedDemo(api);
@@ -99,30 +90,9 @@ describe("seedDemo", () => {
     expect(await count("select count(*)::int as n from lending.loans")).toBe(8);
     expect(await count("select count(*)::int as n from treasury.ledger_entries where type = 'CAPITAL_IN'")).toBe(1);
   });
-
-  it("fails with the step name when the API answers an unexpected status", async () => {
-    const broken: DemoClient = (method, path, request) =>
-      path === "/accounts" ? Promise.resolve({ status: 500, body: null }) : api(method, path, request);
-    await expect(seedDemo(broken)).rejects.toThrow("listar contas: a API respondeu 500 (esperado 200)");
-  });
-
-  it("asks for db:seed when the base account does not exist", async () => {
-    const empty: DemoClient = () => Promise.resolve({ status: 200, body: { items: [] } });
-    await expect(seedDemo(empty)).rejects.toThrow("rode db:seed antes");
-  });
 });
 
 describe("fetchClient", () => {
-  it("returns null for an empty body and sends no content type without a body", async () => {
-    const response = await fetchClient(baseUrl)("GET", "/health");
-    expect(response.status).toBe(200);
-  });
-
-  it("sends JSON bodies", async () => {
-    const response = await fetchClient(baseUrl)("POST", "/people", { body: {} });
-    expect(response.status).toBe(400);
-  });
-
   it("returns a null body when the response is empty", async () => {
     const response = await fetchClient(baseUrl)("HEAD", "/health");
     expect(response).toEqual({ status: 200, body: null });

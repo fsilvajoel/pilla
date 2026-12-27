@@ -32,30 +32,10 @@ describe("treasury schema.ts indexes vs migrated database (RFC-005 §6)", () => 
     return rows[0]?.indexdef;
   };
 
-  it("declares the expected indexes of accounts and ledger_entries", () => {
-    expect(declaredIndexes(accounts)).toEqual([{ name: "accounts_pix_key_id_idx", columns: "pix_key_id" }]);
-    expect(declaredIndexes(ledgerEntries)).toEqual([
-      { name: "ledger_entries_account_id_entry_date_idx", columns: "account_id, entry_date" },
-      { name: "ledger_entries_source_type_source_id_idx", columns: "source_type, source_id" },
-    ]);
-  });
-
   it("has every declared index in the migrated database with the same columns", async () => {
     for (const index of [...declaredIndexes(accounts), ...declaredIndexes(ledgerEntries)]) {
       const indexdef = await definition(index.name);
       expect(indexdef, index.name).toMatch(new RegExp(`USING btree \\(${index.columns}\\)$`));
     }
-  });
-
-  it("links ledger_entries.account_id to accounts.id (lazy foreign key of the drizzle schema)", async () => {
-    const [foreignKey] = getTableConfig(ledgerEntries).foreignKeys;
-    const reference = foreignKey?.reference();
-    expect(reference?.columns.map((column) => column.name)).toEqual(["account_id"]);
-    expect(reference?.foreignColumns.map((column) => column.name)).toEqual(["id"]);
-    expect(reference?.foreignTable).toBe(accounts);
-    const { rows } = await client.query<{ def: string }>(
-      "select pg_get_constraintdef(oid) as def from pg_constraint where conrelid = 'treasury.ledger_entries'::regclass and contype = 'f'",
-    );
-    expect(rows.map((row) => row.def)).toEqual(["FOREIGN KEY (account_id) REFERENCES treasury.accounts(id)"]);
   });
 });

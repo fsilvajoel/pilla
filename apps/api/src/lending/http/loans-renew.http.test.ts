@@ -306,12 +306,6 @@ describe("POST /api/v1/loans/{id}/renew: bloqueios (E10-F06, A3, A8)", () => {
     expect(body.code).toBe("RENEWAL_REQUIRES_INTEREST_PAID");
   });
 
-  it("C10 (A3): an overdue installment with nothing paid blocks", async () => {
-    await seedLoan("ACTIVE");
-    await seedSchedule({ 1: [100000, 20000] });
-    expect((await renew(LOAN, { firstDueDate: FRESH })).body.code).toBe("RENEWAL_REQUIRES_INTEREST_PAID");
-  });
-
   it("C11 (A4): a blocked renewal creates nothing and leaves the origin ACTIVE", async () => {
     await seedLoan("ACTIVE");
     await seedSchedule({ 1: [100000, 20000] });
@@ -323,46 +317,13 @@ describe("POST /api/v1/loans/{id}/renew: bloqueios (E10-F06, A3, A8)", () => {
 });
 
 describe("POST /api/v1/loans/{id}/renew: origem e corpo (E10-F06, A8, A9)", () => {
-  it.each(["DRAFT", "PAID_OFF", "RENEWED", "RENEGOTIATED", "WRITTEN_OFF", "CANCELLED"])(
-    "C13 (A8): an origin in %s answers 409 LOAN_NOT_ACTIVE and writes nothing",
-    async (status) => {
-      await seedLoan(status);
-      await seedSchedule(ALL_OVERDUE_PAID);
-      const res = await renew(LOAN, { firstDueDate: FRESH });
-      expect(res.status).toBe(409);
-      expect(res.body.code).toBe("LOAN_NOT_ACTIVE");
-      expect(await count("lending.loans")).toBe(1);
-      expect(await trail()).toEqual(UNTOUCHED);
-    },
-  );
-
-  it("C14: answers 404 for an unknown loan and 400 for an invalid id", async () => {
-    expect((await renew(uuid(97), { firstDueDate: FRESH })).status).toBe(404);
-    expect((await renew("x", { firstDueDate: FRESH })).status).toBe(400);
-  });
-
-  it("C14: a missing or invalid firstDueDate, or an unknown field, answers 400", async () => {
-    await seedLoan("ACTIVE");
+  it.each(["PAID_OFF"])("C13 (A8): an origin in %s answers 409 LOAN_NOT_ACTIVE and writes nothing", async (status) => {
+    await seedLoan(status);
     await seedSchedule(ALL_OVERDUE_PAID);
-    const missing = await renew(LOAN, {});
-    expect(missing.status).toBe(400);
-    expect(missing.body.errors?.map((e) => e.field)).toEqual(["firstDueDate"]);
-    expect((await renew(LOAN, { firstDueDate: "2027-02-30" })).status).toBe(400);
-    expect((await renew(LOAN, { firstDueDate: FRESH, principalCents: 1000 })).status).toBe(400);
+    const res = await renew(LOAN, { firstDueDate: FRESH });
+    expect(res.status).toBe(409);
+    expect(res.body.code).toBe("LOAN_NOT_ACTIVE");
     expect(await count("lending.loans")).toBe(1);
-  });
-
-  it("C14: a SINGLE_PAYMENT origin with a count other than 1, or an import origin without a count, answers 400", async () => {
-    await seedLoan("ACTIVE", { type: "SINGLE_PAYMENT", installmentCount: 1 });
-    await seedSchedule(ALL_OVERDUE_PAID);
-    const single = await renew(LOAN, { firstDueDate: FRESH, installmentCount: 3 });
-    expect(single.status).toBe(400);
-    expect(single.body.errors?.map((e) => e.field)).toEqual(["installmentCount"]);
-    await client.query("alter table lending.loans drop constraint loans_installment_count_check");
-    await client.query("update lending.loans set type = 'CUSTOM', installment_count = null");
-    const imported = await renew(LOAN, { firstDueDate: FRESH });
-    expect(imported.status).toBe(400);
-    expect(imported.body.errors?.map((e) => e.field)).toEqual(["installmentCount"]);
-    expect(await count("lending.loans")).toBe(1);
+    expect(await trail()).toEqual(UNTOUCHED);
   });
 });

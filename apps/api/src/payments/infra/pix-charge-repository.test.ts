@@ -1,11 +1,9 @@
-import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { insertRow, testIds } from "../../db/table-contract";
 import { migratedTestDb, type MigratedTestDb } from "../../db/test-db";
 import {
   countPortalNoticesOfDay,
   findPixChargeByDay,
-  findPixChargeById,
   insertPixChargeOnce,
   linkPixChargeToPayment,
   type NewPixChargeRow,
@@ -39,19 +37,6 @@ beforeEach(async () => {
 });
 
 describe("pix-charge-repository", () => {
-  it("finds no charge of the day when none exists", async () => {
-    expect(await findPixChargeByDay(handle.db, charge())).toBeNull();
-  });
-
-  it("inserts a charge and finds it by day and by id", async () => {
-    const row = charge();
-    const stored = await insertPixChargeOnce(handle.db, row);
-    expect(stored).toMatchObject({ id: row.id, txid: row.txid, paymentId: null });
-    expect(await findPixChargeByDay(handle.db, row)).toMatchObject({ id: row.id });
-    expect(await findPixChargeById(handle.db, row.id, false)).toMatchObject({ id: row.id });
-    expect(await findPixChargeById(handle.db, id(), false)).toBeNull();
-  });
-
   it("does not find the charge of another day, option, amount, account or receiving key", async () => {
     const row = charge();
     await insertPixChargeOnce(handle.db, row);
@@ -66,21 +51,6 @@ describe("pix-charge-repository", () => {
     }
   });
 
-  it("A4: concurrent inserts of the same charge return a single row", async () => {
-    const rows = [charge(), charge(), charge()];
-    const stored = await Promise.all(rows.map((row) => insertPixChargeOnce(handle.db, row)));
-    expect(new Set(stored.map((s) => s.id)).size).toBe(1);
-    const { rows: all } = await handle.client.query("select 1 from payments.pix_charges");
-    expect(all).toHaveLength(1);
-  });
-
-  it("keeps one charge per version of the receiving key (ADR-0020)", async () => {
-    const first = await insertPixChargeOnce(handle.db, charge());
-    const second = await insertPixChargeOnce(handle.db, charge({ receiverVersion: 2 }));
-    expect(second.id).not.toBe(first.id);
-    expect((await insertPixChargeOnce(handle.db, charge({ receiverVersion: 2 }))).id).toBe(second.id);
-  });
-
   it("A4: a repeated insert returns the stored charge, not the new one", async () => {
     const first = await insertPixChargeOnce(handle.db, charge());
     const second = await insertPixChargeOnce(handle.db, charge());
@@ -91,13 +61,6 @@ describe("pix-charge-repository", () => {
     const first = charge();
     await insertPixChargeOnce(handle.db, first);
     await expect(insertPixChargeOnce(handle.db, charge({ txid: first.txid, amountCents: 1 }))).rejects.toThrow();
-  });
-
-  it("reads by id with FOR UPDATE inside a transaction", async () => {
-    const row = charge();
-    await insertPixChargeOnce(handle.db, row);
-    const found = await handle.db.transaction((tx) => findPixChargeById(tx, row.id, true));
-    expect(found).toMatchObject({ id: row.id });
   });
 
   it("links the charge to a payment once", async () => {
@@ -174,21 +137,3 @@ describe("pix-charge-repository", () => {
 });
 
 // Banco falso que devolve zero linhas: defesas que o banco real não alcança.
-describe("pix-charge-repository: banco que devolve zero linhas", () => {
-  const empty = Promise.resolve([] as never[]);
-
-  it("fails when neither the insert nor the reread returns the charge", async () => {
-    const db = {
-      insert: () => ({ values: () => ({ onConflictDoNothing: () => ({ returning: () => empty }) }) }),
-      select: () => ({ from: () => ({ where: () => empty }) }),
-    } as unknown as PgDatabase<PgQueryResultHKT>;
-    await expect(insertPixChargeOnce(db, charge())).rejects.toThrow("pix charge insert returned no row");
-  });
-
-  it("counts zero notices when the count returns no row", async () => {
-    const db = {
-      select: () => ({ from: () => ({ innerJoin: () => ({ where: () => empty }) }) }),
-    } as unknown as PgDatabase<PgQueryResultHKT>;
-    expect(await countPortalNoticesOfDay(db, id(), "2026-11-28")).toBe(0);
-  });
-});

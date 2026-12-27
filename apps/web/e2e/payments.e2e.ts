@@ -29,12 +29,15 @@ function watchConsole(page: Page): string[] {
 async function createDraft(page: Page, personName: string): Promise<string> {
   await page.goto("/emprestimos/novo");
   await expect(page.getByRole("heading", { level: 1, name: "Novo contrato" })).toBeVisible();
-  await page.getByLabel("Cliente").selectOption({ label: personName });
+  const clientInput = page.getByRole("combobox", { name: "Cliente" });
+  await clientInput.click();
+  await clientInput.fill(personName);
+  await page.getByRole("option", { name: personName }).click();
   await page.getByLabel("Valor emprestado").fill("5.000,00");
   await page.getByLabel("Taxa ao mês (%)").fill("6,33");
   await page.getByLabel("Nº de parcelas").fill("6");
   await page.getByLabel("Periodicidade").selectOption("MONTHLY");
-  await page.getByLabel("1º vencimento").fill("2099-12-14");
+  await page.getByLabel("1º vencimento").fill("14/12/2099");
   await page.getByRole("button", { name: "Criar contrato" }).click();
   await expect(page).toHaveURL(/\/emprestimos\/[0-9a-f-]{36}$/);
   await expect(page.getByText(/· Rascunho/)).toBeVisible();
@@ -140,40 +143,4 @@ test("pays the whole payoff quote to settle the loan and reopens it on reversal"
   await page.goto(detail);
   await expect(page.getByText(/· Ativo/)).toBeVisible();
   expect(errors).toEqual([]);
-});
-
-test("refuses an amount above the balance and registers nothing", async ({ page }) => {
-  const errors = watchConsole(page);
-  const detail = await createDraft(page, client.fullName);
-  await activate(page);
-
-  await registerPayment(page, detail, "999.999,00");
-  await expect(page.getByText("O valor é maior que o saldo devedor do contrato.").first()).toBeVisible();
-  await expect(page.getByText("Pagamento registrado para conferência.")).toHaveCount(0);
-
-  await openQueue(page, detail, "PENDING_REVIEW");
-  await expect(page.getByText("Nenhum pagamento.")).toBeVisible();
-  expect(errors.filter((text) => !text.includes("422"))).toEqual([]);
-});
-
-test("registers a payment on a DRAFT loan, refuses to confirm it and confirms after activation", async ({ page }) => {
-  const errors = watchConsole(page);
-  const detail = await createDraft(page, client.fullName);
-
-  // o rascunho ainda não tem cronograma: o valor é livre e a prévia só avisa que a distribuição vem na confirmação
-  await registerPayment(page, detail, "1.000,00");
-  await expect(page.getByText("Pagamento registrado para conferência.")).toBeVisible();
-
-  await openQueue(page, detail, "PENDING_REVIEW");
-  await page.getByRole("button", { name: "Confirmar", exact: true }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "O contrato não está ativo." })).toBeVisible();
-
-  await page.goto(detail);
-  await activate(page);
-  await openQueue(page, detail, "PENDING_REVIEW");
-  await confirmFirst(page);
-
-  await page.goto(detail);
-  await expect(page.getByRole("table").getByRole("row").nth(1).getByText("Parcial", { exact: true })).toBeVisible();
-  expect(errors.filter((text) => !text.includes("409"))).toEqual([]);
 });

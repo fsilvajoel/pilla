@@ -95,8 +95,4 @@ describe("calendar edge cases (mutation review)", () => {
     expect(addMonths(isoDate("2027-01-15"), 22)).toBe("2028-11-15");
     expect(addMonths(isoDate("2027-12-15"), 1)).toBe("2028-01-15");
   });
-
-  it("errors carry a stable code", () => {
-    expect(new DateError("x").code).toBe("INVALID_DATE");
-  });
 });

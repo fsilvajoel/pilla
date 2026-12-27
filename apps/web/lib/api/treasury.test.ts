@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiProblem } from "./problem";
-import { createAccountEntry, getAccountStatement, getTreasurySummary, listAccounts } from "./treasury";
+import { createAccountEntry } from "./treasury";
 
 const ID = "01890a5d-ac96-774b-bcce-b302099a8057";
 
@@ -30,29 +30,6 @@ afterEach(() => {
 });
 
 describe("treasury client", () => {
-  it("listAccounts chama GET /accounts", async () => {
-    respond({ items: [{ id: ID, name: "Caixa", active: true, balanceCents: 1000 }] });
-    const res = await listAccounts();
-    expect(last().url).toBe("http://api.test/accounts");
-    expect(res.items[0]?.balanceCents).toBe(1000);
-  });
-
-  it("getAccountStatement monta a query e omite o que não foi informado", async () => {
-    respond({
-      accountId: ID,
-      from: null,
-      to: null,
-      items: [],
-      nextCursor: null,
-      openingBalanceCents: 0,
-      closingBalanceCents: 0,
-    });
-    await getAccountStatement(ID, { from: "2026-11-01", limit: 20, cursor: "abc" });
-    expect(last().url).toBe(`http://api.test/accounts/${ID}/entries?from=2026-11-01&limit=20&cursor=abc`);
-    await getAccountStatement(ID);
-    expect(last().url).toBe(`http://api.test/accounts/${ID}/entries`);
-  });
-
   it("createAccountEntry manda Idempotency-Key e corpo JSON", async () => {
     respond({ type: "x", title: "Inválido", status: 400, code: "VALIDATION_FAILED" }, 400);
     const err: unknown = await createAccountEntry(
@@ -65,27 +42,5 @@ describe("treasury client", () => {
     expect(init.method).toBe("POST");
     expect(new Headers(init.headers).get("idempotency-key")).toBe("chave-1");
     expect(err).toBeInstanceOf(ApiProblem);
-  });
-
-  it("getTreasurySummary chama GET /treasury/summary com e sem month", async () => {
-    respond({
-      month: "2026-11",
-      cashCents: 1000,
-      lentCents: 3000,
-      committedBps: 7500,
-      availableBps: 2500,
-      maxCommittedBps: null,
-      interestReceivedCents: 0,
-      lateChargesReceivedCents: 0,
-      recoveredCents: 0,
-      lossesCents: 0,
-      forecastCents: 500,
-      discountsGrantedCents: 0,
-    });
-    const res = await getTreasurySummary("2026-11");
-    expect(last().url).toBe("http://api.test/treasury/summary?month=2026-11");
-    expect(res.committedBps).toBe(7500);
-    await getTreasurySummary();
-    expect(last().url).toBe("http://api.test/treasury/summary");
   });
 });

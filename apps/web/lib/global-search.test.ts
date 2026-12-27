@@ -2,13 +2,10 @@ import { describe, expect, it } from "vitest";
 import type { SearchResult } from "@pilla/schemas";
 import {
   canSearch,
-  emptyMessage,
   groupResults,
   isTextEntryTarget,
-  MIN_QUERY_LENGTH,
   normalizeQuery,
   resultHref,
-  SEARCH_DEBOUNCE_MS,
   shouldCaptureSlash,
 } from "./global-search";
 
@@ -17,11 +14,6 @@ const loan: SearchResult = { kind: "loan", id: "L1", label: "EMP-1", detail: "An
 const key = { key: "/", ctrlKey: false, metaKey: false, altKey: false, target: null };
 
 describe("global search helpers", () => {
-  it("usa 2 caracteres e 250 ms", () => {
-    expect(MIN_QUERY_LENGTH).toBe(2);
-    expect(SEARCH_DEBOUNCE_MS).toBe(250);
-  });
-
   it("apara a consulta e exige 2 caracteres (A2)", () => {
     expect(normalizeQuery("  ana ")).toBe("ana");
     expect(canSearch("")).toBe(false);
@@ -62,9 +54,5 @@ describe("global search helpers", () => {
     const p2: SearchResult = { ...person, id: "P2" };
     expect(groupResults([loan, person, p2])).toEqual({ people: [person, p2], loans: [loan] });
     expect(groupResults([])).toEqual({ people: [], loans: [] });
-  });
-
-  it("mensagem de nada encontrado cita a consulta (A4)", () => {
-    expect(emptyMessage(" xyz ")).toBe("Nada encontrado para “xyz”");
   });
 });

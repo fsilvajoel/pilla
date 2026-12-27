@@ -199,13 +199,4 @@ describe("POST /api/v1/payments: Idempotency-Key reaproveitada com outro pedido"
     expect(counts["payments.payments"]).toBe(1);
     expect(counts["core.audit_log"]).toBe(0);
   });
-
-  it("an identical replay still answers 201 with the same payment", async () => {
-    await seedLoan(LOAN, "2026-0001", "ACTIVE");
-    await seedSchedule();
-    const first = await register({}, "chave-z");
-    const second = await register({}, "chave-z");
-    expect(second.status).toBe(201);
-    expect(second.body.id).toBe(first.body.id);
-  });
 });

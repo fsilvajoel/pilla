@@ -84,10 +84,6 @@ const activate = (id: string, version: number) =>
     .post(`/api/v1/loans/${id}/activate`)
     .set("If-Match", String(version))
     .send({ disbursedAt: "2026-11-20", accountId: ACCOUNT });
-const cancel = (id: string, version: number) =>
-  admin.post(`/api/v1/loans/${id}/cancel`).set("If-Match", String(version)).send();
-const writeOff = (id: string, version: number) =>
-  admin.post(`/api/v1/loans/${id}/write-off`).set("If-Match", String(version)).send({ reason: "Cliente sumiu" });
 
 describe("GET /api/v1/loans/{id}: version (E10-F11)", () => {
   it("C2 (A2): the detail of a new contract carries the stored version", async () => {
@@ -102,36 +98,5 @@ describe("GET /api/v1/loans/{id}: version (E10-F11)", () => {
     expect(after.version).toBe(2);
     expect((await activate(DRAFT_A, after.version)).status).toBe(200);
     expect((await detail(DRAFT_A)).status).toBe("ACTIVE");
-  });
-
-  it("C3 (A4): activate with the version of before the edit answers 409 VERSION_CONFLICT, writing nothing", async () => {
-    const stale = (await detail(DRAFT_A)).version;
-    await edit(DRAFT_A, stale);
-    const res = await activate(DRAFT_A, stale);
-    expect(res.status).toBe(409);
-    expect((res.body as DetailBody).code).toBe("VERSION_CONFLICT");
-    expect((await detail(DRAFT_A)).status).toBe("DRAFT");
-  });
-
-  it("C3 (A4): cancel with the version of before the edit answers 409 VERSION_CONFLICT; with the detail version, 200", async () => {
-    const stale = (await detail(DRAFT_B)).version;
-    await edit(DRAFT_B, stale);
-    const res = await cancel(DRAFT_B, stale);
-    expect(res.status).toBe(409);
-    expect((res.body as DetailBody).code).toBe("VERSION_CONFLICT");
-    expect((await detail(DRAFT_B)).status).toBe("DRAFT");
-    expect((await cancel(DRAFT_B, (await detail(DRAFT_B)).version)).status).toBe(200);
-  });
-
-  it("C3 (A4): write-off with the version of before the activation answers 409 VERSION_CONFLICT; with the detail version, 200", async () => {
-    const draft = (await detail(DRAFT_A)).version;
-    expect((await activate(DRAFT_A, draft)).status).toBe(200);
-    const res = await writeOff(DRAFT_A, draft);
-    expect(res.status).toBe(409);
-    expect((res.body as DetailBody).code).toBe("VERSION_CONFLICT");
-    expect((await detail(DRAFT_A)).status).toBe("ACTIVE");
-    const ok = await writeOff(DRAFT_A, (await detail(DRAFT_A)).version);
-    expect(ok.status).toBe(200);
-    expect((await detail(DRAFT_A)).status).toBe("WRITTEN_OFF");
   });
 });

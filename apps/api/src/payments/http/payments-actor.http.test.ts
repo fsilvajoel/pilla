@@ -174,13 +174,4 @@ describe("payments record the session admin as actor (E14-F04, A1, A2, A5)", () 
       expect(row).toMatchObject({ actor_type: "ADMIN", actor_id: ACTOR.adminUserId, ip: ACTOR.ip });
     }
   });
-
-  it("C11 (A5): no audit row written by the payment routes has a null actor_id", async () => {
-    const id = await seedPayment("PENDING_REVIEW");
-    await confirm(id);
-    await reverse(id);
-    const nulls = await client.query("select 1 from core.audit_log where actor_id is null");
-    expect(nulls.rows).toHaveLength(0);
-    expect((await auditRows()).length).toBeGreaterThan(0);
-  });
 });

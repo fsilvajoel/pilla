@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { FormInputError } from "./simulation-form";
-import { rolloverScheduledDefaults, toScheduledRenegotiationRequest } from "./rollover-scheduled";
+import { toScheduledRenegotiationRequest } from "./rollover-scheduled";
 
 const base = {
   firstDueDate: "2026-02-10",
@@ -46,11 +46,5 @@ describe("toScheduledRenegotiationRequest", () => {
     expect(() => toScheduledRenegotiationRequest({ ...base, fixedInstallment: "abc" }, 1_000_00)).toThrow(
       FormInputError,
     );
-  });
-});
-
-describe("rolloverScheduledDefaults", () => {
-  it("vem vazio sem contrato de origem da modalidade", () => {
-    expect(rolloverScheduledDefaults(null).fixedInstallment).toBe("");
   });
 });

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { createPerson, newApiContext, type E2ePerson } from "./support/people";
+import { toBrDate } from "./support/dates";
 
 // E10-T18: ciclo de vida do contrato com reforço programado contra a API e o Postgres reais.
 test.setTimeout(90_000); // o `next dev` compila cada rota na primeira visita
@@ -76,7 +77,7 @@ async function createScheduledPrepaymentDraft(
 }
 
 async function activate(page: Page, disbursedAt?: string): Promise<void> {
-  if (disbursedAt !== undefined) await page.getByLabel("Data do desembolso").fill(disbursedAt);
+  if (disbursedAt !== undefined) await page.getByLabel("Data do desembolso").fill(toBrDate(disbursedAt));
   await page.getByLabel("Conta de desembolso").selectOption({ label: "Conta principal" });
   await page.getByRole("button", { name: "Ativar", exact: true }).click();
   await expect(page.getByText(/· Ativo/)).toBeVisible();

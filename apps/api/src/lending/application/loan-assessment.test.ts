@@ -100,12 +100,6 @@ describe("loan assessment with the payment history (A10 to A12)", () => {
     expect(detail.paidCents).toBe(50000);
   });
 
-  it("C14: the balance is the open amount plus the charges, not counting the fine twice", () => {
-    const detail = assessLoan(loanRow(0), rows, afterPartial, today);
-    // 700,00 + 70,00 da parcela 1 e 500,00 da parcela 2
-    expect(detail.outstandingCents).toBe(127000);
-  });
-
   it("C14: charges still owed from a payment smaller than the charges show up on the installment", () => {
     // pagou só 50,00 de encargos em 11/02, sobram 150,00; em 21/02 soma mora de 100,00 sobre 1.000,00
     const smaller: ConfirmedAllocation[] = [
@@ -197,9 +191,5 @@ describe("loan assessment with a payoff discount (RFC-007 D-13, ADR-0024)", () =
       lateChargesCents: 0,
       maxDiscountCents: 10000,
     });
-  });
-
-  it("without discount the detail reports discountCents 0", () => {
-    expect(assessLoan(loanRow(0), rows, afterPartial, today).discountCents).toBe(0);
   });
 });

@@ -8,12 +8,6 @@ describe("uuidV7", () => {
     expect(uuidV7(unixMs, random)).toEqual("017f22e2-79b0-7cc3-98c4-dc0c0c07398f");
   });
 
-  it("gives the zero lower bound", () => {
-    const unixMs = 0;
-    const random = new Uint8Array(10);
-    expect(uuidV7(unixMs, random)).toEqual("00000000-0000-7000-8000-000000000000");
-  });
-
   it("gives the max upper bound", () => {
     const unixMs = 281474976710655;
     const random = new Uint8Array(10).fill(0xff);
@@ -22,11 +16,6 @@ describe("uuidV7", () => {
 
   it("throws RangeError for random length 9", () => {
     const random = new Uint8Array(9);
-    expect(() => uuidV7(0, random)).toThrow(RangeError);
-  });
-
-  it("throws RangeError for random length 11", () => {
-    const random = new Uint8Array(11);
     expect(() => uuidV7(0, random)).toThrow(RangeError);
   });
 

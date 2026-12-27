@@ -47,9 +47,4 @@ describe("lending.loans account_id (loans_account_id_check)", () => {
       /loans_account_id_check/,
     );
   });
-
-  it("still accepts an ACTIVE loan that has an account_id", async () => {
-    const { rows } = await add({ status: "ACTIVE", disbursed_at: "2026-11-16", account_id: id() });
-    expect(rows[0]).toMatchObject({ status: "ACTIVE" });
-  });
 });

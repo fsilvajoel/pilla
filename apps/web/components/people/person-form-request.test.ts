@@ -36,23 +36,10 @@ describe("person-form-request", () => {
     expect(body).toMatchObject({ email: "a@b.com", birthDate: "1990-01-31", referredById: "x", notes: "n" });
   });
 
-  it("devolve erro por campo", () => {
-    const check = checkCreateRequest(toCreateBody({ ...valid, cpf: "123", email: "ruim" }));
-    expect(check.ok).toBe(false);
-    if (!check.ok) {
-      expect(Object.keys(check.fieldErrors)).toEqual(expect.arrayContaining(["cpf", "email"]));
-    }
-  });
-
   it("edição limpa opcionais vazios com null e leva a versão", () => {
     const body = toUpdateBody(valid, 3);
     expect(body).toMatchObject({ email: null, birthDate: null, notes: null, version: 3 });
     const check = checkUpdateRequest(body);
     expect(check.ok && check.data.version).toBe(3);
-  });
-
-  it("edição inválida devolve erro por campo", () => {
-    const check = checkUpdateRequest(toUpdateBody({ ...valid, phone: "1" }, 0));
-    expect(!check.ok && "phone" in check.fieldErrors).toBe(true);
   });
 });

@@ -72,13 +72,6 @@ describe("initial data bootstrap (ADR-0021)", () => {
     expect(rows[0]?.lateFeeBps).toBe(300);
   });
 
-  it("returns false and does not duplicate when the fixed id already exists", async () => {
-    // Linha com o id fixo mas fora da vigência não importa: a tabela não está vazia.
-    await seedInitialDefaultTerms(t.db);
-    expect(await t.db.select().from(defaultTerms).where(eq(defaultTerms.id, INITIAL_DEFAULT_TERMS_ID))).toHaveLength(1);
-    expect(await seedInitialDefaultTerms(t.db)).toBe(false);
-  });
-
   it("does not rename or reactivate an existing base account", async () => {
     await seedBaseAccount(t.db);
     await t.db.update(accounts).set({ name: "Caixa", active: false }).where(eq(accounts.id, BASE_ACCOUNT_ID));

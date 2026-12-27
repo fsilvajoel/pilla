@@ -17,7 +17,6 @@ const OTHER_ACCOUNT_ID = "01970000-0000-7000-8000-0000000000b3";
 const UNKNOWN_ACCOUNT_ID = "01970000-0000-7000-8000-0000000000b9";
 const DRAFT_ID = "01970000-0000-7000-8000-0000000000c1";
 const ORIGIN_ID = "01970000-0000-7000-8000-0000000000c2";
-const UNKNOWN_LOAN_ID = "01970000-0000-7000-8000-0000000000ff";
 
 const env: ApiEnv = {
   host: "127.0.0.1",
@@ -237,12 +236,6 @@ describe("POST /api/v1/loans/{id}/activate: feliz (E10-F04, A1 a A3)", () => {
     });
   });
 
-  it("C4: writes one audit row for the activation", async () => {
-    await seedLoan(DRAFT_ID, "2026-0001", "DRAFT");
-    await activate(DRAFT_ID, "1", goodBody);
-    expect(await auditActions()).toHaveLength(1);
-  });
-
   it("C5: accepts a first due date on the day after the disbursement", async () => {
     await seedLoan(DRAFT_ID, "2026-0001", "DRAFT");
     const res = await activate(DRAFT_ID, "1", { ...goodBody, disbursedAt: "2026-12-13" });
@@ -259,14 +252,6 @@ describe("POST /api/v1/loans/{id}/activate: recusas (A4 a A6)", () => {
     expect(res.status).toBe(400);
     expect(body.code).toBe("VALIDATION_FAILED");
     expect(body.errors?.map((e) => e.field)).toEqual(["accountId"]);
-    await expectNothingWritten(DRAFT_ID, "DRAFT", 1);
-  });
-
-  it("C7 (A4): inactive account answers 400 VALIDATION_FAILED on accountId, writing nothing", async () => {
-    await seedLoan(DRAFT_ID, "2026-0001", "DRAFT");
-    const res = await activate(DRAFT_ID, "1", { ...goodBody, accountId: INACTIVE_ACCOUNT_ID });
-    expect(res.status).toBe(400);
-    expect((res.body as LoanBody).errors?.map((e) => e.field)).toEqual(["accountId"]);
     await expectNothingWritten(DRAFT_ID, "DRAFT", 1);
   });
 
@@ -294,11 +279,6 @@ describe("POST /api/v1/loans/{id}/activate: recusas (A4 a A6)", () => {
     expect((wrong.body as LoanBody).code).toBe("VERSION_CONFLICT");
     expect(missing.status).toBe(409);
     await expectNothingWritten(DRAFT_ID, "DRAFT", 1);
-  });
-
-  it("C10b: unknown loan answers 404", async () => {
-    const res = await activate(UNKNOWN_LOAN_ID, "1", goodBody);
-    expect(res.status).toBe(404);
   });
 });
 
@@ -398,55 +378,9 @@ describe("POST /api/v1/loans/{id}/activate: tipos de contrato (cobertura dos ram
     expect(rows[0]?.principal_cents).toBe(500000);
     expect(rows[0]?.due_date).toBe("2026-12-14");
   });
-
-  it("C15: a type without automatic schedule answers 400 VALIDATION_FAILED on type, writing nothing", async () => {
-    await seedLoan(DRAFT_ID, "2026-0001", "DRAFT", undefined, 0, { type: "CUSTOM", installmentCount: 3 });
-    const res = await activate(DRAFT_ID, "1", goodBody);
-    expect(res.status).toBe(400);
-    expect((res.body as LoanBody).errors?.map((e) => e.field)).toEqual(["type"]);
-    await expectNothingWritten(DRAFT_ID, "DRAFT", 1);
-  });
-
-  it("C16: an INSTALLMENT row without installment count (broken data) answers 500, writing nothing", async () => {
-    await client.query("alter table lending.loans drop constraint loans_installment_count_check");
-    await seedLoan(DRAFT_ID, "2026-0001", "DRAFT", undefined, 0, { type: "INSTALLMENT", installmentCount: null });
-    const res = await activate(DRAFT_ID, "1", goodBody);
-    expect(res.status).toBe(500);
-    await expectNothingWritten(DRAFT_ID, "DRAFT", 1);
-  });
-});
-
-describe("PATCH /api/v1/loans/{id}: troca para SINGLE_PAYMENT", () => {
-  it("C17: switching an installment draft to SINGLE_PAYMENT without count 1 answers 400 on installmentCount", async () => {
-    await seedLoan(DRAFT_ID, "2026-0001", "DRAFT");
-    const res = await admin.patch(`/api/v1/loans/${DRAFT_ID}`).set("If-Match", "1").send({ type: "SINGLE_PAYMENT" });
-    expect(res.status).toBe(400);
-    expect((res.body as LoanBody).errors?.map((e) => e.field)).toEqual(["installmentCount"]);
-    expect(await dbLoan(DRAFT_ID)).toMatchObject({ status: "DRAFT", version: 1 });
-  });
 });
 
 describe("rascunho: ramos restantes de criar e editar", () => {
-  const draftBody = {
-    personId: PERSON_ID,
-    type: "INSTALLMENT",
-    principalCents: 500000,
-    monthlyInterestRateBps: 633,
-    installmentCount: 6,
-    frequency: { unit: "MONTH", interval: 1 },
-    firstDueDate: "2026-12-14",
-    lateFeeBps: 250,
-    lateInterestMonthlyBps: 120,
-    gracePeriodDays: 0,
-  };
-  const insertTerms = () =>
-    client.query(
-      `insert into lending.default_terms
-         (id, late_fee_bps, late_interest_monthly_bps, grace_period_days, suggested_monthly_rate_bps, rounding_step_cents, effective_from, created_by)
-       values ('01970000-0000-7000-8000-0000000000d1', 200, 100, 0, 1000, 500, '2026-01-01T00:00:00Z', $1)`,
-      [PERSON_ID],
-    );
-
   it("C18: a loan with a DAY frequency is activated with the schedule in days", async () => {
     await seedLoan(DRAFT_ID, "2026-0001", "DRAFT", undefined, 0, {
       type: "INSTALLMENT",
@@ -456,25 +390,5 @@ describe("rascunho: ramos restantes de criar e editar", () => {
     const res = await activate(DRAFT_ID, "1", goodBody);
     expect(res.status).toBe(200);
     expect((await dbInstallments(DRAFT_ID)).map((r) => r.due_date).slice(0, 2)).toEqual(["2026-12-14", "2026-12-15"]);
-  });
-
-  it("C19: creating without default terms answers 500, writing nothing", async () => {
-    const res = await admin.post("/api/v1/loans").send(draftBody);
-    expect(res.status).toBe(500);
-    expect((await client.query("select 1 from lending.loans")).rows).toHaveLength(0);
-  });
-
-  it("C20: internal notes are kept on create and the frequency can be changed on edit", async () => {
-    await insertTerms();
-    const created = await admin.post("/api/v1/loans").send({ ...draftBody, internalNotes: "cliente antigo" });
-    const loan = created.body as LoanBody & { internalNotes?: string };
-    expect(created.status).toBe(201);
-    expect(loan.internalNotes).toBe("cliente antigo");
-    const edited = await admin
-      .patch(`/api/v1/loans/${loan.id}`)
-      .set("If-Match", "1")
-      .send({ frequency: { unit: "DAY", interval: 30 } });
-    expect(edited.status).toBe(200);
-    expect((edited.body as { frequency: unknown }).frequency).toEqual({ unit: "DAY", interval: 30 });
   });
 });

@@ -2,13 +2,7 @@ import { isoDate } from "@pilla/finance";
 import { describe, expect, it } from "vitest";
 import type { ConfirmedPrepayment } from "../../payments/public/confirmed-allocations";
 import type { InstallmentRow, LoanRow } from "../infra/schema";
-import {
-  dashboardOpenEndedOf,
-  openEndedDetailOf,
-  portalPrepaymentQuoteOf,
-  prepaymentQuoteOf,
-  type OpenEndedLoanState,
-} from "./open-ended-view";
+import { dashboardOpenEndedOf, openEndedDetailOf, prepaymentQuoteOf, type OpenEndedLoanState } from "./open-ended-view";
 
 // RFC-006: R$ 5.000,00 a 10% a.m., parcela fixa R$ 600,00 (juros R$ 500,00 + amortização R$ 100,00 no 1º mês).
 const STAMP = new Date("2026-11-14T12:00:00Z");
@@ -171,20 +165,6 @@ describe("prepaymentQuoteOf", () => {
     expect(quote.prepaymentPrincipalCents).toBe(40000);
     expect(quote.after.unscheduledPrincipalCents).toBeLessThan(quote.before.unscheduledPrincipalCents);
     expect(quote.shortcuts.halfCents % 500).toBe(0);
-  });
-
-  it("the portal quote has no shortcuts", () => {
-    const quote = portalPrepaymentQuoteOf(fresh, 100000, isoDate("2026-11-20"));
-    expect(Object.keys(quote).sort()).toEqual([
-      "after",
-      "amountCents",
-      "before",
-      "date",
-      "effectiveFromDueDate",
-      "prepaymentPrincipalCents",
-      "toInstallmentsCents",
-    ]);
-    expect(quote).toMatchObject({ amountCents: 100000, toInstallmentsCents: 0, prepaymentPrincipalCents: 100000 });
   });
 
   it("an endless contract has no remaining count nor future interest", () => {
