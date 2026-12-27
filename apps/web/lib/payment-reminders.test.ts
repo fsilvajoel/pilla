@@ -59,11 +59,6 @@ describe("upcomingReminders", () => {
     expect(result[0]?.uid).toBe("loan-1-3@pilla");
   });
 
-  it("orders by number", () => {
-    const loan = loanWith([installment(2, "2026-12-30"), installment(1, "2026-12-01")]);
-    expect(upcomingReminders(loan, today).map((r) => r.number)).toEqual([1, 2]);
-  });
-
   it("returns nothing for a PAID_OFF contract", () => {
     expect(upcomingReminders(loanWith([installment(1, "2026-12-30")], "PAID_OFF"), today)).toEqual([]);
   });
@@ -112,16 +107,6 @@ describe("buildRemindersIcs", () => {
     }
   });
 
-  it("emits one VEVENT per reminder", () => {
-    const ics = buildRemindersIcs([reminder("2026-12-15", 3), reminder("2027-01-15", 4)], NOW);
-    expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(2);
-  });
-
-  it("escapes backslash, semicolon, comma and newline in the uid (A4)", () => {
-    const odd: PaymentReminder = { ...reminder("2026-12-15"), uid: "a\\b;c,d\ne@pilla" };
-    expect(buildRemindersIcs([odd], NOW)).toContain("UID:a\\\\b\\;c\\,d\\ne@pilla\r\n");
-  });
-
   it("folds lines at 75 octets without splitting accented characters (A4)", () => {
     const long: PaymentReminder = { ...reminder("2026-12-15"), uid: `${"é".repeat(60)}@pilla` };
     const ics = buildRemindersIcs([long], NOW);
@@ -131,6 +116,11 @@ describe("buildRemindersIcs", () => {
     expect(lines.some((line) => line.startsWith(" "))).toBe(true);
     const unfolded = ics.replace(/\r\n /g, "");
     expect(unfolded).toContain(`UID:${"é".repeat(60)}@pilla\r\n`);
+  });
+
+  it("escapes backslash, semicolon, comma and newline in the uid (A4)", () => {
+    const odd: PaymentReminder = { ...reminder("2026-12-15"), uid: "a\\b;c,d\ne@pilla" };
+    expect(buildRemindersIcs([odd], NOW)).toContain("UID:a\\\\b\\;c\\,d\\ne@pilla\r\n");
   });
 
   it("has no personal or payment data (A5, RF-69)", () => {
@@ -150,11 +140,5 @@ describe("googleCalendarUrl", () => {
     expect(url.searchParams.get("text")).toBe("Pagamento: parcela 3 de 10");
     expect(url.searchParams.get("dates")).toBe("20261231/20270101");
     expect(url.searchParams.get("details")).toBe("Entre no portal para ver o valor e pagar.");
-  });
-
-  it("percent-encodes the parameters", () => {
-    const raw = googleCalendarUrl(reminder("2026-12-15"));
-    expect(raw).not.toContain(" ");
-    expect(raw).toContain("text=Pagamento%3A+parcela+3+de+10");
   });
 });

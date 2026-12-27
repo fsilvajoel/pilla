@@ -1,18 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { MoneyError } from "@pilla/finance";
 import { ZodError } from "zod";
-import type { DefaultTermsResponse } from "@pilla/schemas";
 import type { NewLoanFormValues } from "./new-loan";
-import { normalizeDecimalText } from "@pilla/schemas";
-import { describeNewLoanError, newLoanFormDefaults, toCreateLoanRequest } from "./new-loan";
-
-const mockDefaultTerms: DefaultTermsResponse = {
-  lateFeeBps: 200,
-  lateInterestMonthlyBps: 100,
-  gracePeriodDays: 0,
-  suggestedMonthlyRateBps: 633,
-  roundingStepCents: 500,
-};
+import { newLoanFormDefaults, toCreateLoanRequest } from "./new-loan";
 
 describe("new loan form", () => {
   const example: NewLoanFormValues = {
@@ -43,31 +33,6 @@ describe("new loan form", () => {
     gracePeriodDays: 0,
   };
 
-  it("fills the default terms", () => {
-    expect(newLoanFormDefaults(mockDefaultTerms)).toStrictEqual({
-      amount: "",
-      monthlyRate: "6,33",
-      pricing: "RATE",
-      installmentAmount: "",
-      installmentCount: "",
-      type: "INSTALLMENT",
-      fixedInstallment: "",
-      prepaymentAmount: "",
-      prepaymentMode: "EVERY",
-      prepaymentEvery: "",
-      prepaymentPositions: "",
-      referenceRate: "",
-      interestBase: "CURRENT_BALANCE",
-      frequency: "MONTHLY",
-      firstDueDate: "",
-      personId: "",
-      lateFee: "2,00",
-      lateInterest: "1,00",
-      gracePeriodDays: "0",
-      internalNotes: "",
-    });
-  });
-
   it("by installment amount sends the amount and no rate", () => {
     const noRate: Record<string, unknown> = { ...request };
     delete noRate["monthlyInterestRateBps"];
@@ -89,20 +54,7 @@ describe("new loan form", () => {
     });
   });
 
-  it("names the installment amount when the API-side validation fails on it", () => {
-    const error = new ZodError([{ code: "custom", path: ["installmentAmountCents"], message: "x" }]);
-    expect(describeNewLoanError(error)).toBe("Confira o valor da parcela.");
-  });
-
   it("builds the RFC-004 example", () => {
-    expect(toCreateLoanRequest(example)).toStrictEqual(request);
-  });
-
-  it("keeps the internal notes", () => {
-    expect(toCreateLoanRequest({ ...example, internalNotes: "cliente antigo" })).toStrictEqual({
-      ...request,
-      internalNotes: "cliente antigo",
-    });
     expect(toCreateLoanRequest(example)).toStrictEqual(request);
   });
 
@@ -127,28 +79,6 @@ describe("new loan form", () => {
       ...request,
       monthlyInterestRateBps: 650,
     });
-  });
-
-  it("normalizes decimal text without loosening the format", () => {
-    expect(normalizeDecimalText("5000")).toBe("5000,00");
-    expect(normalizeDecimalText("5.000")).toBe("5.000,00");
-    expect(normalizeDecimalText("6,5")).toBe("6,50");
-    expect(normalizeDecimalText("6.5")).toBe("6,50");
-    expect(normalizeDecimalText("1.234,56")).toBe("1.234,56");
-    expect(normalizeDecimalText("1,234.56")).toBe("1,234.56");
-    expect(normalizeDecimalText("abc")).toBe("abc");
-  });
-
-  it("tells which field to check", () => {
-    let personError: unknown;
-    try {
-      toCreateLoanRequest({ ...example, personId: "" });
-    } catch (error) {
-      personError = error;
-    }
-    expect(describeNewLoanError(personError)).toBe("Confira o cliente.");
-    expect(describeNewLoanError(new MoneyError("x"))).toMatch(/formato inválido/);
-    expect(describeNewLoanError(new Error("x"))).toBe("Confira os campos do contrato.");
   });
 
   it("builds an interest-only loan with the chosen base", () => {

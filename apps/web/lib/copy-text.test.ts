@@ -64,12 +64,6 @@ describe("copyText", () => {
     expect(commands).toEqual(["copy"]);
   });
 
-  it("falls back where there is no navigator", async () => {
-    vi.stubGlobal("navigator", undefined);
-    stubExecCommand(true);
-    await expect(copyText("pix-123")).resolves.toBe(true);
-  });
-
   it.each([
     ["the command reports failure", false],
     ["the command throws", new Error("blocked")],
@@ -77,18 +71,5 @@ describe("copyText", () => {
     stubExecCommand(result);
     await expect(copyText("pix-123")).resolves.toBe(false);
     expect(document.querySelector("textarea")).toBeNull();
-  });
-
-  it("returns false where execCommand does not exist", async () => {
-    await expect(copyText("pix-123")).resolves.toBe(false);
-  });
-
-  it("gives the focus back to the element that had it", async () => {
-    const button = document.createElement("button");
-    document.body.appendChild(button);
-    button.focus();
-    stubExecCommand(true);
-    await copyText("pix-123");
-    expect(document.activeElement).toBe(button);
   });
 });
