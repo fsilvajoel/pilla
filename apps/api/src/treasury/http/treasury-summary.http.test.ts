@@ -250,14 +250,14 @@ describe("GET /api/v1/treasury/summary (E12-F04, D7)", () => {
     expect((await summary("2026-12")).discountsGrantedCents).toBe(0);
   });
 
-  it("C4 (A4): reversing the payment undoes it in the month of the reversal", async () => {
+  it("C4 (A4): reversing the payment undoes it in the month of the original payment, not of the reversal", async () => {
     await seedCapital(CAPITAL_ENTRY, CAPITAL, "CAPITAL_IN");
     await activate();
     await pay("2026-12-05", INSTALLMENT + FIRST_LATE_FEE);
     vi.setSystemTime(new Date("2027-01-05T15:00:00Z"));
     admin = await signIn();
     await reverse();
-    // O estorno é lançado em 2027-01-05: janeiro recebe os componentes negativos, dezembro fica como estava.
+    // O estorno é lançado em 2027-01-05, mas desfaz o pagamento de 2026-12-05: janeiro não recebe nada negativo.
     // Previsão de janeiro: parcela 3 (vence 2027-01-30), 1.150.000; as parcelas 1 e 2 vencem fora do mês.
     expect(await summary()).toEqual({
       ...EMPTY,
@@ -266,13 +266,11 @@ describe("GET /api/v1/treasury/summary (E12-F04, D7)", () => {
       lentCents: 3000000,
       committedBps: 3000,
       availableBps: 7000,
-      interestReceivedCents: -150000,
-      lateChargesReceivedCents: -FIRST_LATE_FEE,
       forecastCents: INSTALLMENT,
     });
     const december = await summary("2026-12");
-    expect(december.interestReceivedCents).toBe(150000);
-    expect(december.lateChargesReceivedCents).toBe(FIRST_LATE_FEE);
+    expect(december.interestReceivedCents).toBe(0);
+    expect(december.lateChargesReceivedCents).toBe(0);
     expect(december.cashCents).toBe(7000000);
   });
 

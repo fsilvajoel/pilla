@@ -8,14 +8,6 @@ import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/componen
 import { ledgerComponentLabel, ledgerEntryTypeLabel } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 
-/** Extrato é do mais antigo ao mais novo: pega os `count` últimos, o mais novo primeiro. */
-export function latestEntries(
-  entries: readonly AccountStatementEntry[],
-  count: number,
-): readonly AccountStatementEntry[] {
-  return entries.slice(-count).reverse();
-}
-
 function EntryIcon({ entry }: { readonly entry: AccountStatementEntry }): ReactElement {
   const Icon =
     entry.type === "REVERSAL" || entry.type === "ADJUSTMENT" ? Repeat : entry.amountCents < 0 ? ArrowDown : ArrowUp;

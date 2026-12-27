@@ -1,23 +1,21 @@
 import { isoDateSchema } from "@pilla/schemas";
 import type { ReactElement } from "react";
-import Link from "next/link";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
-import { Button } from "@/components/ui/button";
 import { EntryDialog } from "@/components/treasury/entry-dialog";
 import { StatementFilters } from "@/components/treasury/statement-filters";
-import { StatementTable } from "@/components/treasury/statement-table";
+import { StatementList } from "@/components/treasury/statement-list";
 import { SummaryCards } from "@/components/treasury/summary-cards";
 import { formatMoney } from "@/components/treasury/treasury-format";
 import { formatDateBr } from "@/components/loans/loan-actions";
 import { getAccountStatement, getTreasurySummary, listAccounts, type AccountStatementParams } from "@/lib/api/treasury";
 import { todayInBrt } from "@/lib/today";
-import { createEntryAction } from "./actions";
+import { createEntryAction, loadMoreStatementAction } from "./actions";
+import { STATEMENT_PAGE_SIZE } from "@/components/treasury/statement-pages";
 
 type PageProps = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
-const PAGE_SIZE = 20;
 
 function first(value: string | string[] | undefined): string {
   const single = Array.isArray(value) ? value[0] : value;
@@ -35,7 +33,6 @@ export default async function CaixaPage({ searchParams }: PageProps): Promise<Re
   const month = MONTH.test(rawMonth) && rawMonth >= "2000-01" ? rawMonth : undefined;
   const from = validDate(first(raw.from));
   const to = validDate(first(raw.to));
-  const cursor = first(raw.cursor);
   const rangeError = from !== "" && to !== "" && from > to ? "A data inicial não pode ser depois da final." : undefined;
 
   const summary = await getTreasurySummary(month);
@@ -50,18 +47,12 @@ export default async function CaixaPage({ searchParams }: PageProps): Promise<Re
     );
   }
 
-  const params: AccountStatementParams = { limit: PAGE_SIZE };
+  const params: AccountStatementParams = { limit: STATEMENT_PAGE_SIZE };
   if (rangeError === undefined) {
     if (from !== "") params.from = from;
     if (to !== "") params.to = to;
   }
-  if (cursor !== "") params.cursor = cursor;
   const statement = await getAccountStatement(account.id, params);
-
-  const next = new URLSearchParams({ month: summary.month });
-  if (from !== "") next.set("from", from);
-  if (to !== "") next.set("to", to);
-  if (statement.nextCursor !== null) next.set("cursor", statement.nextCursor);
 
   return (
     <div className="flex flex-col gap-6">
@@ -81,14 +72,15 @@ export default async function CaixaPage({ searchParams }: PageProps): Promise<Re
           Saldo inicial: {formatMoney(statement.openingBalanceCents)}. Saldo final:{" "}
           {formatMoney(statement.closingBalanceCents)}.
         </p>
-        <StatementTable entries={statement.items} />
-        {statement.nextCursor !== null && (
-          <div className="flex justify-center">
-            <Button variant="outline" asChild>
-              <Link href={`/caixa?${next.toString()}`}>Carregar mais</Link>
-            </Button>
-          </div>
-        )}
+        <StatementList
+          key={`${rangeError === undefined ? from : ""}|${rangeError === undefined ? to : ""}|${statement.items[0]?.id ?? ""}|${statement.nextCursor ?? ""}|${String(statement.closingBalanceCents)}`}
+          initialEntries={statement.items}
+          initialCursor={statement.nextCursor}
+          accountId={account.id}
+          from={rangeError === undefined ? from : ""}
+          to={rangeError === undefined ? to : ""}
+          loadMore={loadMoreStatementAction}
+        />
       </section>
     </div>
   );
