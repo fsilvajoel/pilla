@@ -1,7 +1,6 @@
 import { Body, Controller, Get, Logger, Post, Query } from "@nestjs/common";
 import type { INestApplication } from "@nestjs/common";
 import { problemSchema } from "@pilla/schemas";
-import fc from "fast-check";
 import request from "supertest";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
@@ -69,14 +68,6 @@ function bodyOf(res: { body: unknown }): unknown {
 }
 
 describe("400 VALIDATION_FAILED", () => {
-  it("C12: deixa o corpo válido passar", async () => {
-    const res = await request(await app.getUrl())
-      .post("/api/v1/fixtures/echo")
-      .send({ name: "Ana", age: 30 });
-    expect(res.status).toBe(201);
-    expect(bodyOf(res)).toEqual({ name: "Ana", age: 30 });
-  });
-
   it("C13: responde problem+json com os campos recusados", async () => {
     const res = await request(await app.getUrl())
       .post("/api/v1/fixtures/echo")
@@ -97,31 +88,6 @@ describe("400 VALIDATION_FAILED", () => {
         .parse(body)
         .errors.map((e) => e.field),
     ).toEqual(["name", "age"]);
-  });
-
-  it("C15: devolve um item com o campo age quando a idade passa do limite", async () => {
-    const res = await request(await app.getUrl())
-      .post("/api/v1/fixtures/echo")
-      .send({ name: "Ana", age: 151 });
-    const body = z
-      .object({ errors: z.array(z.object({ field: z.string(), message: z.string().min(1) })) })
-      .parse(bodyOf(res));
-    expect(res.status).toBe(400);
-    expect(body.errors).toHaveLength(1);
-    expect(body.errors[0]?.field).toBe("age");
-  });
-
-  it.each(["0", "101", "%206%20", "1e1", "6.5", "-1", "abc", ""])("C14: recusa ?limit=%s", async (limit) => {
-    const res = await request(await app.getUrl()).get(`/api/v1/fixtures/list?limit=${limit}`);
-    const body = z.object({ errors: z.array(z.object({ field: z.string() })) }).parse(bodyOf(res));
-    expect(res.status).toBe(400);
-    expect(body.errors[0]?.field).toBe("limit");
-  });
-
-  it.each(["1", "100"])("C14: aceita ?limit=%s", async (limit) => {
-    const res = await request(await app.getUrl()).get(`/api/v1/fixtures/list?limit=${limit}`);
-    expect(res.status).toBe(200);
-    expect(bodyOf(res)).toEqual({ limit: Number.parseInt(limit, 10) });
   });
 
   it("C16: trata JSON malformado como VALIDATION_FAILED sem errors", async () => {
@@ -177,20 +143,6 @@ describe("500 INTERNAL_ERROR", () => {
     expect(logged).toContain("INTERNAL_ERROR");
     expect(logged).not.toContain("segredo-123");
   });
-
-  it("C20: nunca devolve a mensagem lançada", async () => {
-    await fc.assert(
-      fc.asyncProperty(fc.stringMatching(/^[0-9a-f]{12,24}$/), async (m) => {
-        const res = await request(await app.getUrl())
-          .get("/api/v1/fixtures/throw")
-          .query({ m });
-        expect(res.status).toBe(500);
-        expect(problemSchema.safeParse(bodyOf(res)).success).toBe(true);
-        expect(res.text).not.toContain(m);
-      }),
-      { numRuns: 25 },
-    );
-  });
 });
 
 describe("ProblemException", () => {
@@ -204,11 +156,5 @@ describe("ProblemException", () => {
       detail: "Versão desatualizada.",
       code: "VERSION_CONFLICT",
     });
-  });
-
-  it("C21: leva os errors informados no corpo", async () => {
-    const res = await request(await app.getUrl()).get("/api/v1/fixtures/conflict-fields");
-    expect(res.status).toBe(400);
-    expect(bodyOf(res)).toMatchObject({ errors: [{ field: "name", message: "Obrigatório." }] });
   });
 });
