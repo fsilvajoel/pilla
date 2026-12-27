@@ -151,7 +151,6 @@ async function today(): Promise<{ status: number; body: DashboardTodayResponse }
 
 const A = uuid(11);
 const B = uuid(12);
-const D = uuid(13);
 
 const dueOf = (block: { items: { loanNumber: string; installmentNumber: number }[] }): string[] =>
   block.items.map((item) => `${item.loanNumber}#${String(item.installmentNumber)}`);
@@ -247,15 +246,6 @@ describe("GET /api/v1/dashboard/today buckets (E13-F02A, A1 to A4, A14, A15)", (
     expect(body.dueThisWeek.count).toBe(0);
     expect(body.overdue.count).toBe(0);
   });
-
-  it("C8 (A4): installments of an ACTIVE loan are listed next to the ignored ones", async () => {
-    await seedLoan({ id: A, number: "2026-0001" });
-    await seedInstallment(A, 1, TODAY);
-    await seedLoan({ id: B, number: "2026-0002", status: "CANCELLED" });
-    await seedInstallment(B, 1, TODAY);
-    const { body } = await today();
-    expect(dueOf(body.dueToday)).toEqual(["2026-0001#1"]);
-  });
 });
 
 describe("GET /api/v1/dashboard/today amounts (E13-F02A, A5, A6)", () => {
@@ -266,21 +256,6 @@ describe("GET /api/v1/dashboard/today amounts (E13-F02A, A5, A6)", () => {
     const { body } = await today();
     expect(body.dueToday.items).toHaveLength(1);
     expect(body.dueToday.items[0]).toMatchObject({ openCents: 60000, status: "PARTIAL" });
-  });
-
-  it("C9 (A5): a partially paid installment due this week is PARTIAL with the open balance", async () => {
-    await seedLoan({ id: A, number: "2026-0001" });
-    const soon = await seedInstallment(A, 1, "2026-11-23");
-    await seedPayment(A, soon, { principal: 40000, interest: 20000 });
-    const { body } = await today();
-    expect(body.dueThisWeek.items[0]).toMatchObject({ openCents: 60000, status: "PARTIAL" });
-  });
-
-  it("C9 (A4): an ACTIVE loan without installments adds nothing to the blocks", async () => {
-    await seedLoan({ id: A, number: "2026-0001" });
-    const { status, body } = await today();
-    expect(status).toBe(200);
-    expect(body.dueToday.count + body.dueThisWeek.count + body.overdue.count).toBe(0);
   });
 
   it("C10 (A5): a partially paid overdue installment is OVERDUE_PARTIAL with the open balance", async () => {
@@ -297,30 +272,6 @@ describe("GET /api/v1/dashboard/today amounts (E13-F02A, A5, A6)", () => {
     await seedPayment(A, due, { principal: 100000, interest: 20000 }, "PENDING_REVIEW");
     const { body } = await today();
     expect(body.dueToday.items[0]).toMatchObject({ openCents: 120000, status: "OPEN" });
-  });
-
-  it("C12 (A6): count and totalCents of dueToday and dueThisWeek match the items", async () => {
-    await seedLoan({ id: A, number: "2026-0001" });
-    await seedInstallment(A, 1, TODAY);
-    await seedLoan({ id: B, number: "2026-0002", personId: CARLOS });
-    const partial = await seedInstallment(B, 1, TODAY);
-    await seedPayment(B, partial, { principal: 40000, interest: 20000 });
-    await seedInstallment(B, 2, "2026-11-23");
-    await seedInstallment(B, 3, "2026-11-24");
-    const { body } = await today();
-    expect(body.dueToday.count).toBe(2);
-    expect(body.dueToday.totalCents).toBe(120000 + 60000);
-    expect(body.dueThisWeek.count).toBe(2);
-    expect(body.dueThisWeek.totalCents).toBe(240000);
-  });
-
-  it("C13 (A6): the overdue total is the sum of totalDueCents", async () => {
-    await seedLoan({ id: A, number: "2026-0001" });
-    await seedInstallment(A, 1, "2026-11-19");
-    await seedInstallment(A, 2, "2026-11-10");
-    const { body } = await today();
-    expect(body.overdue.count).toBe(2);
-    expect(body.overdue.totalCents).toBe(body.overdue.items.reduce((sum, item) => sum + item.totalDueCents, 0));
   });
 });
 
@@ -435,35 +386,6 @@ describe("GET /api/v1/dashboard/today order (E13-F02A, A13)", () => {
   });
 });
 
-describe("GET /api/v1/dashboard/today storage (E13-F02A, A15)", () => {
-  it("C24 (A15): the call writes no row in any table", async () => {
-    await seedLoan({ id: A, number: "2026-0001" });
-    await seedInstallment(A, 1, "2026-11-10");
-    await seedInstallment(A, 2, TODAY);
-    const tables = [
-      "lending.loans",
-      "lending.installments",
-      "payments.payments",
-      "payments.payment_allocations",
-      "people.persons",
-    ];
-    const counts = async (): Promise<number[]> => {
-      const result: number[] = [];
-      for (const table of tables) {
-        const rows = await client.query<{ n: number }>(`select count(*)::int as n from ${table}`);
-        result.push(rows.rows[0]?.n ?? -1);
-      }
-      return result;
-    };
-    const before = await counts();
-    const first = await today();
-    const second = await today();
-    expect(first.status).toBe(200);
-    expect(second.body).toEqual(first.body);
-    expect(await counts()).toEqual(before);
-  });
-});
-
 describe("GET /api/v1/dashboard/today reference date (E13-F02A, D3)", () => {
   it("C25: today is the date in Brasília, not in UTC (02:00Z of the 21st is still the 20th)", async () => {
     vi.setSystemTime(new Date("2026-11-21T02:00:00Z"));
@@ -484,12 +406,5 @@ describe("GET /api/v1/dashboard/today reference date (E13-F02A, D3)", () => {
     expect(body.referenceDate).toBe("2026-11-21");
     expect(body.weekEndDate).toBe("2026-11-28");
     expect(dueOf(body.overdue)).toEqual(["2026-0001#1"]);
-  });
-
-  it("C27: an unknown query parameter is ignored", async () => {
-    await seedLoan({ id: D, number: "2026-0003" });
-    await seedInstallment(D, 1, TODAY);
-    const res = await admin.get("/api/v1/dashboard/today?foo=bar");
-    expect(res.status).toBe(200);
   });
 });

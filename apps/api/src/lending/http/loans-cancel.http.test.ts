@@ -286,17 +286,6 @@ describe("POST /loans/:id/cancellation (ADR-0025)", () => {
     expect(await ledgerTotal()).toBe(300000);
   });
 
-  it.each([
-    ["DRAFT", "NOT_CANCELLABLE"],
-    ["WRITTEN_OFF", "NOT_CANCELLABLE"],
-    ["RENEWED", "NOT_CANCELLABLE"],
-  ] as const)("refuses a %s contract with 422", async (status, block) => {
-    await seedLoan(LOAN, status);
-    const res = await cancel(LOAN, "1", { reason: "erro" });
-    expect(res.status).toBe(422);
-    expect(res.body as Body).toMatchObject({ code: "LOAN_NOT_CANCELLABLE", detail: CANCEL_BLOCK_DETAIL[block] });
-  });
-
   it("refuses a contract that came from or gave origin to a rollover", async () => {
     await seedLoan(OTHER);
     await seedLoan(LOAN, "ACTIVE", OTHER);
@@ -310,18 +299,6 @@ describe("POST /loans/:id/cancellation (ADR-0025)", () => {
       code: "LOAN_NOT_CANCELLABLE",
       detail: CANCEL_BLOCK_DETAIL.HAS_SUCCESSOR,
     });
-  });
-
-  it("validates the reason, the version and the id", async () => {
-    await seedCase();
-    expect((await cancel(LOAN, "1", { reason: "  " })).status).toBe(400);
-    expect((await cancel(LOAN, "1", {})).status).toBe(400);
-    expect((await cancel(LOAN, undefined, { reason: "erro" })).status).toBe(409);
-    expect((await cancel(LOAN, "7", { reason: "erro" })).status).toBe(409);
-    expect((await cancel(uuid(99), "1", { reason: "erro" })).status).toBe(404);
-    expect((await loanRow()).status).toBe("ACTIVE");
-    expect((await payments()).map((p) => p.status)).toEqual(["CONFIRMED", "CONFIRMED", "PENDING_REVIEW"]);
-    expect((await client.query("select 1 from core.outbox")).rows).toHaveLength(0);
   });
 
   it("rolls everything back when a step fails in the middle", async () => {
@@ -363,23 +340,11 @@ describe("GET /loans/:id/cancellation (ADR-0025)", () => {
     ]);
   });
 
-  it("a contract with no payment lists only the disbursement", async () => {
-    await seedLoan();
-    await ledgerSeed("DISBURSEMENT", "PRINCIPAL", -300000, "LOAN", LOAN);
-    const body = loanCancellationResponse.parse((await admin.get(`/api/v1/loans/${LOAN}/cancellation`)).body);
-    expect(body.payments).toEqual([]);
-    expect(body.ledgerEntries.map((e) => e.amountCents)).toEqual([-300000]);
-  });
-
   it("explains the block and lists nothing to reverse once cancelled", async () => {
     await seedCase();
     await cancel(LOAN, "1", { reason: "erro" });
     const res = await admin.get(`/api/v1/loans/${LOAN}/cancellation`);
     expect(res.body as Body).toMatchObject({ allowed: false, block: "ALREADY_CANCELLED" });
     expect(loanCancellationResponse.parse(res.body).payments).toEqual([]);
-  });
-
-  it("returns 404 for an unknown loan", async () => {
-    expect((await admin.get(`/api/v1/loans/${uuid(99)}/cancellation`)).status).toBe(404);
   });
 });

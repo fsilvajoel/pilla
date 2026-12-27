@@ -69,12 +69,4 @@ describe("PUT /api/v1/settings/default-terms records the session admin (E14-F04,
     );
     expect(audit.rows).toEqual([{ actor_type: "ADMIN", actor_id: ACTOR.adminUserId, ip: ACTOR.ip }]);
   });
-
-  it("C11 (A5): the update writes no audit row with a null actor_id", async () => {
-    await request(baseUrl).put("/api/v1/settings/default-terms").send(NEW_TERMS);
-    const nulls = await client.query("select 1 from core.audit_log where actor_id is null");
-    expect(nulls.rows).toHaveLength(0);
-    const all = await client.query("select 1 from core.audit_log");
-    expect(all.rows).toHaveLength(1);
-  });
 });

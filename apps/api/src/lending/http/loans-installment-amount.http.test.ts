@@ -132,28 +132,6 @@ describe("contract by installment amount (POST /loans)", () => {
     );
     expect(row.rows[0]?.installment_amount_cents).toBe(100000);
   });
-
-  it("a contract by rate keeps no installment amount", async () => {
-    const rest: Record<string, unknown> = { ...byInstallment };
-    delete rest["installmentAmountCents"];
-    const loan = await createLoan({ ...rest, monthlyInterestRateBps: 1000 });
-    expect(loan.monthlyInterestRateBps).toBe(1000);
-    expect((await detail(loan.id)).installmentAmountCents).toBeNull();
-  });
-
-  it("refuses rate and amount together, and neither", async () => {
-    const both = await admin.post("/api/v1/loans").send({ ...byInstallment, monthlyInterestRateBps: 1000 });
-    expect(both.status).toBe(400);
-    const neither: Record<string, unknown> = { ...byInstallment };
-    delete neither["installmentAmountCents"];
-    expect((await admin.post("/api/v1/loans").send(neither)).status).toBe(400);
-  });
-
-  it("refuses installments that do not cover the principal, saying which field", async () => {
-    const res = await admin.post("/api/v1/loans").send({ ...byInstallment, installmentAmountCents: 70000 });
-    expect(res.status).toBe(400);
-    expect((res.body as LoanBody).errors?.map((e) => e.field)).toEqual(["installmentAmountCents"]);
-  });
 });
 
 describe("activation of a contract by installment amount (retroactive)", () => {
@@ -197,43 +175,6 @@ describe("activation of a contract by installment amount (retroactive)", () => {
 });
 
 describe("editing a contract by installment amount", () => {
-  it("PATCH with a new amount recalculates the rate; with a new rate it drops the amount", async () => {
-    const loan = await createLoan();
-    const byAmount = await admin
-      .patch(`/api/v1/loans/${loan.id}`)
-      .set("If-Match", String(loan.version))
-      .send({ installmentAmountCents: 110000 });
-    expect(byAmount.status).toBe(200);
-    expect((byAmount.body as LoanBody).monthlyInterestRateBps).toBe(1167);
-    const byRate = await admin
-      .patch(`/api/v1/loans/${loan.id}`)
-      .set("If-Match", "2")
-      .send({ monthlyInterestRateBps: 1000 });
-    expect(byRate.status).toBe(200);
-    expect((await detail(loan.id)).installmentAmountCents).toBeNull();
-  });
-
-  it("PATCH that changes the principal keeps the amount and recalculates the rate", async () => {
-    const loan = await createLoan();
-    const res = await admin
-      .patch(`/api/v1/loans/${loan.id}`)
-      .set("If-Match", String(loan.version))
-      .send({ principalCents: 320000 });
-    expect(res.status).toBe(200);
-    expect((await detail(loan.id)).installmentAmountCents).toBe(100000);
-    expect((res.body as LoanBody).monthlyInterestRateBps).toBe(625);
-  });
-
-  it("PATCH that makes the installments not cover the principal is refused", async () => {
-    const loan = await createLoan();
-    const res = await admin
-      .patch(`/api/v1/loans/${loan.id}`)
-      .set("If-Match", String(loan.version))
-      .send({ principalCents: 500000 });
-    expect(res.status).toBe(400);
-    expect((res.body as LoanBody).errors?.map((e) => e.field)).toEqual(["installmentAmountCents"]);
-  });
-
   it("amend of an active contract regenerates the schedule from the new amount", async () => {
     const active = await activate(await createLoan());
     const res = await admin

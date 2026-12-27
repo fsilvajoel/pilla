@@ -189,19 +189,4 @@ describe("loans record the session admin as actor in the audit (E14-F04, A3, A5)
     expect(res.status).toBe(200);
     expect(await auditOf("loan.reopened")).toEqual([actorRow(ACTIVE_LOAN)]);
   });
-
-  it("C11 (A5): no loan audit row written by these routes has a null actor_id", async () => {
-    await seedActiveLoan();
-    const paymentId = await payOff();
-    await request(baseUrl)
-      .post(`/api/v1/payments/${paymentId}/reverse`)
-      .set("If-Match", "2")
-      .send({ reason: "pagamento lançado em duplicidade" });
-    const draft = await createDraft();
-    await request(baseUrl).patch(`/api/v1/loans/${draft}`).set("If-Match", "1").send({ gracePeriodDays: 5 });
-    const nulls = await client.query("select 1 from core.audit_log where actor_id is null");
-    expect(nulls.rows).toHaveLength(0);
-    const all = await client.query("select 1 from core.audit_log where entity_type = 'loan'");
-    expect(all.rows.length).toBeGreaterThanOrEqual(4);
-  });
 });

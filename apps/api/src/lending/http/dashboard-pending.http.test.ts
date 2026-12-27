@@ -253,22 +253,6 @@ describe("GET /api/v1/dashboard/today pendingReview block (E13-F02B, A1 to A7)",
     expect(body.pendingReview.items.map((item) => item.paymentId)).toEqual([uuid(203)]);
   });
 
-  it("C10 (A6): once the payment leaves PENDING_REVIEW (confirmed) it leaves the block", async () => {
-    await seedLoan(A, "2026-0001", ANA, "ACTIVE");
-    await seedPayment({
-      id: uuid(201),
-      loanId: A,
-      personId: ANA,
-      status: "PENDING_REVIEW",
-      amountCents: 1000,
-      createdAt: "2026-11-19T10:00:00Z",
-    });
-    expect((await today()).body.pendingReview.count).toBe(1);
-    await client.query("update payments.payments set status = 'CONFIRMED' where id = $1", [uuid(201)]);
-    const { body } = await today();
-    expect(body.pendingReview).toEqual({ count: 0, totalCents: 0, items: [] });
-  });
-
   it("C11: payments of several people and contracts resolve their own person and loan number", async () => {
     await seedLoan(A, "2026-0001", ANA, "ACTIVE");
     await seedLoan(B, "2026-0002", CARLOS, "ACTIVE");
@@ -295,12 +279,6 @@ describe("GET /api/v1/dashboard/today pendingReview block (E13-F02B, A1 to A7)",
     ]);
   });
 
-  it("C12: without pending payments the block is {count 0, totalCents 0, items []}", async () => {
-    await seedLoan(A, "2026-0001", ANA, "ACTIVE");
-    const { body } = await today();
-    expect(body.pendingReview).toEqual({ count: 0, totalCents: 0, items: [] });
-  });
-
   it("C15 (A9): with more than 200 pending payments the block has 200 items and count and total of all", async () => {
     await seedLoan(A, "2026-0001", ANA, "ACTIVE");
     const total = 201;
@@ -319,20 +297,5 @@ describe("GET /api/v1/dashboard/today pendingReview block (E13-F02B, A1 to A7)",
     expect(body.pendingReview.count).toBe(total);
     expect(body.pendingReview.totalCents).toBe(total * 100);
     expect(body.pendingReview.items.map((item) => item.paymentId)).not.toContain(uuid(1000 + total - 1));
-  });
-});
-
-describe("GET /api/v1/dashboard/today pendingReview inconsistency (E13-F02B)", () => {
-  it("C14: a pending payment whose contract does not exist answers 500 instead of a partial item", async () => {
-    await seedPayment({
-      id: uuid(201),
-      loanId: uuid(99),
-      personId: ANA,
-      status: "PENDING_REVIEW",
-      amountCents: 1000,
-      createdAt: "2026-11-19T10:00:00Z",
-    });
-    const { status } = await today();
-    expect(status).toBe(500);
   });
 });

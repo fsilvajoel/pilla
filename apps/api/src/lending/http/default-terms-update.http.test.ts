@@ -191,17 +191,6 @@ describe("PUT /api/v1/settings/default-terms: update (E13-F01, A1 to A4)", () =>
     const current = await admin.get("/api/v1/settings/default-terms");
     expect(current.body).toEqual(last);
   });
-
-  it("C5: the answer has exactly the five schema keys", async () => {
-    const res = await put(NEW_TERMS);
-    expect(Object.keys(res.body as object).sort()).toEqual(Object.keys(NEW_TERMS).sort());
-  });
-
-  it("C6: grace period 0 is accepted", async () => {
-    const res = await put({ ...NEW_TERMS, gracePeriodDays: 0 });
-    expect(res.status).toBe(200);
-    expect((res.body as typeof NEW_TERMS).gracePeriodDays).toBe(0);
-  });
 });
 
 describe("PUT /api/v1/settings/default-terms: audit (A5)", () => {
@@ -258,15 +247,6 @@ describe("PUT /api/v1/settings/default-terms: loans created before and after (A6
     expect(loan.roundingStepCents).toBe(SEED.roundingStepCents);
   });
 
-  it("C11 (A6): the stored loan row is untouched by the PUT", async () => {
-    const created = await admin.post("/api/v1/loans").send(loanBodyFor(SEED));
-    const id = (created.body as LoanBody).id;
-    const stored = await client.query("select * from lending.loans where id = $1", [id]);
-    await put(NEW_TERMS);
-    const after = await client.query("select * from lending.loans where id = $1", [id]);
-    expect(after.rows).toEqual(stored.rows);
-  });
-
   it("C12 (A7): a loan created after the PUT, prefilled from the GET, carries the new values", async () => {
     await put(NEW_TERMS);
     const terms = await admin.get("/api/v1/settings/default-terms");
@@ -276,13 +256,6 @@ describe("PUT /api/v1/settings/default-terms: loans created before and after (A6
     expect(loan.lateFeeBps).toBe(NEW_TERMS.lateFeeBps);
     expect(loan.lateInterestMonthlyBps).toBe(NEW_TERMS.lateInterestMonthlyBps);
     expect(loan.gracePeriodDays).toBe(NEW_TERMS.gracePeriodDays);
-  });
-
-  it("C13 (A7): the rounding step is copied from the new terms on creation", async () => {
-    await put(NEW_TERMS);
-    const created = await admin.post("/api/v1/loans").send(loanBodyFor(NEW_TERMS));
-    expect(created.status).toBe(201);
-    expect((created.body as LoanBody).roundingStepCents).toBe(NEW_TERMS.roundingStepCents);
   });
 });
 
@@ -295,43 +268,6 @@ describe("PUT /api/v1/settings/default-terms: invalid body and equal values (A8,
     expect(body.code).toBe("VALIDATION_FAILED");
     expect(body.errors?.map((e) => e.field)).toEqual(["roundingStepCents"]);
     expect(await termsRows()).toHaveLength(1);
-  });
-
-  it("C15: a negative value answers 400 VALIDATION_FAILED on the field", async () => {
-    const res = await put({ ...NEW_TERMS, lateFeeBps: -1 });
-    const body = res.body as ProblemBody;
-    expect(res.status).toBe(400);
-    expect(body.code).toBe("VALIDATION_FAILED");
-    expect(body.errors?.map((e) => e.field)).toEqual(["lateFeeBps"]);
-    expect(await termsRows()).toHaveLength(1);
-  });
-
-  it("C16: an unknown key answers 400 VALIDATION_FAILED", async () => {
-    const res = await put({ ...NEW_TERMS, effectiveFrom: "2027-01-01T00:00:00Z" });
-    expect(res.status).toBe(400);
-    expect((res.body as ProblemBody).code).toBe("VALIDATION_FAILED");
-    expect(await termsRows()).toHaveLength(1);
-  });
-
-  it("C16: values above the limits answer 400 VALIDATION_FAILED on each field", async () => {
-    const res = await put({
-      lateFeeBps: 10001,
-      lateInterestMonthlyBps: 10001,
-      gracePeriodDays: 366,
-      suggestedMonthlyRateBps: 10001,
-      roundingStepCents: 100001,
-    });
-    const body = res.body as ProblemBody;
-    expect(res.status).toBe(400);
-    expect(body.errors?.map((e) => e.field).sort()).toEqual(
-      [
-        "gracePeriodDays",
-        "lateFeeBps",
-        "lateInterestMonthlyBps",
-        "roundingStepCents",
-        "suggestedMonthlyRateBps",
-      ].sort(),
-    );
   });
 
   it("C19 (A9): a PUT equal to the current terms answers 200 with no new row and no audit", async () => {

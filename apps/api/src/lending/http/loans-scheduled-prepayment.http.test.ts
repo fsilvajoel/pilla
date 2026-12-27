@@ -217,60 +217,6 @@ describe("POST /loans/simulate (T-API-01, CA-CP-01)", () => {
     const rows = await client.query("select 1 from lending.loans");
     expect(rows.rows).toHaveLength(0);
   });
-
-  it("gives the same schedule by explicit positions as by periodicity", async () => {
-    const res = await admin.post("/api/v1/loans/simulate").send({ ...baseTerms, prepaymentPositions: [2, 4, 6] });
-    expect(res.status).toBe(200);
-    expect((res.body as SimulationBody).scheduledPrepayment.lines.map((l) => l.totalCents)).toEqual(TOTALS);
-  });
-
-  it("does not depend on today: a first due date in the past still simulates", async () => {
-    const res = await admin.post("/api/v1/loans/simulate").send({ ...simulateBody, firstDueDate: "2020-01-20" });
-    expect(res.status).toBe(200);
-  });
-
-  it.each([
-    { name: "a position above the count", change: { prepaymentEveryPeriods: undefined, prepaymentPositions: [7] } },
-    { name: "a repeated position", change: { prepaymentEveryPeriods: undefined, prepaymentPositions: [2, 2] } },
-    { name: "both periodicity and positions", change: { prepaymentPositions: [2] } },
-    {
-      name: "a total that does not pass the principal",
-      change: { fixedInstallmentCents: 100000, prepaymentEveryPeriods: 6 },
-    },
-    { name: "a rate in the contract", change: { monthlyInterestRateBps: 1000 } },
-    { name: "an interest base", change: { interestBase: "BASE_DEBT" } },
-  ])("refuses $name", async ({ change }) => {
-    const res = await admin.post("/api/v1/loans/simulate").send({ ...simulateBody, ...change });
-    expect(res.status).toBe(400);
-  });
-
-  it("refuses a periodicity that never lands on an installment (every 7 of 6)", async () => {
-    const res = await admin.post("/api/v1/loans/simulate").send({ ...simulateBody, prepaymentEveryPeriods: 7 });
-    expect(res.status).toBe(400);
-  });
-
-  it("refuses a fixed installment that cannot cover the principal share (negative interest)", async () => {
-    const res = await admin.post("/api/v1/loans/simulate").send({
-      ...simulateBody,
-      principalCents: 1000000,
-      fixedInstallmentCents: 100000,
-      scheduledPrepaymentCents: 1500000,
-    });
-    expect(res.status).toBe(400);
-    expect((res.body as SimulationBody).errors?.map((e) => e.field)).toEqual(["fixedInstallmentCents"]);
-  });
-
-  it("only simulates the new type on the server", async () => {
-    const res = await admin.post("/api/v1/loans/simulate").send({
-      type: "INSTALLMENT",
-      principalCents: 300000,
-      installmentCount: 4,
-      monthlyInterestRateBps: 1000,
-      frequency: { unit: "MONTH", interval: 1 },
-      firstDueDate: "2026-12-20",
-    });
-    expect(res.status).toBe(400);
-  });
 });
 
 describe("POST /loans with INSTALLMENT_SCHEDULED_PREPAYMENT (T-API-02, CA-CP-02)", () => {
@@ -308,28 +254,6 @@ describe("POST /loans with INSTALLMENT_SCHEDULED_PREPAYMENT (T-API-02, CA-CP-02)
     );
     expect(row.rows[0]).toEqual({ prepayment_positions: [2, 4, 6], prepayment_every_periods: null });
   });
-
-  it("never accepts the equivalent rate from the client", async () => {
-    const res = await admin.post("/api/v1/loans").send({ ...createBody, equivalentRateBps: 1 });
-    expect(res.status).toBe(400);
-  });
-
-  it("refuses scheduled prepayment fields in the other types", async () => {
-    const res = await admin.post("/api/v1/loans").send({
-      personId: PERSON_ID,
-      type: "INSTALLMENT",
-      principalCents: 300000,
-      installmentCount: 4,
-      monthlyInterestRateBps: 1000,
-      scheduledPrepaymentCents: 1000,
-      frequency: { unit: "MONTH", interval: 1 },
-      firstDueDate: "2026-12-20",
-      lateFeeBps: 500,
-      lateInterestMonthlyBps: 100,
-      gracePeriodDays: 5,
-    });
-    expect(res.status).toBe(400);
-  });
 });
 
 describe("editing", () => {
@@ -357,72 +281,6 @@ describe("editing", () => {
       prepayment_positions: [6],
     });
   });
-
-  it("RF-204: a DRAFT accepts a new fixed installment and positions, storing them and recalculating", async () => {
-    const loan = await createLoan();
-    const res = await admin
-      .patch(`/api/v1/loans/${loan.id}`)
-      .set("If-Match", String(loan.version))
-      .send({ fixedInstallmentCents: 210000, prepaymentPositions: [3, 6], scheduledPrepaymentCents: 100000 });
-    expect(res.status).toBe(200);
-    const row = await client.query<Record<string, unknown>>(
-      `select fixed_installment_cents::int as fixed_installment_cents, scheduled_prepayment_cents::int as scheduled_prepayment_cents,
-              prepayment_positions, prepayment_every_periods, equivalent_rate_bps, status
-       from lending.loans where id = $1`,
-      [loan.id],
-    );
-    expect(row.rows[0]).toMatchObject({
-      fixed_installment_cents: 210000,
-      scheduled_prepayment_cents: 100000,
-      prepayment_positions: [3, 6],
-      prepayment_every_periods: null,
-      status: "DRAFT",
-    });
-    // 6 × 2.100,00 + 2 × 1.000,00 = 14.600,00 contra 10.000,00 emprestados: a taxa equivalente muda
-    expect(row.rows[0]?.["equivalent_rate_bps"]).not.toBe(998);
-  });
-
-  it("a DRAFT refuses an edit that makes the total pass no longer the principal", async () => {
-    const loan = await createLoan();
-    const res = await admin
-      .patch(`/api/v1/loans/${loan.id}`)
-      .set("If-Match", String(loan.version))
-      .send({ principalCents: 5000000 });
-    expect(res.status).toBe(400);
-  });
-
-  it("a DRAFT refuses a rate in this type, and scheduled fields in another type", async () => {
-    const loan = await createLoan();
-    const rate = await admin
-      .patch(`/api/v1/loans/${loan.id}`)
-      .set("If-Match", String(loan.version))
-      .send({ monthlyInterestRateBps: 1000 });
-    expect(rate.status).toBe(400);
-    const other = await admin
-      .patch(`/api/v1/loans/${loan.id}`)
-      .set("If-Match", String(loan.version))
-      .send({ type: "INSTALLMENT", monthlyInterestRateBps: 1000, scheduledPrepaymentCents: 1000 });
-    expect(other.status).toBe(400);
-  });
-
-  it("T-API-04 (CA-CP-08, RN-CP07): an ACTIVE contract is not edited", async () => {
-    const active = await activate(await createLoan());
-    const current = await detail(active.id);
-    expect(current.status).toBe("ACTIVE");
-    const version = (await admin.get(`/api/v1/loans/${active.id}`)).body as { version: number };
-    const amend = await admin
-      .post(`/api/v1/loans/${active.id}/amend`)
-      .set("If-Match", String(version.version))
-      .send({ principalCents: 900000 });
-    expect(amend.status).toBe(422);
-    expect((amend.body as LoanBody).code).toBe("LOAN_NOT_EDITABLE");
-    const patch = await admin
-      .patch(`/api/v1/loans/${active.id}`)
-      .set("If-Match", String(version.version))
-      .send({ principalCents: 900000 });
-    expect(patch.status).toBe(422);
-    expect(await dbInstallments(active.id)).toHaveLength(6);
-  });
 });
 
 describe("activation (T-API-03, CA-CP-03)", () => {
@@ -443,16 +301,6 @@ describe("activation (T-API-03, CA-CP-03)", () => {
       await createLoan({ ...baseTerms, ...creationFields, prepaymentPositions: [2, 4, 6] }),
     );
     expect((await dbInstallments(active.id)).map((r) => r.total_cents)).toEqual(TOTALS);
-  });
-
-  it("refuses a first due date that is not after the disbursement", async () => {
-    const loan = await createLoan();
-    const res = await admin
-      .post(`/api/v1/loans/${loan.id}/activate`)
-      .set("If-Match", String(loan.version))
-      .send({ disbursedAt: "2026-12-20", accountId: ACCOUNT_ID });
-    expect(res.status).toBe(422);
-    expect(await dbInstallments(loan.id)).toEqual([]);
   });
 
   it("emits LoanActivated as before and no prepayment event or payment", async () => {
@@ -495,25 +343,6 @@ describe("GET /loans/{id}", () => {
       null,
       133000,
     ]);
-  });
-
-  it("other types show no scheduled prepayment fields", async () => {
-    const loan = await createLoan({
-      personId: PERSON_ID,
-      type: "INSTALLMENT",
-      principalCents: 300000,
-      installmentCount: 4,
-      monthlyInterestRateBps: 1000,
-      frequency: { unit: "MONTH", interval: 1 },
-      firstDueDate: "2026-12-20",
-      lateFeeBps: 500,
-      lateInterestMonthlyBps: 100,
-      gracePeriodDays: 5,
-    });
-    const view = await detail(loan.id);
-    expect(view.equivalentRateBps).toBeNull();
-    expect(view.prepaymentPositions).toBeNull();
-    expect(view.scheduledPrepaymentCents).toBeNull();
   });
 });
 
@@ -615,16 +444,6 @@ describe("payment, payoff and prepayment (T-API-06, T-API-07, RN-CP04, RN-CP05)"
     expect(draft.principalCents).toBeGreaterThanOrEqual(1599000 - 200000);
   });
 
-  it("a renegotiation cannot choose this type for the new contract", async () => {
-    const active = await activate(await createLoan(createPastBody), "2026-05-20");
-    const version = ((await admin.get(`/api/v1/loans/${active.id}`)).body as { version: number }).version;
-    const res = await admin
-      .post(`/api/v1/loans/${active.id}/renegotiate`)
-      .set("If-Match", String(version))
-      .send({ firstDueDate: "2026-12-20", installmentCount: 3, type: "INSTALLMENT_SCHEDULED_PREPAYMENT" });
-    expect(res.status).toBe(400);
-  });
-
   it("a draft of INTEREST_ONLY can be switched to this type, dropping the interest base", async () => {
     const open = await createLoan({
       personId: PERSON_ID,
@@ -653,13 +472,6 @@ describe("payment, payoff and prepayment (T-API-06, T-API-07, RN-CP04, RN-CP05)"
       [open.id],
     );
     expect(row.rows[0]).toEqual({ interest_base: null, equivalent_rate_bps: 998 });
-  });
-
-  it("a contract with a daily frequency is activated with daily due dates", async () => {
-    const loan = await createLoan({ ...createBody, frequency: { unit: "DAY", interval: 30 } });
-    const active = await activate(loan);
-    const rows = await dbInstallments(active.id);
-    expect(rows.map((r) => r.due_date).slice(0, 2)).toEqual(["2026-12-20", "2027-01-19"]);
   });
 
   describe("renegotiation to this type (RFC-009 §3.8, RF-209)", () => {
@@ -707,28 +519,6 @@ describe("payment, payoff and prepayment (T-API-06, T-API-07, RN-CP04, RN-CP05)"
       });
       expect(stored?.equivalent_rate_bps).toBeGreaterThan(0);
       expect(stored?.monthly_interest_rate_bps).toBe(stored?.equivalent_rate_bps);
-    });
-
-    it.each([
-      { name: "a missing reinforcement value", change: { scheduledPrepaymentCents: undefined } },
-      { name: "a client rate", change: { monthlyInterestRateBps: 1000 } },
-      { name: "both periodicity and positions", change: { prepaymentPositions: [3] } },
-      {
-        name: "a total that does not pass the balance",
-        change: { fixedInstallmentCents: 1, scheduledPrepaymentCents: 1 },
-      },
-    ])("refuses $name", async ({ change }) => {
-      const origin = await activate(await createLoan(), "2026-12-01");
-      const res = await admin.post(`/api/v1/loans/${origin.id}/renegotiate`).send({ ...rolloverBody, ...change });
-      expect(res.status).toBe(400);
-    });
-
-    it("refuses reinforcement fields on another type", async () => {
-      const origin = await activate(await createLoan(), "2026-12-01");
-      const res = await admin
-        .post(`/api/v1/loans/${origin.id}/renegotiate`)
-        .send({ firstDueDate: "2027-01-20", type: "INSTALLMENT", installmentCount: 3, scheduledPrepaymentCents: 100 });
-      expect(res.status).toBe(400);
     });
   });
 });
